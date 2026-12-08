@@ -30,8 +30,9 @@ export default defineConfig([
     rules: { 'no-restricted-imports': ['error', { paths: ['vscode'] }] },
   },
   // The webview runs in a browser sandbox: no Node, no editor API, no host code (type-only imports of messages.ts are fine).
+  // src/i18n.ts is bundled into both the host and the webview, so it follows the stricter list.
   {
-    files: ['src/webview/**/*.ts'],
+    files: ['src/webview/**/*.ts', 'src/i18n.ts'],
     rules: {
       'no-restricted-imports': [
         'error',
