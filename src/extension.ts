@@ -129,7 +129,9 @@ export function activate(context: vscode.ExtensionContext): Api {
     if (!change) return;
     const config = vscode.workspace.getConfiguration('tagOntology');
     try {
-      await Promise.all(Object.entries(paletteUpdates(change)).map(([key, value]) => config.update(key, value, vscode.ConfigurationTarget.Global)));
+      for (const [key, value] of Object.entries(paletteUpdates(change))) {
+        await config.update(key, value, vscode.ConfigurationTarget.Global);
+      }
     } catch (error) {
       if (failure) void vscode.window.showErrorMessage(t(failure, { error: errorMessage(error) }));
       else showError(error);
@@ -419,7 +421,9 @@ export function activate(context: vscode.ExtensionContext): Api {
         ...group.options.map(option => ({ label: option.value === current ? `$(check) ${option.label}` : option.label, key: option.value })),
       ]);
       const picked = await vscode.window.showQuickPick(items, { placeHolder: t('settings.colors.palette.desc') });
-      if (picked && 'key' in picked) await writePalette(choosePalette(settings, picked.key));
+      if (picked && 'key' in picked && picked.key !== paletteSelection(settings)) {
+        await writePalette(choosePalette(settings, picked.key));
+      }
     }),
     vscode.commands.registerCommand('tagOntology.addPaletteLevel', () => writePalette(resizePalette(settings, 1))),
     vscode.commands.registerCommand('tagOntology.removePaletteLevel', () => writePalette(resizePalette(settings, -1))),
@@ -435,8 +439,9 @@ export function activate(context: vscode.ExtensionContext): Api {
       });
       // Re-read: the settings may have changed while the input box was open (same checks as the plugin's setPaletteColor).
       const next = [...settings.hierarchyPalette];
-      if (color === undefined || level.index >= next.length || next[level.index] === color.trim()) return;
-      next[level.index] = color.trim();
+      const trimmed = color?.trim();
+      if (!trimmed || !/^#[0-9a-f]{6}$/i.test(trimmed) || level.index >= next.length || next[level.index] === trimmed) return;
+      next[level.index] = trimmed;
       await writePalette(editPalette(settings, next));
     }),
     vscode.commands.registerCommand('tagOntology.savePaletteAs', async () => {
@@ -452,7 +457,18 @@ export function activate(context: vscode.ExtensionContext): Api {
           }
         },
       });
-      if (name !== undefined) await writePalette(savePalette(settings, name));
+      if (name === undefined) return;
+      let change: ReturnType<typeof savePalette>;
+      try {
+        change = savePalette(settings, name);
+      } catch (error) {
+        if (error instanceof PaletteValidationError) {
+          void vscode.window.showErrorMessage(t(error.code === 'invalid-name' ? 'palettes.errInvalidName' : 'palettes.errDuplicateName'));
+          return;
+        }
+        throw error;
+      }
+      await writePalette(change);
     }),
     vscode.commands.registerCommand('tagOntology.managePalettes', async () => {
       if (!settings.savedHierarchyPalettes.length) {

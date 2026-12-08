@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { choosePalette, editPalette, savePalette } from 'tag-ontology/view';
+import { choosePalette, deletePalette, editPalette, resizePalette, savePalette } from 'tag-ontology/view';
 import { paletteUpdates } from '../src/host/palettes.ts';
 import { readSettings } from '../src/host/settings.ts';
 
@@ -18,9 +18,16 @@ test('paletteUpdates: custom and saved choices do not write colors.palette', () 
   assert.deepEqual(paletteUpdates(choosePalette(settings, 'saved:Mine')!), { 'colors.levelColors': ['#123456'] });
 });
 
-test('paletteUpdates: saving writes the saved palettes', () => {
-  const change = savePalette(settings, 'Study');
-  assert.deepEqual(paletteUpdates(change), { 'colors.savedPalettes': change.savedHierarchyPalettes });
+test('paletteUpdates: saving and deleting write the saved palettes', () => {
+  const saved = savePalette(settings, 'Study');
+  assert.deepEqual(paletteUpdates(saved), { 'colors.savedPalettes': saved.savedHierarchyPalettes });
+  const deleted = deletePalette(settings, 'Mine')!;
+  assert.deepEqual(paletteUpdates(deleted), { 'colors.savedPalettes': [] });
+});
+
+test('paletteUpdates: resizing a preset keeps colors.palette and updates colors.levelColors', () => {
+  const resized = resizePalette(settings, 1)!;
+  assert.deepEqual(paletteUpdates(resized), { 'colors.palette': 'default', 'colors.levelColors': resized.hierarchyPalette });
 });
 
 test('the palette commands are contributed under Tag Ontology', () => {
