@@ -3,6 +3,7 @@ import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSyn
 import { tmpdir } from 'node:os';
 import { dirname, join, relative } from 'node:path';
 import test from 'node:test';
+import { DEFAULT_VIEW_SETTINGS } from 'tag-ontology/view';
 import type { HostMessage, WebviewMessage } from '../src/messages.ts';
 import { isWatched, readSnapshot, type Snapshot } from '../src/host/snapshot.ts';
 
@@ -277,8 +278,10 @@ test('isWatched picks the files a snapshot depends on', () => {
 
     // Type check for shared host/webview message contract without runtime dependency.
     const hostMessages: HostMessage[] = [
-      { type: 'snapshot', snapshot: s },
+      { type: 'settings', settings: DEFAULT_VIEW_SETTINGS, locale: 'en' },
+      { type: 'snapshot', snapshot: s, vault: null },
       { type: 'saved', result: { ok: true, hash: 'sha256:abc' } },
+      { type: 'saved', result: { ok: true, hash: 'sha256:abc' }, imported: 'a' },
     ];
     const webviewMessages: WebviewMessage[] = [
       { type: 'ready' },
@@ -287,8 +290,9 @@ test('isWatched picks the files a snapshot depends on', () => {
       { type: 'set-up-project' },
       { type: 'import-concept', tag: 'a' },
       { type: 'show', source: 'project' },
+      { type: 'open-document', source: 'project', path: 'a.md' },
     ];
-    assert.equal(hostMessages.length, 2);
-    assert.equal(webviewMessages.length, 6);
+    assert.equal(hostMessages.length, 4);
+    assert.equal(webviewMessages.length, 7);
   });
 });

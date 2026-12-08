@@ -1,0 +1,21 @@
+{
+  "command.reload": "重新載入",
+  "command.setUpProject": "設定專案",
+  "command.createDictionary": "建立字典",
+  "view.container": "Tag Ontology",
+  "view.sidebar": "字典",
+  "config.title": "Tag Ontology",
+  "config.language": "側邊欄的語言。自動會跟隨 VS Code 的顯示語言。",
+  "config.language.auto": "跟隨 VS Code",
+  "config.kebabNames": "新增或重新命名標籤時，只接受以連字號連接小寫字母與數字的格式（符合 TOW 檢查規則）。現有名稱會保留。",
+  "config.colors.mode": "標籤的著色方式。",
+  "config.colors.mode.default": "主題預設",
+  "config.colors.mode.single": "單一色彩",
+  "config.colors.mode.depth": "依階層深度",
+  "config.colors.palette": "依階層深度著色時使用的調色盤。",
+  "config.colors.tagColor": "標籤色彩，格式為 #rrggbb。留空則使用主題強調色。",
+  "config.colors.titleAccent": "讓側邊欄中選取標籤的標題使用其標籤色彩。",
+  "config.sidebar.tagListStyle": "在側邊欄以標籤膠囊或每行一個的清單方式顯示標籤。",
+  "config.sidebar.tagListStyle.chips": "標籤膠囊",
+  "config.sidebar.tagListStyle.list": "清單"
+}

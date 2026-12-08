@@ -24,28 +24,132 @@
     "commands": [
       {
         "command": "tagOntology.reload",
-        "title": "Reload",
+        "title": "%command.reload%",
         "category": "Tag Ontology"
       },
       {
         "command": "tagOntology.setUpProject",
-        "title": "Set Up Project",
+        "title": "%command.setUpProject%",
         "category": "Tag Ontology"
       },
       {
         "command": "tagOntology.createDictionary",
-        "title": "Create Dictionary",
+        "title": "%command.createDictionary%",
         "category": "Tag Ontology"
       }
     ],
     "views": {
-      "explorer": [
+      "tagOntology": [
         {
           "type": "webview",
           "id": "tagOntology.sidebar",
-          "name": "Tag Ontology"
+          "name": "%view.sidebar%"
         }
       ]
+    },
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "tagOntology",
+          "title": "%view.container%",
+          "icon": "media/tags.svg"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "%config.title%",
+      "properties": {
+        "tagOntology.language": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "en",
+            "ko",
+            "ja",
+            "zh",
+            "zh-TW",
+            "es",
+            "fr",
+            "de",
+            "pt-BR",
+            "ru",
+            "it"
+          ],
+          "enumDescriptions": [
+            "%config.language.auto%",
+            "English",
+            "한국어",
+            "日本語",
+            "简体中文",
+            "繁體中文",
+            "Español",
+            "Français",
+            "Deutsch",
+            "Português (Brasil)",
+            "Русский",
+            "Italiano"
+          ],
+          "default": "auto",
+          "description": "%config.language%"
+        },
+        "tagOntology.kebabNames": {
+          "type": "boolean",
+          "default": false,
+          "description": "%config.kebabNames%"
+        },
+        "tagOntology.colors.mode": {
+          "type": "string",
+          "enum": [
+            "default",
+            "single",
+            "depth"
+          ],
+          "enumDescriptions": [
+            "%config.colors.mode.default%",
+            "%config.colors.mode.single%",
+            "%config.colors.mode.depth%"
+          ],
+          "default": "default",
+          "description": "%config.colors.mode%"
+        },
+        "tagOntology.colors.palette": {
+          "type": "string",
+          "enum": [
+            "default",
+            "pastel",
+            "blue-gradient",
+            "purple-gradient",
+            "warm",
+            "rainbow"
+          ],
+          "default": "default",
+          "description": "%config.colors.palette%"
+        },
+        "tagOntology.colors.tagColor": {
+          "type": "string",
+          "pattern": "^(#[0-9a-fA-F]{6})?$",
+          "default": "",
+          "description": "%config.colors.tagColor%"
+        },
+        "tagOntology.colors.titleAccent": {
+          "type": "boolean",
+          "default": true,
+          "description": "%config.colors.titleAccent%"
+        },
+        "tagOntology.sidebar.tagListStyle": {
+          "type": "string",
+          "enum": [
+            "chips",
+            "list"
+          ],
+          "enumDescriptions": [
+            "%config.sidebar.tagListStyle.chips%",
+            "%config.sidebar.tagListStyle.list%"
+          ],
+          "default": "chips",
+          "description": "%config.sidebar.tagListStyle%"
+        }
+      }
     }
   },
   "scripts": {

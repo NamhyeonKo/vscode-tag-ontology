@@ -1,0 +1,21 @@
+{
+  "command.reload": "Recarregar",
+  "command.setUpProject": "Configurar projeto",
+  "command.createDictionary": "Criar dicionário",
+  "view.container": "Tag Ontology",
+  "view.sidebar": "Dicionário",
+  "config.title": "Tag Ontology",
+  "config.language": "Idioma da barra lateral. Automático segue o idioma de exibição do VS Code.",
+  "config.language.auto": "Seguir o VS Code",
+  "config.kebabNames": "Aceita apenas letras minúsculas e números separados por hífens ao criar ou renomear tags, como espera o TOW. Nomes existentes são mantidos.",
+  "config.colors.mode": "Como as tags são coloridas.",
+  "config.colors.mode.default": "Padrão do tema",
+  "config.colors.mode.single": "Cor única",
+  "config.colors.mode.depth": "Profundidade da hierarquia",
+  "config.colors.palette": "Paleta para as cores por profundidade da hierarquia.",
+  "config.colors.tagColor": "Cor das tags como #rrggbb. Vazio usa a cor de destaque do tema.",
+  "config.colors.titleAccent": "Usa a cor da tag selecionada em seu título.",
+  "config.sidebar.tagListStyle": "Mostra tags na barra lateral como etiquetas compactas ou uma por linha.",
+  "config.sidebar.tagListStyle.chips": "Etiquetas",
+  "config.sidebar.tagListStyle.list": "Lista"
+}

@@ -1,0 +1,21 @@
+{
+  "command.reload": "再読み込み",
+  "command.setUpProject": "プロジェクトを設定",
+  "command.createDictionary": "辞書を作成",
+  "view.container": "Tag Ontology",
+  "view.sidebar": "辞書",
+  "config.title": "Tag Ontology",
+  "config.language": "サイドバーの表示言語です。自動は VS Code の表示言語に合わせます。",
+  "config.language.auto": "VS Code に合わせる",
+  "config.kebabNames": "新規作成や改名時に、TOW の規則に沿った英小文字と数字のハイフン繋ぎのみ受け付けます。既存のタグ名は維持されます。",
+  "config.colors.mode": "タグの色分け方法です。",
+  "config.colors.mode.default": "テーマ標準",
+  "config.colors.mode.single": "単色",
+  "config.colors.mode.depth": "階層の深さ別",
+  "config.colors.palette": "階層の深さ別の色に使うパレットです。",
+  "config.colors.tagColor": "#rrggbb 形式のタグの色です。空の場合はテーマのアクセントカラーを使います。",
+  "config.colors.titleAccent": "選択したタグの色をサイドバーのタイトルにも使います。",
+  "config.sidebar.tagListStyle": "サイドバーのタグをチップ形式か 1 行 1 件のリストで表示します。",
+  "config.sidebar.tagListStyle.chips": "チップ",
+  "config.sidebar.tagListStyle.list": "リスト"
+}

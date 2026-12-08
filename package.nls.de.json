@@ -1,0 +1,21 @@
+{
+  "command.reload": "Neu laden",
+  "command.setUpProject": "Projekt einrichten",
+  "command.createDictionary": "Wörterbuch erstellen",
+  "view.container": "Tag Ontology",
+  "view.sidebar": "Wörterbuch",
+  "config.title": "Tag Ontology",
+  "config.language": "Sprache der Seitenleiste. Automatisch folgt der Anzeigesprache von VS Code.",
+  "config.language.auto": "VS Code folgen",
+  "config.kebabNames": "Akzeptiert bei neuen oder umbenannten Tags nur Kleinbuchstaben und Ziffern mit Bindestrich (wie von TOW geprüft). Bestehende Namen bleiben erhalten.",
+  "config.colors.mode": "Wie Tags eingefärbt werden.",
+  "config.colors.mode.default": "Theme-Standard",
+  "config.colors.mode.single": "Einzelfarbe",
+  "config.colors.mode.depth": "Hierarchie-Tiefe",
+  "config.colors.palette": "Palette für die Farben nach Hierarchie-Tiefe.",
+  "config.colors.tagColor": "Tag-Farbe als #rrggbb. Leer verwendet die Akzentfarbe des Themes.",
+  "config.colors.titleAccent": "Titel des ausgewählten Tags in seiner Farbe darstellen.",
+  "config.sidebar.tagListStyle": "Tags in der Seitenleiste als Chips oder als Liste (einer pro Zeile) anzeigen.",
+  "config.sidebar.tagListStyle.chips": "Chips",
+  "config.sidebar.tagListStyle.list": "Liste"
+}

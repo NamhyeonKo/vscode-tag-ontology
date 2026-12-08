@@ -146,7 +146,7 @@ export function activate(context: vscode.ExtensionContext): Api {
         project = nextProject;
         vaultSnapshot = nextVault;
         shownSnapshot = nextVault ?? nextProject;
-        postMessage({ type: 'snapshot', snapshot: shownSnapshot });
+        postMessage({ type: 'snapshot', snapshot: shownSnapshot, vault: nextProject.vault });
         return Promise.resolve(shownSnapshot);
       },
     );
@@ -221,7 +221,7 @@ export function activate(context: vscode.ExtensionContext): Api {
         resolveWebviewReady?.();
         resolveWebviewReady = undefined;
         if (shownSnapshot) {
-          postMessage({ type: 'snapshot', snapshot: shownSnapshot });
+          postMessage({ type: 'snapshot', snapshot: shownSnapshot, vault: project?.vault ?? null });
         }
         return;
       case 'save-change': {

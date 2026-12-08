@@ -1,0 +1,21 @@
+{
+  "command.reload": "다시 불러오기",
+  "command.setUpProject": "프로젝트 설정",
+  "command.createDictionary": "사전 만들기",
+  "view.container": "Tag Ontology",
+  "view.sidebar": "사전",
+  "config.title": "Tag Ontology",
+  "config.language": "사이드바의 언어입니다. 자동은 VS Code 표시 언어를 따릅니다.",
+  "config.language.auto": "VS Code 따름",
+  "config.kebabNames": "새 태그나 이름 변경 시 TOW 규칙에 맞게 영문 소문자와 숫자를 하이픈(-)으로 이은 형식만 허용합니다. 기존 이름은 유지됩니다.",
+  "config.colors.mode": "태그에 색상을 적용하는 방식입니다.",
+  "config.colors.mode.default": "테마 기본값",
+  "config.colors.mode.single": "단일 색상",
+  "config.colors.mode.depth": "계층 깊이별",
+  "config.colors.palette": "계층 깊이별 색상에 쓸 팔레트입니다.",
+  "config.colors.tagColor": "#rrggbb 형식의 태그 색상입니다. 비워 두면 테마 강조색을 씁니다.",
+  "config.colors.titleAccent": "선택한 태그의 색상을 사이드바 제목에도 적용합니다.",
+  "config.sidebar.tagListStyle": "사이드바에서 태그 목록을 칩 형태 또는 한 줄에 하나씩 표시합니다.",
+  "config.sidebar.tagListStyle.chips": "칩",
+  "config.sidebar.tagListStyle.list": "목록"
+}

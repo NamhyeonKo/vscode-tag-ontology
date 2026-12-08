@@ -1,0 +1,21 @@
+{
+  "command.reload": "Reload",
+  "command.setUpProject": "Set Up Project",
+  "command.createDictionary": "Create Dictionary",
+  "view.container": "Tag Ontology",
+  "view.sidebar": "Dictionary",
+  "config.title": "Tag Ontology",
+  "config.language": "Language of the sidebar. Auto follows VS Code's display language.",
+  "config.language.auto": "Follow VS Code",
+  "config.kebabNames": "Accept a new or renamed tag only as lowercase letters and digits joined by hyphens, as TOW expects. Existing names are kept.",
+  "config.colors.mode": "How tags are colored.",
+  "config.colors.mode.default": "Theme default",
+  "config.colors.mode.single": "Single color",
+  "config.colors.mode.depth": "Hierarchy depth",
+  "config.colors.palette": "Palette for hierarchy depth colors.",
+  "config.colors.tagColor": "Tag color as #rrggbb. Empty uses the theme accent.",
+  "config.colors.titleAccent": "Use the selected tag’s color for its title.",
+  "config.sidebar.tagListStyle": "Show tags in the sidebar as chips or one per line.",
+  "config.sidebar.tagListStyle.chips": "Chips",
+  "config.sidebar.tagListStyle.list": "List"
+}

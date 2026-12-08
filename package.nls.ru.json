@@ -1,0 +1,21 @@
+{
+  "command.reload": "Перезагрузить",
+  "command.setUpProject": "Настроить проект",
+  "command.createDictionary": "Создать словарь",
+  "view.container": "Tag Ontology",
+  "view.sidebar": "Словарь",
+  "config.title": "Tag Ontology",
+  "config.language": "Язык боковой панели. «Автоматически» следует языку интерфейса VS Code.",
+  "config.language.auto": "Как в VS Code",
+  "config.kebabNames": "Принимать новые и переименованные теги только из строчных букв и цифр через дефис, как требует TOW. Существующие имена сохраняются.",
+  "config.colors.mode": "Способ окраски тегов.",
+  "config.colors.mode.default": "По умолчанию (тема)",
+  "config.colors.mode.single": "Один цвет",
+  "config.colors.mode.depth": "По глубине иерархии",
+  "config.colors.palette": "Палитра для цветов по глубине иерархии.",
+  "config.colors.tagColor": "Цвет тега в формате #rrggbb. Если пусто, используется акцентный цвет темы.",
+  "config.colors.titleAccent": "Использовать цвет выбранного тега для его заголовка.",
+  "config.sidebar.tagListStyle": "Показывать теги в боковой панели в виде плашек или по одному на строку.",
+  "config.sidebar.tagListStyle.chips": "Плашки",
+  "config.sidebar.tagListStyle.list": "Список"
+}

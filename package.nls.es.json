@@ -1,0 +1,21 @@
+{
+  "command.reload": "Recargar",
+  "command.setUpProject": "Configurar proyecto",
+  "command.createDictionary": "Crear diccionario",
+  "view.container": "Tag Ontology",
+  "view.sidebar": "Diccionario",
+  "config.title": "Tag Ontology",
+  "config.language": "Idioma de la barra lateral. Automático sigue el idioma de visualización de VS Code.",
+  "config.language.auto": "Seguir VS Code",
+  "config.kebabNames": "Aceptar etiquetas nuevas o renombradas solo con minúsculas y números unidos por guiones, tal como espera TOW. Los nombres existentes se conservan.",
+  "config.colors.mode": "Cómo se colorean las etiquetas.",
+  "config.colors.mode.default": "Predeterminado del tema",
+  "config.colors.mode.single": "Color único",
+  "config.colors.mode.depth": "Profundidad jerárquica",
+  "config.colors.palette": "Paleta para los colores por profundidad jerárquica.",
+  "config.colors.tagColor": "Color de etiqueta como #rrggbb. Si está vacío, usa el color de acento del tema.",
+  "config.colors.titleAccent": "Usa el color de la etiqueta seleccionada para su título.",
+  "config.sidebar.tagListStyle": "Muestra las etiquetas en la barra lateral como fichas o una por línea.",
+  "config.sidebar.tagListStyle.chips": "Fichas",
+  "config.sidebar.tagListStyle.list": "Lista"
+}

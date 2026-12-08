@@ -1,0 +1,21 @@
+{
+  "command.reload": "Recharger",
+  "command.setUpProject": "Configurer le projet",
+  "command.createDictionary": "Créer un dictionnaire",
+  "view.container": "Tag Ontology",
+  "view.sidebar": "Dictionnaire",
+  "config.title": "Tag Ontology",
+  "config.language": "Langue de la barre latérale. Automatique suit la langue d’affichage de VS Code.",
+  "config.language.auto": "Suivre VS Code",
+  "config.kebabNames": "N’accepter pour une étiquette ajoutée ou renommée que des minuscules et chiffres reliés par des tirets, comme l’attend TOW. Les noms existants sont conservés.",
+  "config.colors.mode": "Comment les étiquettes sont colorées.",
+  "config.colors.mode.default": "Par défaut (thème)",
+  "config.colors.mode.single": "Couleur unique",
+  "config.colors.mode.depth": "Profondeur hiérarchique",
+  "config.colors.palette": "Palette pour les couleurs selon la profondeur hiérarchique.",
+  "config.colors.tagColor": "Couleur des étiquettes au format #rrggbb. Vide : couleur d’accentuation du thème.",
+  "config.colors.titleAccent": "Utilise la couleur de l’étiquette sélectionnée pour son titre.",
+  "config.sidebar.tagListStyle": "Affiche les étiquettes dans la barre latérale sous forme de pastilles ou une par ligne.",
+  "config.sidebar.tagListStyle.chips": "Pastilles",
+  "config.sidebar.tagListStyle.list": "Liste"
+}
