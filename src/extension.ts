@@ -157,9 +157,9 @@ export function activate(context: vscode.ExtensionContext): Api {
     postMessage({ type: 'settings', settings, locale: getLocale() });
   };
 
-  const postSnapshot = (): void => {
+  const postSnapshot = (reply = false): void => {
     if (shownSnapshot) {
-      postMessage({ type: 'snapshot', snapshot: shownSnapshot, vault: project?.vault ?? null });
+      postMessage({ type: 'snapshot', snapshot: shownSnapshot, vault: project?.vault ?? null, ...reply && { reply } });
     }
   };
 
@@ -294,15 +294,23 @@ export function activate(context: vscode.ExtensionContext): Api {
           await handleImportConcept(message.tag);
         } finally {
           if (savedPosts === before) {
-            postSnapshot();
+            postSnapshot(true);
           }
         }
         return;
       }
-      case 'show':
+      case 'show': {
+        // A failed read keeps what was on screen, so `shown` goes back with it.
+        const before = shown;
         shown = message.source;
-        await reload();
+        try {
+          await reload();
+        } catch (error) {
+          shown = before;
+          throw error;
+        }
         return;
+      }
       case 'open-document': {
         // Only paths listed in the visible snapshot open; anything else (../x.md, absolute, excluded) is refused.
         const visible = shownSnapshot?.source === message.source ? shownSnapshot : undefined;

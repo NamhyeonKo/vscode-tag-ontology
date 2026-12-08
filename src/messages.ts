@@ -8,7 +8,8 @@ import type { Snapshot, Source } from './host/snapshot.ts';
 export type HostMessage =
   | { type: 'settings'; settings: ViewSettings; locale: SupportedLocale }
   // vault: the vault root connected to the project, also while the vault itself is shown.
-  | { type: 'snapshot'; snapshot: Snapshot; vault: string | null }
+  // reply: the answer to an import that ended without a saved message, as opposed to a refresh.
+  | { type: 'snapshot'; snapshot: Snapshot; vault: string | null; reply?: boolean }
   // imported: the tag, when the save was an import.
   | { type: 'saved'; result: SaveResult; imported?: string };
 

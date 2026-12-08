@@ -280,6 +280,7 @@ test('isWatched picks the files a snapshot depends on', () => {
     const hostMessages: HostMessage[] = [
       { type: 'settings', settings: DEFAULT_VIEW_SETTINGS, locale: 'en' },
       { type: 'snapshot', snapshot: s, vault: null },
+      { type: 'snapshot', snapshot: s, vault: null, reply: true },
       { type: 'saved', result: { ok: true, hash: 'sha256:abc' } },
       { type: 'saved', result: { ok: true, hash: 'sha256:abc' }, imported: 'a' },
     ];
@@ -292,7 +293,7 @@ test('isWatched picks the files a snapshot depends on', () => {
       { type: 'show', source: 'project' },
       { type: 'open-document', source: 'project', path: 'a.md' },
     ];
-    assert.equal(hostMessages.length, 4);
+    assert.equal(hostMessages.length, 5);
     assert.equal(webviewMessages.length, 7);
   });
 });

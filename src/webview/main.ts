@@ -16,7 +16,7 @@ window.addEventListener('message', (event: MessageEvent<HostMessage>) => {
       sidebar.setSettings(message.settings);
       break;
     case 'snapshot':
-      sidebar.setSnapshot(message.snapshot, message.vault);
+      sidebar.setSnapshot(message.snapshot, message.vault, message.reply);
       break;
     case 'saved':
       sidebar.saved(message.result, message.imported);

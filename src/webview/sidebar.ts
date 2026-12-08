@@ -24,7 +24,7 @@ export class Sidebar {
   private history: History = START;
   private closedDetails = new Set<string>();
   private panelKey?: string | undefined;
-  // Off until the host answers with a snapshot or a saved message.
+  // Off until the host answers: a snapshot for creating; a saved import or a reply snapshot for importing.
   private creating = false;
   private importing = false;
   private mode?: Mode | undefined;
@@ -83,7 +83,7 @@ export class Sidebar {
     this.render();
   }
 
-  setSnapshot(snapshot: Snapshot, vault: string | null): void {
+  setSnapshot(snapshot: Snapshot, vault: string | null, reply = false): void {
     const loaded = loadModel(snapshot, this.loaded);
     if (loaded.key !== this.loaded?.key) {
       this.history = START;
@@ -93,7 +93,9 @@ export class Sidebar {
     this.loaded = loaded;
     this.snapshot = snapshot;
     this.vault = vault;
-    this.creating = this.importing = false;
+    this.creating = false;
+    // A refresh can arrive while the host's modal is open; only its answer turns the import button back on.
+    if (reply) this.importing = false;
     // An open form is never rebuilt by a refresh: that would drop what is being typed.
     if (this.mode) { this.drawSwitch(snapshot.source); this.syncNav(snapshot.source, loaded); return; }
     this.render();
@@ -166,6 +168,8 @@ export class Sidebar {
   private leave(next: () => void): void {
     // A save or delete that is writing can't be called off, and it moves the sidebar itself when it ends.
     if (this.pending) return;
+    // A continuation still waiting for a reload that never came must not fire on a later snapshot.
+    this.afterReload = undefined;
     const mode = this.mode, changes = mode?.kind === 'edit' ? changedFields(mode.base, mode.tag, typed(mode)) : 0;
     if (mode?.kind !== 'edit' || !changes) { this.closeForm(); next(); return; }
     drawConfirm(this.panel, tPlural('sidebar.unsavedModalTitle', changes, { tag: mode.tag }), [], [
@@ -195,7 +199,7 @@ export class Sidebar {
     // The unsaved-changes prompt's Save reaches here without the form's checks.
     const error = mode.kind === 'edit' && name === mode.tag ? undefined
       : nameProblem(name, mode.base, !!this.settings?.kebabNames, mode.kind === 'edit' ? mode.tag : undefined);
-    if (error) { this.setNotice(error); return; }
+    if (error) { this.formNotice = error; this.drawForm(false); return; }
     this.pending = { kind: 'save', from: tag, to: name, ...then && { then } };
     this.formNotice = undefined;
     this.drawForm(false);

@@ -22,7 +22,7 @@ body {
 }
 
 /* 2. The base look Obsidian gave elements for free. */
-body { font-family: var(--vscode-font-family); color: var(--text-normal); background: var(--background-primary); padding: 0 8px; }
+body { font-family: var(--vscode-font-family); color: var(--text-normal); padding: 0 8px; }
 button { background: var(--vscode-button-secondaryBackground); color: var(--vscode-button-secondaryForeground); border: 1px solid transparent; border-radius: var(--radius-s); padding: 4px 12px; font: inherit; cursor: pointer; }
 button.mod-cta { background: var(--vscode-button-background); color: var(--vscode-button-foreground); }
 button.mod-warning { background: transparent; color: var(--vscode-errorForeground); border-color: var(--vscode-errorForeground); }
