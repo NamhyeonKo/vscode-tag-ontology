@@ -5,7 +5,7 @@ import { dirname, join, relative } from 'node:path';
 import test from 'node:test';
 import { DEFAULT_VIEW_SETTINGS } from 'tag-ontology/view';
 import type { HostMessage, WebviewMessage } from '../src/messages.ts';
-import { isWatched, readSnapshot, type Snapshot } from '../src/host/snapshot.ts';
+import { documentFile, isWatched, noteInRoot, readSnapshot, type Snapshot } from '../src/host/snapshot.ts';
 
 interface TempWorkspace {
   tmp: string;
@@ -295,4 +295,18 @@ test('isWatched picks the files a snapshot depends on', () => {
     assert.equal(hostMessages.length, 4);
     assert.equal(webviewMessages.length, 7);
   });
+});
+
+test('documentFile resolves only listed documents', () => {
+  withTempWorkspace(({ root, home, writeText }) => {
+    writeText('README.md', '# A\n'); writeText('dist/x.md', '# B\n');
+    const s = readSnapshot(root, 'project', {}, home);
+    assert.equal(documentFile(s, 'README.md'), join(root, 'README.md'));
+    for (const bad of ['dist/x.md', '../README.md', join(root, 'README.md'), 'missing.md']) assert.equal(documentFile(s, bad), null, bad);
+  });
+});
+
+test('noteInRoot refuses paths outside the root', () => {
+  assert.equal(noteInRoot('/v', '/v/notes/a.md'), 'notes/a.md');
+  for (const bad of ['/v/../x.md', '/other/a.md', '/v/.obsidian/a.md', '/v/notes/a.txt', '/v']) assert.equal(noteInRoot('/v', bad), null, bad);
 });

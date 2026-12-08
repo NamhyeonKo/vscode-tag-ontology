@@ -1,6 +1,6 @@
 import { existsSync, realpathSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { join, relative } from 'node:path';
+import { isAbsolute, join, relative } from 'node:path';
 import { compareIssues, isIncludedNote, validate, type Issue } from 'tag-ontology';
 import { readDictionary } from 'tag-ontology/vault';
 import { dictionaryLocation, type DictionaryLocation } from './dictionary.ts';
@@ -167,4 +167,18 @@ export function isWatched(path: string, snapshot: Snapshot): boolean {
     WATCHED_FILES.has(relativePath) ||
     relativePath === toPosix(relative(snapshot.root, snapshot.dictionary.file))
   );
+}
+
+/** Absolute file of a document listed in `snapshot`, or `null` for any path not in its `documents`. */
+export function documentFile(snapshot: Snapshot, path: string): string | null {
+  return snapshot.documents.some(document => document.path === path) ? join(snapshot.root, path) : null;
+}
+
+/** Root-relative POSIX path of `file` when it is an included note inside `root`, otherwise `null`. */
+export function noteInRoot(root: string, file: string): string | null {
+  const rel = toPosix(relative(root, file));
+  if (rel === '' || isAbsolute(rel) || rel.split('/')[0] === '..') {
+    return null;
+  }
+  return isIncludedNote(rel) ? rel : null;
 }

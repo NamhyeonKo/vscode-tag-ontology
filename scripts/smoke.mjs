@@ -19,7 +19,7 @@ try {
       // On macOS, the temporary HOME has no keychain; pass Chromium's mock-keychain switch without leaking platform flags to Linux CI.
       ...(process.platform === 'darwin' ? ['--use-mock-keychain'] : []),
     ],
-    extensionTestsEnv: { HOME: tempHome, TOW_VAULT: '' },
+    extensionTestsEnv: { HOME: tempHome, TOW_VAULT: join(root, 'tests/fixtures/smoke-vault') },
   });
 } finally {
   rmSync(tempHome, { recursive: true, force: true });

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, realpathSync } from 'node:fs';
 import { join } from 'node:path';
 import * as vscode from 'vscode';
 import type { Api } from '../../src/extension.ts';
@@ -39,7 +39,10 @@ export async function run(): Promise<void> {
   const s = (await api.reload())!;
   assert.equal(api.snapshot(), s);
   assert.equal(s.source, 'project');
-  assert.equal(s.vault, null);
+  const vaultRoot = realpathSync(join(__dirname, '../../tests/fixtures/smoke-vault'));
+  const projectRoot = realpathSync(join(__dirname, '../../tests/fixtures/smoke-project'));
+  assert.equal(s.vault, vaultRoot);
+  assert.equal(vscode.workspace.getConfiguration('tagOntology').get('colors.mode'), 'default');
   assert.deepEqual(s.errors, []);
   assert.deepEqual(s.issues, []);
   assert.ok(typeof s.raw === 'object' && s.raw !== null && !Array.isArray(s.raw));
@@ -55,4 +58,30 @@ export async function run(): Promise<void> {
   // The webview bundle loads under the CSP and its 'ready' message reaches the host.
   await vscode.commands.executeCommand('tagOntology.sidebar.focus');
   await waitForWebviewReady(api.webviewReady, 15_000, 'webview did not report ready');
+  await api.receive({ type: 'open-document', source: 'project', path: 'docs/guide.md' });
+  assert.equal(vscode.window.activeTextEditor?.document.uri.fsPath, join(projectRoot, 'docs/guide.md'));
+  await api.receive({ type: 'show', source: 'vault' });
+  assert.equal(api.snapshot()?.source, 'vault');
+  assert.deepEqual(Object.keys(api.snapshot()!.raw as object), ['llm']);
+  await api.receive({ type: 'open-document', source: 'vault', path: 'notes/llm.md' });
+  const opened = vscode.window.activeTextEditor.document;
+  assert.equal(opened.uri.scheme, 'tag-ontology-vault');
+  assert.match(opened.getText(), /# LLM/);
+  await api.receive({ type: 'open-document', source: 'vault', path: '../smoke-project/README.md' });
+  assert.equal(vscode.window.activeTextEditor.document, opened);
+  const before = [
+    readFileSync(join(vaultRoot, 'tow/tag-dictionary.json')),
+    readFileSync(join(projectRoot, '.tow/tag-dictionary.json')),
+  ];
+  await api.receive({
+    type: 'save-change',
+    change: { kind: 'add', draft: { name: 'x', description: '', aliases: [], parents: [], children: [], related: [] } },
+    base: {},
+  });
+  assert.deepEqual(
+    [readFileSync(join(vaultRoot, 'tow/tag-dictionary.json')), readFileSync(join(projectRoot, '.tow/tag-dictionary.json'))],
+    before,
+  );
+  await api.receive({ type: 'show', source: 'project' });
+  assert.equal(api.snapshot()?.source, 'project');
 }
