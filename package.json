@@ -1,0 +1,73 @@
+{
+  "name": "tag-ontology",
+  "displayName": "Tag Ontology",
+  "publisher": "namhyeonko",
+  "description": "Browse and edit a folder's tag ontology dictionary (.tow/tag-dictionary.json) in VS Code.",
+  "version": "0.0.0",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/NamhyeonKo/vscode-tag-ontology.git"
+  },
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Visualization",
+    "Other"
+  ],
+  "activationEvents": [],
+  "main": "./dist/extension.cjs",
+  "contributes": {
+    "commands": [
+      {
+        "command": "tagOntology.reload",
+        "title": "Reload",
+        "category": "Tag Ontology"
+      },
+      {
+        "command": "tagOntology.setUpProject",
+        "title": "Set Up Project",
+        "category": "Tag Ontology"
+      },
+      {
+        "command": "tagOntology.createDictionary",
+        "title": "Create Dictionary",
+        "category": "Tag Ontology"
+      }
+    ],
+    "views": {
+      "explorer": [
+        {
+          "type": "webview",
+          "id": "tagOntology.sidebar",
+          "name": "Tag Ontology"
+        }
+      ]
+    }
+  },
+  "scripts": {
+    "build": "tsc --noEmit && node esbuild.config.mjs",
+    "test": "node --test tests/*.test.ts",
+    "test:host": "node esbuild.config.mjs && node scripts/smoke.mjs",
+    "lint": "eslint .",
+    "check:package": "npm run build && node scripts/check-package.mjs",
+    "vscode:prepublish": "npm run build",
+    "package": "vsce package --no-dependencies"
+  },
+  "devDependencies": {
+    "@types/node": "20.19.43",
+    "@types/vscode": "1.90.0",
+    "@vscode/test-electron": "3.1.0",
+    "@vscode/vsce": "4.1.1",
+    "esbuild": "0.25.5",
+    "eslint": "9.39.5",
+    "typescript": "5.8.3",
+    "typescript-eslint": "8.72.0"
+  },
+  "dependencies": {
+    "tag-ontology": "0.3.3"
+  }
+}

@@ -1,0 +1,6 @@
+**
+!dist/extension.cjs
+!dist/webview.js
+!LICENSE
+!README.md
+!CHANGELOG.md
