@@ -24,6 +24,14 @@ function clearDebounce(): void {
   }
 }
 
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+function showError(error: unknown): void {
+  void vscode.window.showErrorMessage(`Tag Ontology: ${errorMessage(error)}`);
+}
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
@@ -114,7 +122,7 @@ export function activate(context: vscode.ExtensionContext): Api {
 
   const postMessage = (message: HostMessage): void => {
     if (currentView && viewReady) {
-      void currentView.webview.postMessage(message);
+      void Promise.resolve(currentView.webview.postMessage(message)).catch(() => undefined);
     }
   };
 
@@ -159,7 +167,13 @@ export function activate(context: vscode.ExtensionContext): Api {
     }
     const projectRaw: unknown = project.raw;
     const dictionaryFile = project.dictionary.file;
-    const targetVault = vaultSnapshot ?? readSnapshot(project.vault, 'vault');
+    let targetVault: Snapshot;
+    try {
+      targetVault = vaultSnapshot ?? readSnapshot(project.vault, 'vault');
+    } catch (error) {
+      showError(error);
+      return;
+    }
     const vaultRaw: unknown = targetVault.raw;
     if (!isWellFormed(projectRaw) || !isWellFormed(vaultRaw)) {
       void vscode.window.showErrorMessage(
@@ -254,7 +268,7 @@ export function activate(context: vscode.ExtensionContext): Api {
       webviewView.webview.html = webviewHtml(webviewView.webview, context.extensionUri);
 
       const messageListener = webviewView.webview.onDidReceiveMessage((raw: unknown) => {
-        void handleWebviewMessage(raw);
+        void handleWebviewMessage(raw).catch(showError);
       });
       webviewView.onDidDispose(() => {
         messageListener.dispose();
@@ -264,6 +278,17 @@ export function activate(context: vscode.ExtensionContext): Api {
         }
       });
     },
+  };
+
+  const ensureProject = async (): Promise<Snapshot | undefined> => {
+    if (!project) {
+      await reload();
+    }
+    return project;
+  };
+
+  const reloadInBackground = (): void => {
+    void reload().catch(showError);
   };
 
   context.subscriptions.push(
@@ -279,7 +304,7 @@ export function activate(context: vscode.ExtensionContext): Api {
       if (!target) {
         return;
       }
-      const currentProject = project ?? (await reload());
+      const currentProject = await ensureProject();
       try {
         setUpProject(target.uri.fsPath, homedir(), currentProject?.vault ?? null);
       } catch (error) {
@@ -296,7 +321,7 @@ export function activate(context: vscode.ExtensionContext): Api {
       if (!target) {
         return;
       }
-      const currentProject = project ?? (await reload());
+      const currentProject = await ensureProject();
       if (!currentProject) {
         return;
       }
@@ -335,7 +360,7 @@ export function activate(context: vscode.ExtensionContext): Api {
       clearDebounce();
       activeDebounce = setTimeout(() => {
         activeDebounce = undefined;
-        void reload();
+        reloadInBackground();
       }, 300);
     };
     context.subscriptions.push(
@@ -346,7 +371,7 @@ export function activate(context: vscode.ExtensionContext): Api {
     );
   }
 
-  void reload();
+  reloadInBackground();
 
   return {
     snapshot: () => shownSnapshot,
