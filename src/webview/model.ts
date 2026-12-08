@@ -52,7 +52,9 @@ export function letterGroups(tags: readonly string[]): [string, string[]][] {
   for (const tag of [...tags].sort((a, b) => a.localeCompare(b))) {
     // An empty name loads with only a warning, so there may be no first character.
     const first = Array.from(tag)[0] ?? '', letter = /\d/.test(first) ? '0–9' : first.toUpperCase();
-    groups.set(letter, [...groups.get(letter) ?? [], tag]);
+    let group = groups.get(letter);
+    if (!group) groups.set(letter, group = []);
+    group.push(tag);
   }
   return [...groups];
 }

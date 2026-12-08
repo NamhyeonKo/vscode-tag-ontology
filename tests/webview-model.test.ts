@@ -32,6 +32,12 @@ test('loadModel reports a missing dictionary', () => {
   assert.equal(l.missing, true); assert.equal(l.model, undefined);
 });
 
+test('loadModel drops the last model when the dictionary goes missing', () => {
+  const ok = loadModel(snap(), undefined);
+  const l = loadModel(snap({ dictionary: { file: '/p/.tow/tag-dictionary.json', exists: false }, raw: undefined }), ok);
+  assert.equal(l.model, undefined); assert.equal(l.missing, true);
+});
+
 test('tagColor follows depth, then the picked color, then the theme accent', () => {
   const { model } = loadModel(snap({ raw: { a: { description: '', broader: [] }, b: { description: '', broader: ['a'] } } }), undefined);
   assert.equal(tagColor(settings({ customColors: true, hierarchyColors: true }), model, 'b'), PALETTE[1]);
@@ -52,11 +58,11 @@ test('nameSuggestions lists unregistered tags, most used first', () => {
 });
 
 test('pickerSuggestions leaves out the edited tag, its descendants and tags added after the form opened', () => {
-  const raw = { a: { description: '', broader: [] }, b: { description: '', broader: ['a'] }, ab: { description: '', broader: [] } };
+  const raw = { a: { description: '', broader: [] }, 'a-child': { description: '', broader: ['a'] }, ab: { description: '', broader: [] } };
   const { model } = loadModel(snap({ raw }), undefined);
-  const base = { a: raw.a, b: raw.b };   // ab came in after the form opened
+  const base = { a: raw.a, 'a-child': raw['a-child'] };   // ab came in after the form opened
   assert.deepEqual(pickerSuggestions(model!, base, 'a', draftOf(base, 'a'), 'parents', 'a').map(s => s.tag), []);
-  assert.deepEqual(pickerSuggestions(model!, base, 'b', draftOf(base, 'b'), 'related', 'a').map(s => s.tag), ['a']);
+  assert.deepEqual(pickerSuggestions(model!, base, 'a-child', draftOf(base, 'a-child'), 'related', 'a').map(s => s.tag), ['a']);
 });
 
 test('letterGroups puts digits together and other scripts under their first letter', () => {
