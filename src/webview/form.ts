@@ -20,6 +20,13 @@ export interface FormContext {
   askDelete(): void;
 }
 
+/** Turns a button off for pointers and for screen readers alike. */
+function disable(button: HTMLButtonElement, off: boolean) {
+  button.disabled = off;
+  if (off) button.setAttribute('aria-disabled', 'true');
+  else button.removeAttribute('aria-disabled');
+}
+
 /** A question with a few answers at the top of the panel, in place of the plugin's ChoiceModal. */
 export function drawConfirm(panel: HTMLElement, title: string, lines: string[], buttons: { text: string; cls?: string; action: () => void }[]): void {
   panel.querySelector(':scope > .tag-ontology-confirm')?.remove();
@@ -155,10 +162,10 @@ export function drawForm(panel: HTMLElement, ctx: FormContext): void {
     note.textContent = state.message;
     status.textContent = tPlural('sidebar.unsavedChanges', state.changes);
     status.hidden = !state.changes;
-    save.disabled = !state.canSave;
+    disable(save, !state.canSave);
     // Neither can run while a save is writing, so their buttons say so instead of opening a prompt that does nothing.
-    cancel.disabled = ctx.saving;
-    if (remove) remove.disabled = ctx.saving;
+    disable(cancel, ctx.saving);
+    if (remove) disable(remove, ctx.saving);
   }
   sync();
 }

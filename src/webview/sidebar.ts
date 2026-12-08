@@ -144,6 +144,8 @@ export class Sidebar {
   private startNew() {
     const base = this.formBase();
     if (!base) return;
+    // A continuation queued by an earlier prompt never outlives a new form.
+    this.afterReload = undefined;
     this.mode = { kind: 'new', base, draft: emptyDraft() };
     this.formNotice = undefined;
     this.drawForm();
@@ -152,6 +154,8 @@ export class Sidebar {
   private startEdit() {
     const view = current(this.history), base = this.formBase();
     if (view.kind !== 'tag' || !base || !Object.hasOwn(base, view.tag)) return;
+    // A continuation queued by an earlier prompt never outlives a new form.
+    this.afterReload = undefined;
     this.mode = { kind: 'edit', tag: view.tag, base, draft: draftOf(base, view.tag) };
     this.formNotice = undefined;
     this.drawForm();
