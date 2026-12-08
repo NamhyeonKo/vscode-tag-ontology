@@ -1,0 +1,492 @@
+import { changedFields, deletionPreview, draftOf, emptyDraft, type Ontology, type RawDictionary } from 'tag-ontology';
+import { t, tPlural, type StringMessageKey, type ViewSettings } from 'tag-ontology/view';
+import { vt } from '../i18n.ts';
+import type { SaveResult, Snapshot, Source, WebviewMessage } from '../messages.ts';
+import { el } from './dom.ts';
+import { deleteLines, nameProblem, savedOutcome, toChange, typed, type Mode } from './draft.ts';
+import { drawConfirm, drawForm } from './form.ts';
+import { START, current, dropTag, go, renameTag, step, type History, type PanelView } from './history.ts';
+import { iconButton, type IconName } from './icons.ts';
+import { checkSections, letterGroups, loadModel, navState, searchSuggestions, tagColor, type Button, type Loaded } from './model.ts';
+import { attachSuggest, isSubmitKey } from './suggest.ts';
+
+/** `file` relative to `root` when it lies inside it. */
+const relativePath = (root: string, file: string) =>
+  file.startsWith(root) && /[\\/]/.test(file.charAt(root.length)) ? file.slice(root.length + 1) : file;
+
+/** The dictionary panel: obsidian-tag-ontology's sidebar (native.ts) over a snapshot the host sends. */
+export class Sidebar {
+  private settings?: ViewSettings;
+  private snapshot?: Snapshot;
+  private vault: string | null = null;
+  private loaded?: Loaded;
+  // In memory only, as in the plugin: a reopened view starts at home.
+  private history: History = START;
+  private closedDetails = new Set<string>();
+  private panelKey?: string | undefined;
+  // Off until the host answers: a snapshot for creating; a saved import or a reply snapshot for importing.
+  private creating = false;
+  private importing = false;
+  private mode?: Mode | undefined;
+  // A save or delete the host has not answered yet.
+  private pending?: { kind: 'save'; from: string; to: string; then?: () => void } | { kind: 'delete'; tag: string; parent?: string } | undefined;
+  // Why the last save did not go through, shown in the form.
+  private formNotice?: string | undefined;
+  // What the unsaved-changes prompt's Save goes on to, once the saved dictionary is back: a form it opens starts from that.
+  private afterReload?: (() => void) | undefined;
+  private readonly switcher: HTMLElement;
+  private readonly readOnly: HTMLElement;
+  private readonly nav: Record<'back' | 'forward' | 'home' | 'check' | 'add' | 'edit', HTMLButtonElement>;
+  private readonly labels: [HTMLElement, StringMessageKey][] = [];
+  private readonly search: HTMLInputElement;
+  private readonly notice: HTMLElement;
+  private readonly panel: HTMLElement;
+
+  constructor(root: HTMLElement, private readonly post: (message: WebviewMessage) => void) {
+    root.classList.add('tag-ontology-sidebar');
+    this.switcher = el(root, 'div', { cls: 'tag-ontology-switch', attrs: { role: 'group' } });
+    this.readOnly = el(root, 'p', { cls: 'tag-ontology-muted' });
+    const bar = el(root, 'div', { cls: 'tag-ontology-nav' });
+    const button = (name: IconName, key: StringMessageKey, action: () => void) => {
+      const made = iconButton(bar, name, t(key), () => { if (!made.disabled) action(); });
+      this.labels.push([made, key]);
+      return made;
+    };
+    const back = button('arrow-left', 'sidebar.back', () => { this.navigate(h => step(h, -1)); });
+    const forward = button('arrow-right', 'sidebar.forward', () => { this.navigate(h => step(h, 1)); });
+    const home = button('home', 'sidebar.home', () => { this.navigate(h => go(h, { kind: 'home' })); });
+    el(bar, 'div', { cls: 'tag-ontology-spacer' });
+    const check = button('list-checks', 'graph.dictionaryCheck', () => {
+      this.navigate(h => current(h).kind === 'check' ? step(h, -1) : go(h, { kind: 'check' }));
+    });
+    const add = button('plus', 'sidebar.newTag', () => { if (this.mode?.kind === 'new') this.cancel(); else this.leave(() => { this.startNew(); }); });
+    const edit = button('pencil', 'sidebar.editTag', () => { if (this.mode?.kind === 'edit') this.cancel(); else this.leave(() => { this.startEdit(); }); });
+    this.nav = { back, forward, home, check, add, edit };
+
+    this.search = el(root, 'input', { attrs: { type: 'search' } });
+    attachSuggest(this.search, query => this.loaded?.model ? searchSuggestions(this.loaded.model, query) : [], tag => { this.reveal(tag); });
+    this.search.addEventListener('keydown', event => {
+      // An open list handles Enter first; this covers a closed one (e.g. after Escape).
+      if (!isSubmitKey(event) || !this.search.value.trim()) return;
+      const [first] = this.loaded?.model ? searchSuggestions(this.loaded.model, this.search.value) : [];
+      if (!first) { this.setNotice(t('notice.noMatchingTag')); return; }
+      this.search.value = '';
+      this.reveal(first.tag);
+    });
+    this.notice = el(root, 'p', { cls: 'tag-ontology-notice' });
+    this.notice.hidden = true;
+    this.panel = el(root, 'div', { cls: 'tag-ontology-panel' });
+  }
+
+  setSettings(settings: ViewSettings): void {
+    this.settings = settings;
+    this.render();
+  }
+
+  setSnapshot(snapshot: Snapshot, vault: string | null, reply = false): void {
+    const loaded = loadModel(snapshot, this.loaded);
+    if (loaded.key !== this.loaded?.key) {
+      this.history = START;
+      this.closedDetails.clear();
+      this.setNotice();
+    }
+    this.loaded = loaded;
+    this.snapshot = snapshot;
+    this.vault = vault;
+    this.creating = false;
+    // A refresh can arrive while the host's modal is open; only its answer turns the import button back on.
+    if (reply) this.importing = false;
+    // An open form is never rebuilt by a refresh: that would drop what is being typed.
+    if (this.mode) { this.drawSwitch(snapshot.source); this.syncNav(snapshot.source, loaded); return; }
+    this.render();
+    const then = this.afterReload;
+    this.afterReload = undefined;
+    then?.();
+  }
+
+  saved(result: SaveResult, imported?: string): void {
+    const file = this.snapshot?.dictionary.file ?? '';
+    // An import answers its own button and has nothing to do with a form's save.
+    if (imported !== undefined) {
+      this.importing = false;
+      this.setNotice(result.ok ? vt('vscode.imported', { tag: imported }) : savedOutcome(result, file).notice);
+      this.render();
+      return;
+    }
+    const pending = this.pending;
+    if (!pending) return;
+    this.pending = undefined;
+    const outcome = savedOutcome(result, file);
+    if (!outcome.close) {
+      this.formNotice = outcome.notice;
+      this.drawForm(false);
+      return;
+    }
+    this.mode = undefined;
+    this.formNotice = undefined;
+    if (pending.kind === 'save') {
+      if (pending.from !== pending.to) this.history = renameTag(this.history, pending.from, pending.to);
+      this.history = go(this.history, { kind: 'tag', tag: pending.to });
+    } else {
+      this.history = go(dropTag(this.history, pending.tag), pending.parent !== undefined ? { kind: 'tag', tag: pending.parent } : { kind: 'home' });
+    }
+    this.closedDetails.clear();
+    this.render();
+    if (pending.kind === 'save') this.afterReload = pending.then;
+  }
+
+  // Forms start from the last dictionary that loaded, and never over the vault, a missing file or a broken one.
+  private formBase(): RawDictionary | undefined {
+    const snapshot = this.snapshot, loaded = this.loaded;
+    if (snapshot?.source !== 'project' || !loaded?.model || loaded.missing || loaded.error !== undefined) return undefined;
+    // A model loaded, so the raw dictionary has its shape.
+    return structuredClone(snapshot.raw) as RawDictionary;
+  }
+
+  private startNew() {
+    const base = this.formBase();
+    if (!base) return;
+    // A continuation queued by an earlier prompt never outlives a new form.
+    this.afterReload = undefined;
+    this.mode = { kind: 'new', base, draft: emptyDraft() };
+    this.formNotice = undefined;
+    this.drawForm();
+  }
+
+  private startEdit() {
+    const view = current(this.history), base = this.formBase();
+    if (view.kind !== 'tag' || !base || !Object.hasOwn(base, view.tag)) return;
+    // A continuation queued by an earlier prompt never outlives a new form.
+    this.afterReload = undefined;
+    this.mode = { kind: 'edit', tag: view.tag, base, draft: draftOf(base, view.tag) };
+    this.formNotice = undefined;
+    this.drawForm();
+  }
+
+  // Every way to show something else goes through here, so an open form is never left behind. Unsaved edits are only
+  // dropped when the user says so.
+  private leave(next: () => void): void {
+    // A save or delete that is writing can't be called off, and it moves the sidebar itself when it ends.
+    if (this.pending) return;
+    // A continuation still waiting for a reload that never came must not fire on a later snapshot.
+    this.afterReload = undefined;
+    const mode = this.mode, changes = mode?.kind === 'edit' ? changedFields(mode.base, mode.tag, typed(mode)) : 0;
+    if (mode?.kind !== 'edit' || !changes) { this.closeForm(); next(); return; }
+    drawConfirm(this.panel, tPlural('sidebar.unsavedModalTitle', changes, { tag: mode.tag }), [], [
+      { text: t('sidebar.keepEditing'), action: () => {} },
+      { text: t('sidebar.discard'), action: () => { this.closeForm(); next(); } },
+      { text: t('common.save'), cls: 'mod-cta', action: () => { this.save(next); } },
+    ]);
+  }
+
+  // Closing redraws at once, so a step that then changes nothing (a tag that is gone) does not leave the form showing.
+  private closeForm() {
+    if (!this.mode) return;
+    this.mode = undefined;
+    this.formNotice = undefined;
+    this.render();
+  }
+
+  private cancel() {
+    this.leave(() => { this.render(); });
+  }
+
+  /** Saves the open form; `then` runs once the host says it went through. A failure keeps the form and its draft. */
+  private save(then?: () => void) {
+    const mode = this.mode;
+    if (!mode || this.pending) return;
+    const name = typed(mode).name, tag = mode.kind === 'edit' ? mode.tag : name;
+    // The unsaved-changes prompt's Save reaches here without the form's checks.
+    const error = mode.kind === 'edit' && name === mode.tag ? undefined
+      : nameProblem(name, mode.base, !!this.settings?.kebabNames, mode.kind === 'edit' ? mode.tag : undefined);
+    if (error) { this.formNotice = error; this.drawForm(false); return; }
+    this.pending = { kind: 'save', from: tag, to: name, ...then && { then } };
+    this.formNotice = undefined;
+    this.drawForm(false);
+    this.post({ type: 'save-change', change: toChange(mode), base: mode.base });
+  }
+
+  private askDelete() {
+    const mode = this.mode, model = this.loaded?.model;
+    if (mode?.kind !== 'edit' || !model || this.pending) return;
+    const { tag, base } = mode;
+    drawConfirm(this.panel, t('sidebar.deleteTagTitle', { tag }), deleteLines(base, tag, model.counts(tag).direct), [
+      { text: t('common.cancel'), action: () => {} },
+      { text: t('common.delete'), cls: 'mod-warning', action: () => { this.remove(tag, base); } },
+    ]);
+  }
+
+  // Deleting writes at once: a deleted tag has no draft to keep.
+  private remove(tag: string, base: RawDictionary) {
+    if (this.pending) return;
+    const parent = deletionPreview(base, tag).parents[0];
+    this.pending = { kind: 'delete', tag, ...parent !== undefined && { parent } };
+    this.formNotice = undefined;
+    this.drawForm(false);
+    this.post({ type: 'save-change', change: { kind: 'delete', tag }, base });
+  }
+
+  private drawForm(focusInput = true) {
+    const mode = this.mode, model = this.loaded?.model, settings = this.settings, snapshot = this.snapshot;
+    if (!mode || !model || !settings || !snapshot || !this.loaded) return;
+    this.panelKey = undefined;
+    this.panel.replaceChildren();
+    this.syncNav(snapshot.source, this.loaded);
+    drawForm(this.panel, {
+      mode, model, settings, focusInput, saving: !!this.pending, ...this.formNotice !== undefined && { notice: this.formNotice },
+      redraw: (focus = true) => { this.drawForm(focus); },
+      save: () => { this.save(); },
+      cancel: () => { this.cancel(); },
+      askDelete: () => { this.askDelete(); },
+    });
+  }
+
+  private navigate(update: (history: History) => History) {
+    this.leave(() => {
+      const next = update(this.history);
+      if (next !== this.history) {
+        this.history = next;
+        this.closedDetails.clear();
+        this.setNotice();
+      }
+      this.render();
+    });
+  }
+
+  private reveal(tag: string) {
+    if (this.mode) { this.leave(() => { this.reveal(tag); }); return; }
+    // Issue and broader links can name a tag the dictionary does not have.
+    if (!this.loaded?.model?.entries.has(tag)) { this.setNotice(t('notice.tagGone')); return; }
+    this.navigate(h => go(h, { kind: 'tag', tag }));
+  }
+
+  private setNotice(text?: string) {
+    this.notice.textContent = text ?? '';
+    this.notice.hidden = !text;
+  }
+
+  private render() {
+    const snapshot = this.snapshot, settings = this.settings, loaded = this.loaded;
+    if (!snapshot || !settings || !loaded) return;
+    this.drawSwitch(snapshot.source);
+    this.syncNav(snapshot.source, loaded);
+    if (this.mode) this.drawForm(false);
+    else this.drawPanel(snapshot, settings, loaded);
+  }
+
+  private drawSwitch(shown: Source) {
+    const vault = this.vault;
+    this.switcher.hidden = vault === null;
+    this.readOnly.hidden = vault === null || shown !== 'vault';
+    this.readOnly.textContent = vt('vscode.vaultReadOnly');
+    this.switcher.setAttribute('aria-label', vt('vscode.sourceLabel'));
+    this.switcher.removeAttribute('aria-busy');
+    this.switcher.replaceChildren();
+    if (vault === null) return;
+    for (const [source, text] of [['project', vt('vscode.project')], ['vault', vault.split(/[\\/]/).filter(Boolean).at(-1) ?? vault]] as const) {
+      const button = el(this.switcher, 'button', { text, attrs: { type: 'button', 'aria-pressed': String(source === shown) } });
+      button.addEventListener('click', () => {
+        if (source !== shown) this.leave(() => {
+          // Press the choice before the host answers; the next snapshot, also after a failed read, draws the real state.
+          this.switcher.setAttribute('aria-busy', 'true');
+          for (const other of Array.from(this.switcher.children)) other.setAttribute('aria-pressed', String(other === button));
+          this.post({ type: 'show', source });
+        });
+      });
+    }
+  }
+
+  private syncNav(source: Source, loaded: Loaded) {
+    for (const [node, key] of this.labels) {
+      node.setAttribute('aria-label', t(key));
+      node.title = t(key);
+    }
+    const placeholder = t('sidebar.searchPlaceholder');
+    this.search.placeholder = placeholder;
+    this.search.setAttribute('aria-label', placeholder);
+    const state = navState({ history: this.history, source, loaded, ...this.mode && { form: this.mode.kind } });
+    const sync = (button: HTMLButtonElement, { shown, enabled, active }: Button) => {
+      button.hidden = !shown;
+      button.disabled = !enabled;
+      button.setAttribute('aria-disabled', String(!enabled));
+      button.classList.toggle('is-active', active);
+    };
+    sync(this.nav.back, { shown: true, enabled: state.back, active: false });
+    sync(this.nav.forward, { shown: true, enabled: state.forward, active: false });
+    sync(this.nav.check, state.check);
+    sync(this.nav.add, state.add);
+    sync(this.nav.edit, state.edit);
+    this.search.hidden = !state.search;
+  }
+
+  private drawPanel(snapshot: Snapshot, settings: ViewSettings, loaded: Loaded) {
+    const panel = this.panel, model = loaded.model, view = current(this.history);
+    const key = loaded.missing ? 'missing' : !model ? 'error'
+      : view.kind === 'check' ? 'check' : view.kind === 'tag' && model.entries.has(view.tag) ? `tag:${view.tag}` : 'home';
+    const scrollTop = panel.scrollTop, sameView = key === this.panelKey;
+    this.panelKey = key;
+    panel.replaceChildren();
+    if (loaded.missing) this.notFound(snapshot);
+    else {
+      if (loaded.error !== undefined) this.loadError(loaded.error, !!model);
+      if (model) {
+        panel.style.setProperty('--tag-ontology-color', tagColor(settings, model, view.kind === 'tag' ? view.tag : undefined));
+        // The sidebar's tags match the graph's whenever custom colors are on; the title has its own setting.
+        panel.classList.toggle('tag-ontology-tinted', settings.customColors);
+        if (key === 'check') this.inventory(snapshot, model);
+        else if (key.startsWith('tag:')) this.inspect(snapshot, settings, model, (view as Extract<PanelView, { kind: 'tag' }>).tag);
+        else this.home(snapshot, model);
+      }
+    }
+    panel.scrollTop = sameView ? scrollTop : 0;
+  }
+
+  private notFound(snapshot: Snapshot) {
+    const path = relativePath(snapshot.root, snapshot.dictionary.file);
+    el(this.panel, 'h4', { text: t('sidebar.notFoundTitle') });
+    if (snapshot.source === 'vault') {
+      el(this.panel, 'p', { text: vt('vscode.notFoundVaultBody', { path }) });
+      return;
+    }
+    el(this.panel, 'p', { text: vt('vscode.notFoundBody', { path }) });
+    const create = el(this.panel, 'button', { cls: 'mod-cta', text: t('sidebar.createEmpty'), attrs: { type: 'button' } });
+    create.disabled = this.creating;
+    create.addEventListener('click', () => {
+      this.creating = create.disabled = true;
+      this.post({ type: 'create-dictionary' });
+    });
+  }
+
+  // A dictionary that stops loading leaves the last version that loaded on show, under the reason.
+  private loadError(error: string, withLast: boolean) {
+    el(this.panel, 'h4', { text: t('sidebar.loadErrorTitle') });
+    el(this.panel, 'p', { cls: 'tag-ontology-error', text: error });
+    el(this.panel, 'p', { cls: 'tag-ontology-muted', text: withLast ? vt('vscode.loadErrorHintWithLast') : t('sidebar.loadErrorHint') });
+    if (withLast) el(this.panel, 'hr');
+  }
+
+  private details(parent: HTMLElement, key: string, text: string): HTMLDetailsElement {
+    const details = el(parent, 'details');
+    details.open = !this.closedDetails.has(key);
+    details.addEventListener('toggle', () => { if (details.open) this.closedDetails.delete(key); else this.closedDetails.add(key); });
+    el(details, 'summary', { text });
+    return details;
+  }
+
+  private home(snapshot: Snapshot, model: Ontology) {
+    const panel = this.panel;
+    if (snapshot.errors.length) {
+      const details = this.details(panel, 'errors', vt('vscode.readErrors'));
+      for (const line of snapshot.errors) el(details, 'p', { cls: 'tag-ontology-error', text: line });
+    }
+    if (snapshot.source === 'project' && !snapshot.configured) {
+      el(panel, 'h4', { text: vt('vscode.notConfiguredTitle') });
+      el(panel, 'p', { text: vt('vscode.notConfiguredBody') });
+      el(panel, 'button', { cls: 'mod-cta', text: vt('vscode.setUpProject'), attrs: { type: 'button' } })
+        .addEventListener('click', () => { this.post({ type: 'set-up-project' }); });
+      el(panel, 'hr');
+    }
+    el(panel, 'h4', { text: t('sidebar.rootTags', { count: model.roots.length }) });
+    this.tagLinks(panel, model, model.roots);
+    el(panel, 'hr');
+    el(panel, 'h4', { text: t('sidebar.allTags', { count: model.entries.size }) });
+    const all = el(panel, 'div', { cls: 'tag-ontology-all' });
+    for (const [letter, group] of letterGroups([...model.entries.keys()])) {
+      el(all, 'div', { cls: 'tag-ontology-all-letter', text: letter });
+      this.tagLinks(all, model, group);
+    }
+  }
+
+  private inspect(snapshot: Snapshot, settings: ViewSettings, model: Ontology, tag: string) {
+    const panel = this.panel, entry = model.entries.get(tag)!;
+    const header = el(panel, 'div', { cls: 'tag-ontology-header' });
+    el(header, 'h3', { text: tag, ...settings.customColors && settings.titleAccent && { cls: 'tag-ontology-accent' } });
+    if (snapshot.source === 'vault') {
+      const importButton = el(header, 'button', { cls: 'mod-cta', text: vt('vscode.importToProject'), attrs: { type: 'button' } });
+      importButton.disabled = this.importing;
+      importButton.addEventListener('click', () => {
+        this.importing = importButton.disabled = true;
+        this.post({ type: 'import-concept', tag });
+      });
+    }
+    el(panel, 'p', { text: entry.description });
+    if (entry.aliases.length) el(panel, 'p', { cls: 'tag-ontology-muted', text: entry.aliases.join(' · ') });
+    if (entry.facet) el(panel, 'p', { cls: 'tag-ontology-muted', text: `${t('sidebar.facet')}: ${entry.facet}` });
+    const counts = model.counts(tag), related = model.related(tag), children = model.children.get(tag) ?? [], parents = entry.broader ?? [];
+    el(panel, 'h4', { text: t('sidebar.directAndRollup', { direct: counts.direct, rollup: counts.rollup }) });
+    for (const [key, label, tags] of [
+      ['parents', t('sidebar.parentsSection', { count: parents.length }), parents],
+      ['children', t('sidebar.childrenSection', { count: children.length }), children],
+      ['related', t('sidebar.relatedSection', { count: related.length }), related],
+    ] as const) {
+      if (tags.length) this.tagLinks(this.details(panel, key, label), model, tags);
+    }
+    el(panel, 'hr');
+    for (const [rollup, key, labelKey] of [
+      [false, 'tagged-notes', 'sidebar.taggedNotesSection'],
+      [true, 'descendant-notes', 'sidebar.includingDescendantsSection'],
+    ] as const) {
+      const paths = model.notesFor(tag, rollup);
+      this.noteLinks(this.details(panel, key, t(labelKey, { count: paths.length })), snapshot.source, paths);
+    }
+  }
+
+  private inventory(snapshot: Snapshot, model: Ontology) {
+    const panel = this.panel, sections = checkSections(model, snapshot);
+    if (sections.problems.length) {
+      const list = el(this.details(panel, 'problems', vt('vscode.problemsHeading', { count: sections.problems.length })), 'ul');
+      for (const issue of sections.problems) {
+        const row = el(list, 'li', { text: issue.message });
+        if (issue.tag !== undefined) { row.append(' '); this.tagLink(row, model, issue.tag); }
+      }
+    }
+    el(panel, 'h3', { text: t('sidebar.notInDict', { count: sections.unregistered.length }) });
+    el(panel, 'p', { text: vt('vscode.checkIntro') });
+    for (const { tag, notes, similar } of sections.unregistered) {
+      const details = this.details(panel, `unregistered:${tag}`, tPlural('sidebar.unregisteredSummary', notes.length, { tag }));
+      if (similar.length) el(details, 'p', { cls: 'tag-ontology-muted', text: t('sidebar.similar', { tags: similar.map(name => '#' + name).join(', ') }) });
+      this.noteLinks(details, snapshot.source, notes);
+    }
+    if (sections.aliases.length) {
+      const details = this.details(panel, 'aliases', t('sidebar.aliasHeading', { count: sections.aliases.length }));
+      el(details, 'p', { text: vt('vscode.aliasIntro') });
+      for (const group of sections.aliases) {
+        const nested = this.details(details, `alias:${group.tag}->${group.canonical}`, tPlural('sidebar.aliasGroupSummary', group.notes.length, { tag: group.tag, canonical: group.canonical }));
+        this.noteLinks(nested, snapshot.source, group.notes);
+      }
+    }
+    if (sections.broader.length) {
+      const details = this.details(panel, 'broader', t('sidebar.broaderHeading', { count: sections.broader.length }));
+      el(details, 'p', { text: t('sidebar.broaderIntro') });
+      for (const group of sections.broader) {
+        const nested = this.details(details, `broader:${group.tag}`, tPlural('sidebar.broaderSummary', group.notes.length, { tag: group.tag }));
+        this.noteLinks(nested, snapshot.source, group.notes);
+      }
+    }
+    const unused = this.details(panel, 'unused', t('sidebar.unusedHeading', { count: sections.unused.length }));
+    el(unused, 'p', { text: t('sidebar.unusedIntro') });
+    this.tagLinks(unused, model, sections.unused);
+  }
+
+  private tagLink(parent: HTMLElement, model: Ontology, tag: string) {
+    const link = el(parent, 'a', { cls: 'tag', text: '#' + tag, attrs: { href: '#', title: '#' + tag } });
+    if (this.settings?.customColors) link.style.setProperty('--tag-ontology-tags', tagColor(this.settings, model, tag));
+    link.addEventListener('click', event => { event.preventDefault(); this.reveal(tag); });
+  }
+
+  // The tag style tells tags apart from buttons and note links.
+  private tagLinks(parent: HTMLElement, model: Ontology, tags: readonly string[]) {
+    const asList = this.settings?.tagListStyle === 'list';
+    // As a list it is the same bulleted list as the note lists.
+    const list = el(parent, asList ? 'ul' : 'div', { cls: asList ? 'tag-ontology-tag-list' : 'tag-ontology-tags' });
+    for (const tag of tags) this.tagLink(asList ? el(list, 'li') : list, model, tag);
+  }
+
+  private noteLinks(parent: HTMLElement, source: Source, paths: readonly string[]) {
+    const list = el(parent, 'ul');
+    for (const path of paths) {
+      const link = el(el(list, 'li'), 'a', { text: path.split('/').at(-1)!.replace(/\.md$/, ''), attrs: { href: '#', title: path } });
+      link.addEventListener('click', event => { event.preventDefault(); this.post({ type: 'open-document', source, path }); });
+    }
+  }
+}

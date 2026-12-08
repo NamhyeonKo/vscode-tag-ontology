@@ -3,8 +3,9 @@ import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSyn
 import { tmpdir } from 'node:os';
 import { dirname, join, relative } from 'node:path';
 import test from 'node:test';
+import { DEFAULT_VIEW_SETTINGS } from 'tag-ontology/view';
 import type { HostMessage, WebviewMessage } from '../src/messages.ts';
-import { isWatched, readSnapshot, type Snapshot } from '../src/host/snapshot.ts';
+import { documentFile, isWatched, noteInRoot, readSnapshot, type Snapshot } from '../src/host/snapshot.ts';
 
 interface TempWorkspace {
   tmp: string;
@@ -277,8 +278,11 @@ test('isWatched picks the files a snapshot depends on', () => {
 
     // Type check for shared host/webview message contract without runtime dependency.
     const hostMessages: HostMessage[] = [
-      { type: 'snapshot', snapshot: s },
+      { type: 'settings', settings: DEFAULT_VIEW_SETTINGS, locale: 'en' },
+      { type: 'snapshot', snapshot: s, vault: null },
+      { type: 'snapshot', snapshot: s, vault: null, reply: true },
       { type: 'saved', result: { ok: true, hash: 'sha256:abc' } },
+      { type: 'saved', result: { ok: true, hash: 'sha256:abc' }, imported: 'a' },
     ];
     const webviewMessages: WebviewMessage[] = [
       { type: 'ready' },
@@ -287,8 +291,23 @@ test('isWatched picks the files a snapshot depends on', () => {
       { type: 'set-up-project' },
       { type: 'import-concept', tag: 'a' },
       { type: 'show', source: 'project' },
+      { type: 'open-document', source: 'project', path: 'a.md' },
     ];
-    assert.equal(hostMessages.length, 2);
-    assert.equal(webviewMessages.length, 6);
+    assert.equal(hostMessages.length, 5);
+    assert.equal(webviewMessages.length, 7);
   });
+});
+
+test('documentFile resolves only listed documents', () => {
+  withTempWorkspace(({ root, home, writeText }) => {
+    writeText('README.md', '# A\n'); writeText('dist/x.md', '# B\n');
+    const s = readSnapshot(root, 'project', {}, home);
+    assert.equal(documentFile(s, 'README.md'), join(root, 'README.md'));
+    for (const bad of ['dist/x.md', '../README.md', join(root, 'README.md'), 'missing.md']) assert.equal(documentFile(s, bad), null, bad);
+  });
+});
+
+test('noteInRoot refuses paths outside the root', () => {
+  assert.equal(noteInRoot('/v', '/v/notes/a.md'), 'notes/a.md');
+  for (const bad of ['/v/../x.md', '/other/a.md', '/v/.obsidian/a.md', '/v/notes/a.txt', '/v']) assert.equal(noteInRoot('/v', bad), null, bad);
 });

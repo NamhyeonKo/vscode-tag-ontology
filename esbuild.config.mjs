@@ -32,6 +32,13 @@ const webview = await build({
 
 await build({
   ...common,
+  entryPoints: ['src/webview/sidebar.css'],
+  minify: true,
+  outfile: 'dist/webview.css',
+});
+
+await build({
+  ...common,
   entryPoints: ['tests/smoke/index.ts'],
   platform: 'node',
   format: 'cjs',

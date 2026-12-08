@@ -30,14 +30,31 @@ export default defineConfig([
     rules: { 'no-restricted-imports': ['error', { paths: ['vscode'] }] },
   },
   // The webview runs in a browser sandbox: no Node, no editor API, no host code (type-only imports of messages.ts are fine).
+  // src/i18n.ts is bundled into both the host and the webview, so it follows the stricter list.
   {
-    files: ['src/webview/**/*.ts'],
+    files: ['src/webview/**/*.ts', 'src/i18n.ts'],
     rules: {
       'no-restricted-imports': [
         'error',
         {
           paths: ['vscode', 'tag-ontology/vault', ...nodeBuiltins],
           patterns: ['**/host', '**/host/**'],
+        },
+      ],
+      // The CSP allows no inline styles, and the webview builds DOM nodes instead of parsing HTML.
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: 'AssignmentExpression > MemberExpression.left[property.name=/^(innerHTML|outerHTML)$/]',
+          message: 'Build DOM nodes; the webview never parses HTML strings.',
+        },
+        {
+          selector: 'CallExpression[callee.property.name=/^(insertAdjacentHTML|write|writeln)$/]',
+          message: 'Build DOM nodes; the webview never parses HTML strings.',
+        },
+        {
+          selector: "CallExpression[callee.property.name='setAttribute'][arguments.0.value='style']",
+          message: 'The CSP blocks style attributes; use element.style.setProperty.',
         },
       ],
     },
