@@ -1,9 +1,11 @@
-import type { Ontology } from 'tag-ontology';
+import { changedFields, deletionPreview, draftOf, emptyDraft, type Ontology, type RawDictionary } from 'tag-ontology';
 import { t, tPlural, type StringMessageKey, type ViewSettings } from 'tag-ontology/view';
 import { vt } from '../i18n.ts';
 import type { SaveResult, Snapshot, Source, WebviewMessage } from '../messages.ts';
 import { el } from './dom.ts';
-import { START, current, go, step, type History, type PanelView } from './history.ts';
+import { deleteLines, nameProblem, savedOutcome, toChange, typed, type Mode } from './draft.ts';
+import { drawConfirm, drawForm } from './form.ts';
+import { START, current, dropTag, go, renameTag, step, type History, type PanelView } from './history.ts';
 import { iconButton, type IconName } from './icons.ts';
 import { checkSections, letterGroups, loadModel, navState, searchSuggestions, tagColor, type Button, type Loaded } from './model.ts';
 import { attachSuggest, isSubmitKey } from './suggest.ts';
@@ -21,10 +23,17 @@ export class Sidebar {
   // In memory only, as in the plugin: a reopened view starts at home.
   private history: History = START;
   private closedDetails = new Set<string>();
-  private panelKey?: string;
+  private panelKey?: string | undefined;
   // Off until the host answers with a snapshot or a saved message.
   private creating = false;
   private importing = false;
+  private mode?: Mode | undefined;
+  // A save or delete the host has not answered yet.
+  private pending?: { kind: 'save'; from: string; to: string; then?: () => void } | { kind: 'delete'; tag: string; parent?: string } | undefined;
+  // Why the last save did not go through, shown in the form.
+  private formNotice?: string | undefined;
+  // What the unsaved-changes prompt's Save goes on to, once the saved dictionary is back: a form it opens starts from that.
+  private afterReload?: (() => void) | undefined;
   private readonly switcher: HTMLElement;
   private readonly readOnly: HTMLElement;
   private readonly nav: Record<'back' | 'forward' | 'home' | 'check' | 'add' | 'edit', HTMLButtonElement>;
@@ -50,8 +59,8 @@ export class Sidebar {
     const check = button('list-checks', 'graph.dictionaryCheck', () => {
       this.navigate(h => current(h).kind === 'check' ? step(h, -1) : go(h, { kind: 'check' }));
     });
-    const add = button('plus', 'sidebar.newTag', () => { this.leave(() => { this.startNew(); }); });
-    const edit = button('pencil', 'sidebar.editTag', () => { this.leave(() => { this.startEdit(); }); });
+    const add = button('plus', 'sidebar.newTag', () => { if (this.mode?.kind === 'new') this.cancel(); else this.leave(() => { this.startNew(); }); });
+    const edit = button('pencil', 'sidebar.editTag', () => { if (this.mode?.kind === 'edit') this.cancel(); else this.leave(() => { this.startEdit(); }); });
     this.nav = { back, forward, home, check, add, edit };
 
     this.search = el(root, 'input', { attrs: { type: 'search' } });
@@ -85,19 +94,144 @@ export class Sidebar {
     this.snapshot = snapshot;
     this.vault = vault;
     this.creating = this.importing = false;
+    // An open form is never rebuilt by a refresh: that would drop what is being typed.
+    if (this.mode) { this.drawSwitch(snapshot.source); this.syncNav(snapshot.source, loaded); return; }
     this.render();
+    const then = this.afterReload;
+    this.afterReload = undefined;
+    then?.();
   }
 
   saved(result: SaveResult, imported?: string): void {
-    this.importing = false;
-    if (result.ok && imported !== undefined) this.setNotice(vt('vscode.imported', { tag: imported }));
+    const file = this.snapshot?.dictionary.file ?? '';
+    // An import answers its own button and has nothing to do with a form's save.
+    if (imported !== undefined) {
+      this.importing = false;
+      this.setNotice(result.ok ? vt('vscode.imported', { tag: imported }) : savedOutcome(result, file).notice);
+      this.render();
+      return;
+    }
+    const pending = this.pending;
+    if (!pending) return;
+    this.pending = undefined;
+    const outcome = savedOutcome(result, file);
+    if (!outcome.close) {
+      this.formNotice = outcome.notice;
+      this.drawForm(false);
+      return;
+    }
+    this.mode = undefined;
+    this.formNotice = undefined;
+    if (pending.kind === 'save') {
+      if (pending.from !== pending.to) this.history = renameTag(this.history, pending.from, pending.to);
+      this.history = go(this.history, { kind: 'tag', tag: pending.to });
+    } else {
+      this.history = go(dropTag(this.history, pending.tag), pending.parent !== undefined ? { kind: 'tag', tag: pending.parent } : { kind: 'home' });
+    }
+    this.closedDetails.clear();
+    this.render();
+    if (pending.kind === 'save') this.afterReload = pending.then;
+  }
+
+  // Forms start from the last dictionary that loaded, and never over the vault, a missing file or a broken one.
+  private formBase(): RawDictionary | undefined {
+    const snapshot = this.snapshot, loaded = this.loaded;
+    if (snapshot?.source !== 'project' || !loaded?.model || loaded.missing || loaded.error !== undefined) return undefined;
+    // A model loaded, so the raw dictionary has its shape.
+    return structuredClone(snapshot.raw) as RawDictionary;
+  }
+
+  private startNew() {
+    const base = this.formBase();
+    if (!base) return;
+    this.mode = { kind: 'new', base, draft: emptyDraft() };
+    this.formNotice = undefined;
+    this.drawForm();
+  }
+
+  private startEdit() {
+    const view = current(this.history), base = this.formBase();
+    if (view.kind !== 'tag' || !base || !Object.hasOwn(base, view.tag)) return;
+    this.mode = { kind: 'edit', tag: view.tag, base, draft: draftOf(base, view.tag) };
+    this.formNotice = undefined;
+    this.drawForm();
+  }
+
+  // Every way to show something else goes through here, so an open form is never left behind. Unsaved edits are only
+  // dropped when the user says so.
+  private leave(next: () => void): void {
+    // A save or delete that is writing can't be called off, and it moves the sidebar itself when it ends.
+    if (this.pending) return;
+    const mode = this.mode, changes = mode?.kind === 'edit' ? changedFields(mode.base, mode.tag, typed(mode)) : 0;
+    if (mode?.kind !== 'edit' || !changes) { this.closeForm(); next(); return; }
+    drawConfirm(this.panel, tPlural('sidebar.unsavedModalTitle', changes, { tag: mode.tag }), [], [
+      { text: t('sidebar.keepEditing'), action: () => {} },
+      { text: t('sidebar.discard'), action: () => { this.closeForm(); next(); } },
+      { text: t('common.save'), cls: 'mod-cta', action: () => { this.save(next); } },
+    ]);
+  }
+
+  // Closing redraws at once, so a step that then changes nothing (a tag that is gone) does not leave the form showing.
+  private closeForm() {
+    if (!this.mode) return;
+    this.mode = undefined;
+    this.formNotice = undefined;
     this.render();
   }
 
-  // Task 7 fills these in with the edit form.
-  private startNew(): void { /* Task 7 */ }
-  private startEdit(): void { /* Task 7 */ }
-  private leave(next: () => void): void { next(); }
+  private cancel() {
+    this.leave(() => { this.render(); });
+  }
+
+  /** Saves the open form; `then` runs once the host says it went through. A failure keeps the form and its draft. */
+  private save(then?: () => void) {
+    const mode = this.mode;
+    if (!mode || this.pending) return;
+    const name = typed(mode).name, tag = mode.kind === 'edit' ? mode.tag : name;
+    // The unsaved-changes prompt's Save reaches here without the form's checks.
+    const error = mode.kind === 'edit' && name === mode.tag ? undefined
+      : nameProblem(name, mode.base, !!this.settings?.kebabNames, mode.kind === 'edit' ? mode.tag : undefined);
+    if (error) { this.setNotice(error); return; }
+    this.pending = { kind: 'save', from: tag, to: name, ...then && { then } };
+    this.formNotice = undefined;
+    this.drawForm(false);
+    this.post({ type: 'save-change', change: toChange(mode), base: mode.base });
+  }
+
+  private askDelete() {
+    const mode = this.mode, model = this.loaded?.model;
+    if (mode?.kind !== 'edit' || !model || this.pending) return;
+    const { tag, base } = mode;
+    drawConfirm(this.panel, t('sidebar.deleteTagTitle', { tag }), deleteLines(base, tag, model.counts(tag).direct), [
+      { text: t('common.cancel'), action: () => {} },
+      { text: t('common.delete'), cls: 'mod-warning', action: () => { this.remove(tag, base); } },
+    ]);
+  }
+
+  // Deleting writes at once: a deleted tag has no draft to keep.
+  private remove(tag: string, base: RawDictionary) {
+    if (this.pending) return;
+    const parent = deletionPreview(base, tag).parents[0];
+    this.pending = { kind: 'delete', tag, ...parent !== undefined && { parent } };
+    this.formNotice = undefined;
+    this.drawForm(false);
+    this.post({ type: 'save-change', change: { kind: 'delete', tag }, base });
+  }
+
+  private drawForm(focusInput = true) {
+    const mode = this.mode, model = this.loaded?.model, settings = this.settings, snapshot = this.snapshot;
+    if (!mode || !model || !settings || !snapshot || !this.loaded) return;
+    this.panelKey = undefined;
+    this.panel.replaceChildren();
+    this.syncNav(snapshot.source, this.loaded);
+    drawForm(this.panel, {
+      mode, model, settings, focusInput, saving: !!this.pending, ...this.formNotice !== undefined && { notice: this.formNotice },
+      redraw: (focus = true) => { this.drawForm(focus); },
+      save: () => { this.save(); },
+      cancel: () => { this.cancel(); },
+      askDelete: () => { this.askDelete(); },
+    });
+  }
 
   private navigate(update: (history: History) => History) {
     this.leave(() => {
@@ -112,6 +246,7 @@ export class Sidebar {
   }
 
   private reveal(tag: string) {
+    if (this.mode) { this.leave(() => { this.reveal(tag); }); return; }
     // Issue and broader links can name a tag the dictionary does not have.
     if (!this.loaded?.model?.entries.has(tag)) { this.setNotice(t('notice.tagGone')); return; }
     this.navigate(h => go(h, { kind: 'tag', tag }));
@@ -127,7 +262,8 @@ export class Sidebar {
     if (!snapshot || !settings || !loaded) return;
     this.drawSwitch(snapshot.source);
     this.syncNav(snapshot.source, loaded);
-    this.drawPanel(snapshot, settings, loaded);
+    if (this.mode) this.drawForm(false);
+    else this.drawPanel(snapshot, settings, loaded);
   }
 
   private drawSwitch(shown: Source) {
@@ -152,7 +288,7 @@ export class Sidebar {
     const placeholder = t('sidebar.searchPlaceholder');
     this.search.placeholder = placeholder;
     this.search.setAttribute('aria-label', placeholder);
-    const state = navState({ history: this.history, source, loaded });
+    const state = navState({ history: this.history, source, loaded, ...this.mode && { form: this.mode.kind } });
     const sync = (button: HTMLButtonElement, { shown, enabled, active }: Button) => {
       button.hidden = !shown;
       button.disabled = !enabled;
