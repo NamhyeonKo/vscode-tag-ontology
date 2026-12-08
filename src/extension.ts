@@ -1,0 +1,386 @@
+import { homedir } from 'node:os';
+import { relative, sep } from 'node:path';
+import * as vscode from 'vscode';
+import { isWellFormed, type Change, type RawDictionary } from 'tag-ontology';
+import { createDictionary, importChanges, missingBroader, saveChanges } from './host/dictionary.ts';
+import { ConfigError } from './host/project.ts';
+import { setUpProject } from './host/setup.ts';
+import { isWatched, readSnapshot, type Snapshot, type Source } from './host/snapshot.ts';
+import type { HostMessage, WebviewMessage } from './messages.ts';
+
+/** Extension public API exposed from `activate` for integration and smoke tests. */
+export interface Api {
+  snapshot(): Snapshot | undefined;
+  reload(): Promise<Snapshot | undefined>;
+  webviewReady: Promise<void>;
+}
+
+let activeDebounce: ReturnType<typeof setTimeout> | undefined;
+
+function clearDebounce(): void {
+  if (activeDebounce !== undefined) {
+    clearTimeout(activeDebounce);
+    activeDebounce = undefined;
+  }
+}
+
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+function showError(error: unknown): void {
+  void vscode.window.showErrorMessage(`Tag Ontology: ${errorMessage(error)}`);
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function isChange(value: unknown): value is Change {
+  if (!isRecord(value) || typeof value.kind !== 'string') {
+    return false;
+  }
+  if (value.kind === 'delete') {
+    return typeof value.tag === 'string';
+  }
+  if (value.kind === 'add') {
+    return isRecord(value.draft);
+  }
+  if (value.kind === 'edit') {
+    return typeof value.tag === 'string' && isRecord(value.draft);
+  }
+  return false;
+}
+
+function asWebviewMessage(raw: unknown): WebviewMessage | null {
+  if (!isRecord(raw) || typeof raw.type !== 'string') {
+    return null;
+  }
+  switch (raw.type) {
+    case 'ready':
+    case 'create-dictionary':
+    case 'set-up-project':
+      return { type: raw.type };
+    case 'import-concept':
+      return typeof raw.tag === 'string' ? { type: 'import-concept', tag: raw.tag } : null;
+    case 'show':
+      return raw.source === 'project' || raw.source === 'vault' ? { type: 'show', source: raw.source } : null;
+    case 'save-change':
+      return isChange(raw.change) && isRecord(raw.base)
+        ? { type: 'save-change', change: raw.change, base: raw.base as RawDictionary }
+        : null;
+    default:
+      return null;
+  }
+}
+
+function webviewHtml(webview: vscode.Webview, extensionUri: vscode.Uri): string {
+  const scriptUri = webview.asWebviewUri(vscode.Uri.joinPath(extensionUri, 'dist', 'webview.js'));
+  const csp = `default-src 'none'; script-src ${webview.cspSource}; style-src ${webview.cspSource};`;
+  return [
+    '<!DOCTYPE html>',
+    '<html lang="en">',
+    '<head>',
+    '  <meta charset="UTF-8">',
+    `  <meta http-equiv="Content-Security-Policy" content="${csp}">`,
+    '  <meta name="viewport" content="width=device-width, initial-scale=1.0">',
+    '  <title>Tag Ontology</title>',
+    '</head>',
+    '<body>',
+    '  <div id="root"></div>',
+    `  <script src="${scriptUri.toString()}"></script>`,
+    '</body>',
+    '</html>',
+  ].join('\n');
+}
+
+/** Activate the Tag Ontology extension for the first open workspace folder. */
+export function activate(context: vscode.ExtensionContext): Api {
+  clearDebounce();
+
+  const folders = vscode.workspace.workspaceFolders ?? [];
+  const folder = folders[0];
+  if (folders.length > 1 && folder) {
+    const item = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left);
+    item.text = '$(info) Tag Ontology: first folder only';
+    item.tooltip = `Tag Ontology inspects only the first folder: ${folder.name}`;
+    item.show();
+    context.subscriptions.push(item);
+  }
+
+  let project: Snapshot | undefined;
+  let vaultSnapshot: Snapshot | undefined;
+  let shown: Source = 'project';
+  let shownSnapshot: Snapshot | undefined;
+
+  let currentView: vscode.WebviewView | undefined;
+  let viewReady = false;
+  let resolveWebviewReady: (() => void) | undefined;
+  const webviewReady = new Promise<void>(resolve => {
+    resolveWebviewReady = resolve;
+  });
+
+  const postMessage = (message: HostMessage): void => {
+    if (currentView && viewReady) {
+      void Promise.resolve(currentView.webview.postMessage(message)).catch(() => undefined);
+    }
+  };
+
+  const reload = async (): Promise<Snapshot | undefined> => {
+    if (!folder) {
+      project = undefined;
+      vaultSnapshot = undefined;
+      shownSnapshot = undefined;
+      return undefined;
+    }
+    return vscode.window.withProgress(
+      { location: vscode.ProgressLocation.Window, title: 'Tag Ontology: scanning' },
+      () => {
+        const nextProject = readSnapshot(folder.uri.fsPath, 'project');
+        let nextVault: Snapshot | undefined;
+        if (shown === 'vault' && nextProject.vault) {
+          nextVault = readSnapshot(nextProject.vault, 'vault');
+        } else {
+          shown = 'project';
+        }
+        project = nextProject;
+        vaultSnapshot = nextVault;
+        shownSnapshot = nextVault ?? nextProject;
+        postMessage({ type: 'snapshot', snapshot: shownSnapshot });
+        return Promise.resolve(shownSnapshot);
+      },
+    );
+  };
+
+  const requireFolder = (): vscode.WorkspaceFolder | undefined => {
+    if (!folder) {
+      void vscode.window.showInformationMessage('Open a folder to use Tag Ontology.');
+      return undefined;
+    }
+    return folder;
+  };
+
+  const handleImportConcept = async (tag: string): Promise<void> => {
+    if (!project || !project.vault) {
+      void vscode.window.showErrorMessage('No connected vault is available to import concepts from.');
+      return;
+    }
+    const projectRaw: unknown = project.raw;
+    const dictionaryFile = project.dictionary.file;
+    let targetVault: Snapshot;
+    try {
+      targetVault = vaultSnapshot ?? readSnapshot(project.vault, 'vault');
+    } catch (error) {
+      showError(error);
+      return;
+    }
+    const vaultRaw: unknown = targetVault.raw;
+    if (!isWellFormed(projectRaw) || !isWellFormed(vaultRaw)) {
+      void vscode.window.showErrorMessage(
+        'Both the project and vault dictionaries must be well-formed before importing.',
+      );
+      return;
+    }
+
+    const missing = missingBroader(projectRaw, vaultRaw, tag);
+    let withBroader = false;
+    if (missing.length > 0) {
+      const choice = await vscode.window.showInformationMessage(
+        `#${tag} has broader concepts not in this project.`,
+        {
+          modal: true,
+          detail: `Missing broader concepts: ${missing.map(name => `#${name}`).join(', ')}`,
+        },
+        'Import with broader concepts',
+        'Only this concept',
+      );
+      if (choice === undefined) {
+        return;
+      }
+      withBroader = choice === 'Import with broader concepts';
+    }
+
+    const planned = importChanges(projectRaw, vaultRaw, tag, withBroader);
+    if (!planned.ok) {
+      void vscode.window.showErrorMessage(planned.message);
+      return;
+    }
+    const result = saveChanges(dictionaryFile, planned.changes, projectRaw);
+    postMessage({ type: 'saved', result });
+    await reload();
+  };
+
+  const handleWebviewMessage = async (raw: unknown): Promise<void> => {
+    const message = asWebviewMessage(raw);
+    if (!message) {
+      return;
+    }
+    switch (message.type) {
+      case 'ready':
+        viewReady = true;
+        resolveWebviewReady?.();
+        resolveWebviewReady = undefined;
+        if (shownSnapshot) {
+          postMessage({ type: 'snapshot', snapshot: shownSnapshot });
+        }
+        return;
+      case 'save-change': {
+        if (!project) {
+          postMessage({ type: 'saved', result: { ok: false, reason: 'missing' } });
+          return;
+        }
+        if (shown === 'vault') {
+          postMessage({
+            type: 'saved',
+            result: { ok: false, reason: 'invalid', message: 'Cannot edit while viewing the connected vault.' },
+          });
+          return;
+        }
+        const result = saveChanges(project.dictionary.file, [message.change], message.base);
+        postMessage({ type: 'saved', result });
+        await reload();
+        return;
+      }
+      case 'create-dictionary':
+        await vscode.commands.executeCommand('tagOntology.createDictionary');
+        return;
+      case 'set-up-project':
+        await vscode.commands.executeCommand('tagOntology.setUpProject');
+        return;
+      case 'import-concept':
+        await handleImportConcept(message.tag);
+        return;
+      case 'show':
+        shown = message.source;
+        await reload();
+        return;
+    }
+  };
+
+  const provider: vscode.WebviewViewProvider = {
+    resolveWebviewView(webviewView) {
+      currentView = webviewView;
+      viewReady = false;
+      webviewView.webview.options = {
+        enableScripts: true,
+        localResourceRoots: [vscode.Uri.joinPath(context.extensionUri, 'dist')],
+      };
+      webviewView.webview.html = webviewHtml(webviewView.webview, context.extensionUri);
+
+      const messageListener = webviewView.webview.onDidReceiveMessage((raw: unknown) => {
+        void handleWebviewMessage(raw).catch(showError);
+      });
+      webviewView.onDidDispose(() => {
+        messageListener.dispose();
+        if (currentView === webviewView) {
+          currentView = undefined;
+          viewReady = false;
+        }
+      });
+    },
+  };
+
+  const ensureProject = async (): Promise<Snapshot | undefined> => {
+    if (!project) {
+      await reload();
+    }
+    return project;
+  };
+
+  const reloadInBackground = (): void => {
+    void reload().catch(showError);
+  };
+
+  context.subscriptions.push(
+    vscode.window.registerWebviewViewProvider('tagOntology.sidebar', provider),
+    vscode.commands.registerCommand('tagOntology.reload', async () => {
+      if (!requireFolder()) {
+        return;
+      }
+      await reload();
+    }),
+    vscode.commands.registerCommand('tagOntology.setUpProject', async () => {
+      const target = requireFolder();
+      if (!target) {
+        return;
+      }
+      const currentProject = await ensureProject();
+      try {
+        setUpProject(target.uri.fsPath, homedir(), currentProject?.vault ?? null);
+      } catch (error) {
+        if (error instanceof ConfigError) {
+          void vscode.window.showErrorMessage(error.message);
+          return;
+        }
+        throw error;
+      }
+      await reload();
+    }),
+    vscode.commands.registerCommand('tagOntology.createDictionary', async () => {
+      const target = requireFolder();
+      if (!target) {
+        return;
+      }
+      const currentProject = await ensureProject();
+      if (!currentProject) {
+        return;
+      }
+      if (currentProject.dictionary.exists) {
+        void vscode.window.showInformationMessage(`Tag dictionary already exists at ${currentProject.dictionary.file}.`);
+        return;
+      }
+      try {
+        createDictionary(currentProject.dictionary.file);
+      } catch (error) {
+        if (error instanceof Error && 'code' in error && error.code === 'EEXIST') {
+          void vscode.window.showInformationMessage(
+            `Tag dictionary already exists at ${currentProject.dictionary.file}.`,
+          );
+          await reload();
+          return;
+        }
+        throw error;
+      }
+      await reload();
+    }),
+    { dispose: clearDebounce },
+  );
+
+  if (folder) {
+    // ponytail: a connected vault outside the folder is not watched; it reloads on Reload or when switching views. Watch it if users edit the vault while VS Code is open.
+    const watcher = vscode.workspace.createFileSystemWatcher(new vscode.RelativePattern(folder, '**/*.{md,json}'));
+    const scheduleReload = (uri: vscode.Uri): void => {
+      if (!project) {
+        return;
+      }
+      const relPath = relative(folder.uri.fsPath, uri.fsPath).split(sep).join('/');
+      if (!isWatched(relPath, project)) {
+        return;
+      }
+      clearDebounce();
+      activeDebounce = setTimeout(() => {
+        activeDebounce = undefined;
+        reloadInBackground();
+      }, 300);
+    };
+    context.subscriptions.push(
+      watcher,
+      watcher.onDidCreate(scheduleReload),
+      watcher.onDidChange(scheduleReload),
+      watcher.onDidDelete(scheduleReload),
+    );
+  }
+
+  reloadInBackground();
+
+  return {
+    snapshot: () => shownSnapshot,
+    reload,
+    webviewReady,
+  };
+}
+
+/** Clean up any pending reload timer when the extension deactivates. */
+export function deactivate(): void {
+  clearDebounce();
+}

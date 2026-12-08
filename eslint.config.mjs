@@ -1,0 +1,45 @@
+import { defineConfig } from 'eslint/config';
+import tseslint from 'typescript-eslint';
+import { builtinModules } from 'node:module';
+
+const nodeBuiltins = [...new Set(builtinModules.flatMap(name => (name.startsWith('node:') ? [name] : [name, `node:${name}`])))];
+
+export default defineConfig([
+  { ignores: ['dist/', '.vscode-test/', 'node_modules/', '.npm-cache/', 'scripts/', '*.mjs'] },
+  {
+    files: ['**/*.ts'],
+    extends: tseslint.configs.strictTypeChecked,
+    languageOptions: { parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname } },
+    rules: {
+      // Map/Record lookups are checked by the caller; dictionary edits deliberately delete dynamic keys.
+      '@typescript-eslint/no-non-null-assertion': 'off',
+      '@typescript-eslint/no-dynamic-delete': 'off',
+      '@typescript-eslint/restrict-template-expressions': ['error', { allowNumber: true }],
+    },
+  },
+  {
+    files: ['tests/**/*.ts'],
+    rules: {
+      // node:test owns registered tests and reports their failures without awaiting each registration.
+      '@typescript-eslint/no-floating-promises': ['error', { allowForKnownSafeCalls: [{ from: 'package', package: 'node', name: 'test' }] }],
+    },
+  },
+  // host stays testable without VS Code: only src/extension.ts talks to the editor.
+  {
+    files: ['src/host/**/*.ts', 'src/messages.ts'],
+    rules: { 'no-restricted-imports': ['error', { paths: ['vscode'] }] },
+  },
+  // The webview runs in a browser sandbox: no Node, no editor API, no host code (type-only imports of messages.ts are fine).
+  {
+    files: ['src/webview/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: ['vscode', 'tag-ontology/vault', ...nodeBuiltins],
+          patterns: ['**/host', '**/host/**'],
+        },
+      ],
+    },
+  },
+]);
