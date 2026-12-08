@@ -22,6 +22,10 @@ The Tag Ontology icon in the activity bar opens the Dictionary panel:
 | `tagOntology.kebabNames` | Accept new or renamed tags only as lowercase letters and digits joined by hyphens. Existing names are kept. |
 | `tagOntology.colors.mode` | How tags are colored: `default`, `single` or `depth`. |
 | `tagOntology.colors.palette` | Palette for hierarchy depth colors. |
+| `tagOntology.colors.levelColors` | Depth colors as `#rrggbb`, index 0 = root; the entry count is the level count. Empty uses the palette's colors. |
+| `tagOntology.colors.savedPalettes` | My palettes: named depth color palettes (`{ "name", "colors" }`). |
 | `tagOntology.colors.tagColor` | Tag color as `#rrggbb`; empty uses the theme accent. |
 | `tagOntology.colors.titleAccent` | Color the selected tag's title with its tag color. |
 | `tagOntology.sidebar.tagListStyle` | Show tags as `chips` or one per `list` line. |
+
+Depth color palette commands (Command Palette, category Tag Ontology): Choose Depth Color Palette, Add Depth Color Level, Remove Last Depth Color Level, Set Depth Level Color, Save Depth Color Palette As…, Manage Saved Palettes. They write the user settings above.

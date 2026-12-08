@@ -25,9 +25,9 @@ test('the sidebar is its own activity bar tab', () => {
   assert.deepEqual(pkg.contributes.views, { tagOntology: [{ type: 'webview', id: 'tagOntology.sidebar', name: '%view.sidebar%' }] });
 });
 
-test('the configuration has exactly the seven sidebar settings', () => {
+test('the configuration has exactly the nine sidebar settings', () => {
   const pkg = JSON.parse(readFileSync('package.json', 'utf8')) as { contributes: { configuration: { properties: object } } };
   assert.deepEqual(Object.keys(pkg.contributes.configuration.properties).sort(), [
-    'tagOntology.colors.mode', 'tagOntology.colors.palette', 'tagOntology.colors.tagColor', 'tagOntology.colors.titleAccent',
+    'tagOntology.colors.levelColors', 'tagOntology.colors.mode', 'tagOntology.colors.palette', 'tagOntology.colors.savedPalettes', 'tagOntology.colors.tagColor', 'tagOntology.colors.titleAccent',
     'tagOntology.kebabNames', 'tagOntology.language', 'tagOntology.sidebar.tagListStyle']);
 });

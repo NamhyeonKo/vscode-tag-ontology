@@ -10,6 +10,8 @@ export function readSettings(get: (key: string) => unknown): ViewSettings {
       customColors: mode === 'single' || mode === 'depth',
       hierarchyColors: mode === 'depth',
       hierarchyPalettePreset: get('colors.palette'),
+      hierarchyPalette: get('colors.levelColors'),
+      savedHierarchyPalettes: get('colors.savedPalettes'),
       tagColor: get('colors.tagColor'),
       titleAccent: get('colors.titleAccent'),
       tagListStyle: get('sidebar.tagListStyle'),

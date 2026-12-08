@@ -37,3 +37,30 @@ test('the manifest defaults give the view defaults', () => {
   for (const key of ['language', 'kebabNames', 'customColors', 'hierarchyColors', 'hierarchyPalette', 'tagColor', 'titleAccent', 'tagListStyle'] as const)
     assert.deepEqual(s[key], DEFAULT_VIEW_SETTINGS[key], key);
 });
+
+test('readSettings: level colors that differ from the preset become the working copy', () => {
+  const s = from({ 'colors.palette': 'default', 'colors.levelColors': ['#111111', '#222222'] });
+  assert.deepEqual(s.hierarchyPalette, ['#111111', '#222222']);
+  assert.equal(s.hierarchyPalettePreset, 'custom');
+});
+
+test('readSettings: level colors with an invalid entry fall back to the preset', () => {
+  const s = from({ 'colors.palette': 'pastel', 'colors.levelColors': ['#111111', 'red', 3] });
+  assert.deepEqual(s.hierarchyPalette, paletteFor(PALETTE_PRESETS.pastel!, PALETTE.length));
+  assert.equal(s.hierarchyPalettePreset, 'pastel');
+});
+
+test('readSettings: saved palettes are read', () => {
+  const s = from({ 'colors.savedPalettes': [{ name: 'Mine', colors: ['#123456'] }] });
+  assert.deepEqual(s.savedHierarchyPalettes, [{ name: 'Mine', colors: ['#123456'] }]);
+});
+
+test('the manifest declares the palette settings', () => {
+  const pkg = JSON.parse(readFileSync('package.json', 'utf8')) as { contributes: { configuration: { properties: Record<string, { type: string; default: unknown; items: { type: string; pattern?: string } }> } } };
+  const props = pkg.contributes.configuration.properties;
+  const level = props['tagOntology.colors.levelColors']!;
+  assert.equal(level.type, 'array'); assert.deepEqual(level.default, []);
+  assert.equal(level.items.type, 'string'); assert.equal(level.items.pattern, '^#[0-9a-fA-F]{6}$');
+  const saved = props['tagOntology.colors.savedPalettes']!;
+  assert.equal(saved.type, 'array'); assert.deepEqual(saved.default, []); assert.equal(saved.items.type, 'object');
+});

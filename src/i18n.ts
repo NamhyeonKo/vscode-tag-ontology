@@ -29,6 +29,7 @@ const en = {
   'vscode.openFolder': 'Open a folder to use Tag Ontology.',
   'vscode.dictionaryExists': 'The tag dictionary already exists at {path}.',
   'vscode.scanning': 'Tag Ontology: scanning',
+  'vscode.invalidColor': 'Enter a color as #rrggbb.',
 } as const;
 
 export type LocalKey = keyof typeof en;
@@ -61,6 +62,7 @@ const ko = {
   'vscode.openFolder': 'Tag Ontology를 사용하려면 폴더를 여세요.',
   'vscode.dictionaryExists': '{path}에 태그 사전이 이미 있습니다.',
   'vscode.scanning': 'Tag Ontology: 스캔 중',
+  'vscode.invalidColor': '#rrggbb 형식으로 색상을 입력하세요.',
 } satisfies Record<LocalKey, string>;
 
 const ja = {
@@ -91,6 +93,7 @@ const ja = {
   'vscode.openFolder': 'Tag Ontology を使うにはフォルダーを開いてください。',
   'vscode.dictionaryExists': 'タグ辞書は {path} に既にあります。',
   'vscode.scanning': 'Tag Ontology: スキャン中',
+  'vscode.invalidColor': '#rrggbb 形式で色を入力してください。',
 } satisfies Record<LocalKey, string>;
 
 const zh = {
@@ -121,6 +124,7 @@ const zh = {
   'vscode.openFolder': '请打开一个文件夹以使用 Tag Ontology。',
   'vscode.dictionaryExists': '{path} 处已存在标签字典。',
   'vscode.scanning': 'Tag Ontology：正在扫描',
+  'vscode.invalidColor': '请以 #rrggbb 格式输入颜色。',
 } satisfies Record<LocalKey, string>;
 
 const zhTW = {
@@ -151,6 +155,7 @@ const zhTW = {
   'vscode.openFolder': '請開啟資料夾以使用 Tag Ontology。',
   'vscode.dictionaryExists': '{path} 已存在標籤字典。',
   'vscode.scanning': 'Tag Ontology：掃描中',
+  'vscode.invalidColor': '請以 #rrggbb 格式輸入顏色。',
 } satisfies Record<LocalKey, string>;
 
 const es = {
@@ -181,6 +186,7 @@ const es = {
   'vscode.openFolder': 'Abre una carpeta para usar Tag Ontology.',
   'vscode.dictionaryExists': 'El diccionario de etiquetas ya existe en {path}.',
   'vscode.scanning': 'Tag Ontology: analizando',
+  'vscode.invalidColor': 'Introduce un color en formato #rrggbb.',
 } satisfies Record<LocalKey, string>;
 
 const fr = {
@@ -211,6 +217,7 @@ const fr = {
   'vscode.openFolder': 'Ouvrez un dossier pour utiliser Tag Ontology.',
   'vscode.dictionaryExists': 'Le dictionnaire d’étiquettes existe déjà à l’emplacement {path}.',
   'vscode.scanning': 'Tag Ontology : analyse en cours',
+  'vscode.invalidColor': 'Saisissez une couleur au format #rrggbb.',
 } satisfies Record<LocalKey, string>;
 
 const de = {
@@ -241,6 +248,7 @@ const de = {
   'vscode.openFolder': 'Öffne einen Ordner, um Tag Ontology zu verwenden.',
   'vscode.dictionaryExists': 'Das Tag-Wörterbuch existiert bereits unter {path}.',
   'vscode.scanning': 'Tag Ontology: Scan läuft',
+  'vscode.invalidColor': 'Gib eine Farbe als #rrggbb ein.',
 } satisfies Record<LocalKey, string>;
 
 const ptBR = {
@@ -271,6 +279,7 @@ const ptBR = {
   'vscode.openFolder': 'Abra uma pasta para usar o Tag Ontology.',
   'vscode.dictionaryExists': 'O dicionário de tags já existe em {path}.',
   'vscode.scanning': 'Tag Ontology: verificando',
+  'vscode.invalidColor': 'Digite uma cor no formato #rrggbb.',
 } satisfies Record<LocalKey, string>;
 
 const ru = {
@@ -301,6 +310,7 @@ const ru = {
   'vscode.openFolder': 'Откройте папку, чтобы использовать Tag Ontology.',
   'vscode.dictionaryExists': 'Словарь тегов уже существует по пути {path}.',
   'vscode.scanning': 'Tag Ontology: сканирование',
+  'vscode.invalidColor': 'Введите цвет в формате #rrggbb.',
 } satisfies Record<LocalKey, string>;
 
 const it = {
@@ -331,6 +341,7 @@ const it = {
   'vscode.openFolder': 'Apri una cartella per usare Tag Ontology.',
   'vscode.dictionaryExists': 'Il dizionario dei tag esiste già in {path}.',
   'vscode.scanning': 'Tag Ontology: scansione in corso',
+  'vscode.invalidColor': 'Inserisci un colore nel formato #rrggbb.',
 } satisfies Record<LocalKey, string>;
 
 export const LOCAL_MESSAGES: Record<SupportedLocale, Record<LocalKey, string>> = {
