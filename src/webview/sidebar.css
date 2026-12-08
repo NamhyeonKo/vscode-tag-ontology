@@ -34,6 +34,8 @@ input:focus, textarea:focus { outline: 1px solid var(--background-modifier-borde
 .tag { color: var(--tag-color); background: var(--tag-background); border: 1px solid var(--tag-border-color); border-radius: 1em; padding: 0 0.6em; text-decoration: none; }
 .tag:hover { color: var(--tag-color-hover); background: var(--tag-background-hover); }
 hr { border: none; border-top: 1px solid var(--background-modifier-border); }
+/* Classes that set `display` would otherwise defeat the hidden attribute. */
+[hidden] { display: none !important; }
 
 /* 3. The plugin's sidebar rules, copied from obsidian-tag-ontology/styles.css. */
 .tag-ontology-nav { display: flex; align-items: center; gap: 2px; margin-bottom: 8px; }
