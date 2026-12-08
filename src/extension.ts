@@ -142,7 +142,12 @@ export function activate(context: vscode.ExtensionContext): Api {
     resolveWebviewReady = resolve;
   });
 
+  // Counts saved replies, so a request that ends without one can still be answered.
+  let savedPosts = 0;
   const postMessage = (message: HostMessage): void => {
+    if (message.type === 'saved') {
+      savedPosts += 1;
+    }
     if (currentView && viewReady) {
       void Promise.resolve(currentView.webview.postMessage(message)).catch(() => undefined);
     }
@@ -271,15 +276,29 @@ export function activate(context: vscode.ExtensionContext): Api {
         await reload();
         return;
       }
+      // The webview turns its button off until a reply. Some paths end with no reply (a cancelled prompt, an error),
+      // so those get a fresh snapshot.
       case 'create-dictionary':
-        await vscode.commands.executeCommand('tagOntology.createDictionary');
+        try {
+          await vscode.commands.executeCommand('tagOntology.createDictionary');
+        } finally {
+          postSnapshot();
+        }
         return;
       case 'set-up-project':
         await vscode.commands.executeCommand('tagOntology.setUpProject');
         return;
-      case 'import-concept':
-        await handleImportConcept(message.tag);
+      case 'import-concept': {
+        const before = savedPosts;
+        try {
+          await handleImportConcept(message.tag);
+        } finally {
+          if (savedPosts === before) {
+            postSnapshot();
+          }
+        }
         return;
+      }
       case 'show':
         shown = message.source;
         await reload();

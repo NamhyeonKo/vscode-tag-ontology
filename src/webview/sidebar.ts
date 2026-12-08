@@ -22,7 +22,7 @@ export class Sidebar {
   private history: History = START;
   private closedDetails = new Set<string>();
   private panelKey?: string;
-  // Off until the next snapshot (create) or the next saved message (import).
+  // Off until the host answers with a snapshot or a saved message.
   private creating = false;
   private importing = false;
   private readonly switcher: HTMLElement;
@@ -84,7 +84,7 @@ export class Sidebar {
     this.loaded = loaded;
     this.snapshot = snapshot;
     this.vault = vault;
-    this.creating = false;
+    this.creating = this.importing = false;
     this.render();
   }
 
@@ -112,6 +112,8 @@ export class Sidebar {
   }
 
   private reveal(tag: string) {
+    // Issue and broader links can name a tag the dictionary does not have.
+    if (!this.loaded?.model?.entries.has(tag)) { this.setNotice(t('notice.tagGone')); return; }
     this.navigate(h => go(h, { kind: 'tag', tag }));
   }
 
