@@ -45,5 +45,5 @@ const externals = result =>
   [...new Set(Object.values(result.metafile.outputs).flatMap(output => output.imports.filter(item => item.external).map(item => item.path)))].sort();
 
 // The host may require only vscode and Node built-ins at runtime; everything else, the core included, is bundled.
-assert.deepEqual(externals(host).filter(path => !isBuiltin(path) && path !== 'vscode'), []);
+assert.deepEqual(externals(host).filter(path => !isBuiltin(path)), ['vscode']);
 assert.deepEqual(externals(webview), []);
