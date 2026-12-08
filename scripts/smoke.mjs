@@ -13,7 +13,13 @@ try {
     version: process.env.VSCODE_VERSION ?? 'stable',
     extensionDevelopmentPath: root,
     extensionTestsPath: join(root, 'dist/test/smoke.cjs'),
-    launchArgs: [join(root, 'tests/fixtures/smoke-project'), '--disable-extensions'],
+    launchArgs: [
+      join(root, 'tests/fixtures/smoke-project'),
+      '--disable-extensions',
+      // The temporary HOME has no OS keychain, so avoid triggering a macOS Keychain prompt.
+      '--use-mock-keychain',
+      '--password-store=basic',
+    ],
     extensionTestsEnv: { HOME: tempHome, TOW_VAULT: '' },
   });
 } finally {
