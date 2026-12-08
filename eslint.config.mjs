@@ -41,6 +41,22 @@ export default defineConfig([
           patterns: ['**/host', '**/host/**'],
         },
       ],
+      // The CSP allows no inline styles, and the webview builds DOM nodes instead of parsing HTML.
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: 'AssignmentExpression > MemberExpression.left[property.name=/^(innerHTML|outerHTML)$/]',
+          message: 'Build DOM nodes; the webview never parses HTML strings.',
+        },
+        {
+          selector: 'CallExpression[callee.property.name=/^(insertAdjacentHTML|write|writeln)$/]',
+          message: 'Build DOM nodes; the webview never parses HTML strings.',
+        },
+        {
+          selector: "CallExpression[callee.property.name='setAttribute'][arguments.0.value='style']",
+          message: 'The CSP blocks style attributes; use element.style.setProperty.',
+        },
+      ],
     },
   },
 ]);

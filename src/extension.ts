@@ -89,6 +89,7 @@ function asWebviewMessage(raw: unknown): WebviewMessage | null {
 
 function webviewHtml(webview: vscode.Webview, extensionUri: vscode.Uri): string {
   const scriptUri = webview.asWebviewUri(vscode.Uri.joinPath(extensionUri, 'dist', 'webview.js'));
+  const styleUri = webview.asWebviewUri(vscode.Uri.joinPath(extensionUri, 'dist', 'webview.css'));
   const csp = `default-src 'none'; script-src ${webview.cspSource}; style-src ${webview.cspSource};`;
   return [
     '<!DOCTYPE html>',
@@ -97,6 +98,7 @@ function webviewHtml(webview: vscode.Webview, extensionUri: vscode.Uri): string 
     '  <meta charset="UTF-8">',
     `  <meta http-equiv="Content-Security-Policy" content="${csp}">`,
     '  <meta name="viewport" content="width=device-width, initial-scale=1.0">',
+    `  <link rel="stylesheet" href="${styleUri.toString()}">`,
     '  <title>Tag Ontology</title>',
     '</head>',
     '<body>',

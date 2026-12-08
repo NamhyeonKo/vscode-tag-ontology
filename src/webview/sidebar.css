@@ -1,0 +1,108 @@
+/* 1. Bridge: the plugin's Obsidian variables, defined from the VS Code theme. */
+body {
+  --background-primary: var(--vscode-sideBar-background);
+  --background-secondary: var(--vscode-editorWidget-background);
+  --background-modifier-border: var(--vscode-widget-border, var(--vscode-panel-border));
+  --background-modifier-border-focus: var(--vscode-focusBorder);
+  --background-modifier-hover: var(--vscode-list-hoverBackground);
+  --text-normal: var(--vscode-foreground);
+  --text-muted: var(--vscode-descriptionForeground);
+  --text-faint: var(--vscode-disabledForeground);
+  --text-accent: var(--vscode-textLink-foreground);
+  --text-error: var(--vscode-errorForeground);
+  --interactive-accent: var(--vscode-button-background);
+  --color-accent: var(--vscode-button-background);
+  --icon-color: var(--vscode-icon-foreground);
+  --icon-color-hover: var(--vscode-foreground);
+  --graph-node-tag: var(--vscode-charts-green);
+  --font-ui-small: var(--vscode-font-size);
+  --font-ui-smaller: calc(var(--vscode-font-size) - 1px);
+  --font-semibold: 600;
+  --radius-s: 4px;
+}
+
+/* 2. The base look Obsidian gave elements for free. */
+body { font-family: var(--vscode-font-family); color: var(--text-normal); background: var(--background-primary); padding: 0 8px; }
+button { background: var(--vscode-button-secondaryBackground); color: var(--vscode-button-secondaryForeground); border: 1px solid transparent; border-radius: var(--radius-s); padding: 4px 12px; font: inherit; cursor: pointer; }
+button.mod-cta { background: var(--vscode-button-background); color: var(--vscode-button-foreground); }
+button.mod-warning { background: transparent; color: var(--vscode-errorForeground); border-color: var(--vscode-errorForeground); }
+button:disabled { opacity: 0.5; cursor: default; }
+input, textarea { box-sizing: border-box; background: var(--vscode-input-background); color: var(--vscode-input-foreground); border: 1px solid var(--vscode-input-border, transparent); border-radius: var(--radius-s); padding: 4px 6px; font: inherit; }
+input:focus, textarea:focus { outline: 1px solid var(--background-modifier-border-focus); }
+.clickable-icon { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; padding: 0; border: none; background: transparent; color: var(--icon-color); }
+.clickable-icon:hover { background: var(--background-modifier-hover); color: var(--icon-color-hover); }
+.tag { color: var(--tag-color); background: var(--tag-background); border: 1px solid var(--tag-border-color); border-radius: 1em; padding: 0 0.6em; text-decoration: none; }
+.tag:hover { color: var(--tag-color-hover); background: var(--tag-background-hover); }
+hr { border: none; border-top: 1px solid var(--background-modifier-border); }
+
+/* 3. The plugin's sidebar rules, copied from obsidian-tag-ontology/styles.css. */
+.tag-ontology-nav { display: flex; align-items: center; gap: 2px; margin-bottom: 8px; }
+.tag-ontology-spacer { flex: 1; }
+.tag-ontology-nav .clickable-icon.is-active { color: var(--interactive-accent); box-shadow: inset 0 0 0 1.5px var(--interactive-accent); }
+.tag-ontology-sidebar input[type="search"] { width: 100%; margin-bottom: 12px; }
+.tag-ontology-sidebar input[type="search"][hidden] { display: none; }
+.tag-ontology-sidebar { display: flex; flex-direction: column; overflow: hidden; }
+.tag-ontology-nav, .tag-ontology-sidebar input[type="search"] { flex: none; }
+/* Only the panel scrolls, so the nav bar and search box stay put. */
+.tag-ontology-panel { font-size: var(--font-ui-small); flex: 1; min-height: 0; overflow-y: auto; }
+.tag-ontology-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.tag-ontology-header h3 { margin: 0; overflow-wrap: anywhere; }
+.tag-ontology-header h3.tag-ontology-accent { color: var(--tag-ontology-color); }
+/* Obsidian tints tags with the accent through these variables. In tag pickers they take the graph's tag color instead: the
+   theme's, as the core graph draws tag nodes, or the plugin's tag color with custom colors on. */
+.tag-ontology-panel { --tag-ontology-tags: var(--graph-node-tag); }
+.tag-ontology-panel, .tag-ontology-panel .tag {
+  --tag-color: var(--tag-ontology-tags); --tag-color-hover: var(--tag-ontology-tags);
+  --tag-background: color-mix(in oklch, var(--tag-ontology-tags) 10%, transparent);
+  --tag-background-hover: color-mix(in oklch, var(--tag-ontology-tags) 20%, transparent);
+  --tag-border-color: color-mix(in oklch, var(--tag-ontology-tags) 15%, transparent);
+}
+.tag-ontology-panel.tag-ontology-tinted { --tag-ontology-tags: var(--tag-ontology-color); }
+.tag-ontology-tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 8px; }
+.tag-ontology-panel p { line-height: 1.6; }
+/* A long name stays one tag on one line, in either style; the full name shows on hover. */
+.tag-ontology-panel .tag { max-width: 100%; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tag-ontology-all-letter { margin: 10px 0 2px; font-size: var(--font-ui-smaller); font-weight: var(--font-semibold); color: var(--text-muted); }
+.tag-ontology-all-letter:first-child { margin-top: 0; }
+.tag-ontology-panel h4 { margin: 18px 0 12px; font-size: var(--font-ui-small); }
+.tag-ontology-panel summary { cursor: pointer; padding: 7px 0; }
+.tag-ontology-panel hr { margin: 12px 0; }
+.tag-ontology-panel ul { margin: 4px 0 12px; padding-left: 18px; }
+.tag-ontology-panel li { padding: 4px 0; overflow-wrap: anywhere; }
+/* Tags keep their tag look inside a list. */
+.tag-ontology-panel li .tag { display: inline-block; vertical-align: middle; }
+/* Tags sit closer than notes, so a long tag list stays compact. */
+.tag-ontology-panel .tag-ontology-tag-list > li { padding: 1px 0; }
+.tag-ontology-panel li a:not(.tag) { cursor: pointer; text-decoration: none; color: var(--text-normal); }
+.tag-ontology-panel li a:not(.tag):hover { color: var(--text-accent); text-decoration: underline; }
+.tag-ontology-muted { color: var(--text-muted); }
+.tag-ontology-form label { display: block; margin: 14px 0 4px; font-size: var(--font-ui-smaller); font-weight: var(--font-semibold); color: var(--text-muted); }
+.tag-ontology-form label:first-child { margin-top: 0; }
+.tag-ontology-form input[type="text"], .tag-ontology-form textarea { width: 100%; }
+.tag-ontology-form textarea { resize: vertical; }
+.tag-ontology-hint, .tag-ontology-error { margin-top: 4px; font-size: var(--font-ui-smaller); }
+.tag-ontology-hint { color: var(--text-faint); }
+.tag-ontology-error { color: var(--text-error); }
+.tag-ontology-chip { display: inline-flex; align-items: center; gap: 2px; }
+.tag-ontology-chip:not(.tag) { padding: 0 2px 0 8px; border-radius: var(--radius-s); background: var(--background-modifier-hover); }
+.tag-ontology-remove { width: auto; height: auto; padding: 1px; }
+.tag-ontology-remove svg { width: 12px; height: 12px; }
+.tag-ontology-form h3 { margin: 0 0 12px; }
+.tag-ontology-add { display: inline-flex; align-self: center; width: auto; height: auto; padding: 2px; }
+.tag-ontology-add svg { width: 14px; height: 14px; }
+.tag-ontology-add.is-active { color: var(--interactive-accent); }
+.tag-ontology-count { margin-top: 14px; font-size: var(--font-ui-smaller); color: var(--text-muted); }
+.tag-ontology-footer { display: flex; gap: 6px; margin-top: 6px; padding: 8px 0; border-top: 1px solid var(--background-modifier-border); }
+.tag-ontology-suggestion-tag { font-weight: var(--font-semibold); }
+.tag-ontology-suggestion-alias { color: var(--text-muted); font-size: var(--font-ui-smaller); }
+
+/* 4. Rules for what VS Code adds. */
+.tag-ontology-panel { --tag-ontology-color: var(--color-accent); } /* the script overrides it per view */
+.tag-ontology-sidebar { height: 100vh; }
+.tag-ontology-switch { display: flex; gap: 2px; }
+.tag-ontology-switch [aria-pressed="true"] { color: var(--interactive-accent); box-shadow: inset 0 0 0 1.5px var(--interactive-accent); }
+.tag-ontology-notice { font-size: var(--font-ui-smaller); color: var(--text-muted); margin-bottom: 8px; }
+/* Sits at its static position, just below the input it follows. */
+.tag-ontology-suggest { position: absolute; box-sizing: border-box; min-width: 12em; max-width: 100%; max-height: 50vh; overflow-y: auto; z-index: 10; background: var(--vscode-editorSuggestWidget-background); border: 1px solid var(--background-modifier-border); }
+.tag-ontology-suggest [aria-selected="true"] { background: var(--vscode-list-activeSelectionBackground); color: var(--vscode-list-activeSelectionForeground); }
+.tag-ontology-confirm { border: 1px solid var(--background-modifier-border); padding: 8px; }
