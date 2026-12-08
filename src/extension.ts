@@ -307,6 +307,8 @@ export function activate(context: vscode.ExtensionContext): Api {
           await reload();
         } catch (error) {
           shown = before;
+          // The webview already shows the new source as pressed; this snapshot puts it back.
+          postSnapshot();
           throw error;
         }
         return;

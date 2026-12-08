@@ -179,6 +179,7 @@ export function createDictionary(file: string): void {
 /**
  * Re-read `file`, check each change against concurrent edits since `base`, validate the resulting
  * ontology, and atomically write the updated dictionary preserving CRLF or LF line endings.
+ * Never throws for an unwritable file: that comes back as an `invalid` result.
  */
 export function saveChanges(file: string, changes: readonly Change[], base: RawDictionary): SaveResult {
   let text: string;
@@ -221,7 +222,12 @@ export function saveChanges(file: string, changes: readonly Change[], base: RawD
     return { ok: false, reason: 'invalid', message: errorMessage(error) };
   }
 
-  return { ok: true, hash: writeDictionary(file, latest, { eol }) };
+  try {
+    return { ok: true, hash: writeDictionary(file, latest, { eol }) };
+  } catch (error) {
+    // A write that fails (read-only folder, full disk) is answered like any refusal, so callers always have a reply to post.
+    return { ok: false, reason: 'invalid', message: errorMessage(error) };
+  }
 }
 
 /**

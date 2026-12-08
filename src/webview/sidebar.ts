@@ -280,11 +280,19 @@ export class Sidebar {
     this.readOnly.hidden = vault === null || shown !== 'vault';
     this.readOnly.textContent = vt('vscode.vaultReadOnly');
     this.switcher.setAttribute('aria-label', vt('vscode.sourceLabel'));
+    this.switcher.removeAttribute('aria-busy');
     this.switcher.replaceChildren();
     if (vault === null) return;
     for (const [source, text] of [['project', vt('vscode.project')], ['vault', vault.split(/[\\/]/).filter(Boolean).at(-1) ?? vault]] as const) {
       const button = el(this.switcher, 'button', { text, attrs: { type: 'button', 'aria-pressed': String(source === shown) } });
-      button.addEventListener('click', () => { if (source !== shown) this.leave(() => { this.post({ type: 'show', source }); }); });
+      button.addEventListener('click', () => {
+        if (source !== shown) this.leave(() => {
+          // Press the choice before the host answers; the next snapshot, also after a failed read, draws the real state.
+          this.switcher.setAttribute('aria-busy', 'true');
+          for (const other of Array.from(this.switcher.children)) other.setAttribute('aria-pressed', String(other === button));
+          this.post({ type: 'show', source });
+        });
+      });
     }
   }
 
