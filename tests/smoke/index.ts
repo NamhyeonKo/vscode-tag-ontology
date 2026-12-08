@@ -69,6 +69,12 @@ export async function run(): Promise<void> {
   assert.match(opened.getText(), /# LLM/);
   await api.receive({ type: 'open-document', source: 'vault', path: '../smoke-project/README.md' });
   assert.equal(vscode.window.activeTextEditor.document, opened);
+  // The content provider itself refuses a URI outside the vault, not only the open-document path check.
+  await assert.rejects(
+    Promise.resolve(
+      vscode.workspace.openTextDocument(vscode.Uri.file(join(projectRoot, 'README.md')).with({ scheme: 'tag-ontology-vault' })),
+    ),
+  );
   const before = [
     readFileSync(join(vaultRoot, 'tow/tag-dictionary.json')),
     readFileSync(join(projectRoot, '.tow/tag-dictionary.json')),

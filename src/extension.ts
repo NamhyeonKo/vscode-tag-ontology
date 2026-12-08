@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, realpathSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { relative, sep } from 'node:path';
 import * as vscode from 'vscode';
@@ -344,12 +344,17 @@ export function activate(context: vscode.ExtensionContext): Api {
     }),
     vscode.workspace.registerTextDocumentContentProvider(VAULT_SCHEME, {
       provideTextDocumentContent(uri) {
-        const file = uri.with({ scheme: 'file' }).fsPath;
-        // The open-document check covers the listed notes; this one stops other URIs from reading files outside the vault.
-        if (!project?.vault || noteInRoot(project.vault, file) === null) {
+        // The open-document check covers the listed notes; this one stops other URIs, and symlinks pointing out of the vault, from reading files outside it.
+        let real: string | null = null;
+        try {
+          real = realpathSync(uri.with({ scheme: 'file' }).fsPath);
+        } catch {
+          // A missing or unreadable file is reported as a missing note below.
+        }
+        if (real === null || !project?.vault || noteInRoot(project.vault, real) === null) {
           throw new Error(t('notice.noteMissing'));
         }
-        return readFileSync(file, 'utf8');
+        return readFileSync(real, 'utf8');
       },
     }),
     vscode.workspace.onDidChangeConfiguration(event => {
