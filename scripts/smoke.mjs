@@ -16,9 +16,8 @@ try {
     launchArgs: [
       join(root, 'tests/fixtures/smoke-project'),
       '--disable-extensions',
-      // The temporary HOME has no OS keychain, so avoid triggering a macOS Keychain prompt.
-      '--use-mock-keychain',
-      '--password-store=basic',
+      // On macOS, the temporary HOME has no keychain; pass Chromium's mock-keychain switch without leaking platform flags to Linux CI.
+      ...(process.platform === 'darwin' ? ['--use-mock-keychain'] : []),
     ],
     extensionTestsEnv: { HOME: tempHome, TOW_VAULT: '' },
   });
