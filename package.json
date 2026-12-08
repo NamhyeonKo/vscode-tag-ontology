@@ -68,6 +68,6 @@
     "typescript-eslint": "8.72.0"
   },
   "dependencies": {
-    "tag-ontology": "0.3.3"
+    "tag-ontology": "0.4.0-next.1"
   }
 }
