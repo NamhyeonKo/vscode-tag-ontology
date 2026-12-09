@@ -22,13 +22,22 @@ window.addEventListener('message', (event: MessageEvent<HostMessage>) => {
       sidebar.saved(message.result, message.imported);
       break;
     case 'graph-status':
-      sidebar.setGraphStatus(message.open, message.expanded);
+      sidebar.setGraphStatus(message.open, message.expanded, message.mode);
       break;
     case 'select-tag':
       sidebar.selectFromGraph(message.tag);
       break;
     case 'open-check':
       sidebar.openCheckFromGraph();
+      break;
+    case 'show-note':
+      sidebar.showNoteFromGraph(message.path);
+      break;
+    case 'show-group':
+      sidebar.showGroupFromGraph(message.tag, message.notes);
+      break;
+    case 'update-groups':
+      sidebar.updateGroups(message.groups);
       break;
   }
 });

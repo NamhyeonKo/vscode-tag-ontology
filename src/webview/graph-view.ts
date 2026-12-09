@@ -10,6 +10,7 @@ import type {
 } from '../messages.ts';
 import { PopupMenu } from './context-menu.ts';
 import { el } from './dom.ts';
+import { ExplorerView } from './explorer-view.ts';
 import { GraphControls } from './graph-controls.ts';
 import { GraphLegend } from './graph-legend.ts';
 import {
@@ -60,12 +61,18 @@ const SINGLE_CLICK_WAIT_MS = 250;
 const SPRING_MS = 450;
 const ALPHA_MIN = 0.001;
 
-type ModeLabelKey = 'graph.mode.force' | 'graph.mode.mindmap' | 'graph.mode.tree' | 'graph.mode.treeHorizontal';
+type ModeLabelKey =
+  | 'graph.mode.force'
+  | 'graph.mode.mindmap'
+  | 'graph.mode.tree'
+  | 'graph.mode.treeHorizontal'
+  | 'views.explorerTitle';
 const MODES: readonly [GraphMode, IconName, ModeLabelKey][] = [
   ['force', 'share-2', 'graph.mode.force'],
   ['mindmap', 'brain-circuit', 'graph.mode.mindmap'],
   ['tree', 'network', 'graph.mode.tree'],
   ['tree-horizontal', 'list-tree', 'graph.mode.treeHorizontal'],
+  ['explorer', 'waypoints', 'views.explorerTitle'],
 ];
 
 const is2DCanvas = (mode: GraphMode): boolean =>
@@ -129,6 +136,7 @@ export class GraphView {
   private readonly menu = new PopupMenu();
   private readonly graph: GraphInstance;
   private mindmap?: MindMapView;
+  private explorer?: ExplorerView | undefined;
 
   private settings?: ViewSettings;
   private snapshot?: Snapshot;
@@ -189,7 +197,7 @@ export class GraphView {
     });
     this.notesBtn.classList.add('tag-ontology-icon', 'tag-ontology-toggle');
     this.relatedBtn = iconButton(tools, 'link', t('graph.toggle.related'), () => {
-      if (!this.state) return;
+      if (!this.state || this.state.layout === 'explorer') return;
       this.applyPatch({ showRelated: !this.state.showRelated });
     });
     this.relatedBtn.classList.add('tag-ontology-icon', 'tag-ontology-toggle');
@@ -229,7 +237,7 @@ export class GraphView {
 
     const actions = (this.actionsEl = el(this.overlay, 'div', { cls: 'tag-ontology-actions' }));
     this.collapseBtn = iconButton(actions, 'chevrons-down-up', t('graph.collapseAll'), () => {
-      if (!this.loaded?.model) return;
+      if (!this.loaded?.model || this.state?.layout === 'explorer') return;
       if (this.state?.layout === 'mindmap') {
         if (!this.mindmapRoot) return;
         this.mindmapExpanded = [];
@@ -243,7 +251,7 @@ export class GraphView {
     });
     this.collapseBtn.classList.add('tag-ontology-icon');
     this.expandBtn = iconButton(actions, 'chevrons-up-down', t('graph.expandAll'), () => {
-      if (!this.loaded?.model) return;
+      if (!this.loaded?.model || this.state?.layout === 'explorer') return;
       if (this.state?.layout === 'mindmap') {
         if (!this.mindmapRoot) return;
         this.mindmapExpanded = [this.mindmapRoot, ...this.loaded.model.descendants(this.mindmapRoot)];
@@ -428,6 +436,7 @@ export class GraphView {
         this.refreshTheme();
         this.graph.backgroundColor(this.theme.background);
         this.requestRedraw();
+        this.explorer?.refreshTheme();
       });
       this.themeObserver.observe(document.body, { attributes: true, attributeFilter: ['class', 'style'] });
     }
@@ -463,6 +472,10 @@ export class GraphView {
           this.mindmapRoot = message.to;
         }
         this.mindmapExpanded = [...new Set(this.mindmapExpanded.map(tag => (tag === message.from ? message.to : tag)))];
+        this.explorer?.renameTag(message.from, message.to);
+        break;
+      case 'take-out-notes':
+        this.explorer?.takeOut(message.tag, message.paths);
         break;
       case 'fit':
         this.fit();
@@ -472,10 +485,16 @@ export class GraphView {
 
   setSettings(settings: ViewSettings): void {
     this.settings = settings;
+    if (!settings.enableExplorer && this.explorer) {
+      this.explorer.destroy();
+      this.explorer = undefined;
+      this.post({ type: 'update-groups', groups: {} });
+    }
     this.syncLabels();
     this.legend.render(settings);
     this.controls.refreshLocale();
     this.mindmap?.refreshLocale();
+    this.explorer?.refreshLocale();
     if (this.state) {
       this.controls.sync(this.state);
     }
@@ -523,6 +542,10 @@ export class GraphView {
       clearTimeout(this.fitTimer);
       this.fitTimer = undefined;
     }
+    if (this.state?.layout === 'explorer') {
+      this.explorer?.addTag(tag);
+      return;
+    }
     if (this.state?.layout === 'mindmap') {
       if (!this.loaded?.model) return;
       if (!this.mindmapRoot) {
@@ -556,6 +579,10 @@ export class GraphView {
   }
 
   fit(duration = 350): void {
+    if (this.state?.layout === 'explorer') {
+      this.explorer?.fit();
+      return;
+    }
     if (this.state?.layout === 'mindmap') {
       if (!this.mindmapRoot) return;
       this.moved = true;
@@ -587,6 +614,7 @@ export class GraphView {
     this.legend.destroy();
     this.controls.destroy();
     this.mindmap?.destroy();
+    this.explorer?.destroy();
     this.graph._destructor();
   }
 
@@ -612,6 +640,10 @@ export class GraphView {
   }
 
   private onHomeAction(): void {
+    if (this.state?.layout === 'explorer') {
+      this.explorer?.clearCanvas();
+      return;
+    }
     if (this.state?.layout === 'mindmap') {
       this.mindmapRoot = undefined;
       this.mindmapExpanded = [];
@@ -619,6 +651,45 @@ export class GraphView {
       this.post({ type: 'mindmap-expanded', expanded: [] });
       this.rebuild();
     }
+  }
+
+  private ensureExplorer(): ExplorerView {
+    if (!this.explorer) {
+      this.explorer = new ExplorerView(this.container, {
+        onClickTag: tag => {
+          this.selectedTag = tag;
+          this.post({ type: 'click-tag', tag, double: false });
+        },
+        onShowNote: path => {
+          this.post({ type: 'show-note', path });
+        },
+        onOpenDocument: path => {
+          if (this.snapshot) {
+            this.post({ type: 'open-document', source: this.snapshot.source, path });
+          }
+        },
+        onShowGroup: (tag, notes) => {
+          this.post({ type: 'show-group', tag, notes });
+        },
+        onGroupsChange: groups => {
+          if (this.state?.layout === 'explorer') {
+            this.post({ type: 'update-groups', groups });
+          }
+        },
+        onStatusChange: text => {
+          if (this.state?.layout === 'explorer') {
+            this.statusEl.textContent = text;
+          }
+        },
+        onMoveChange: () => {
+          if (this.state?.layout === 'explorer') {
+            this.syncRecenter();
+          }
+        },
+      });
+      this.container.insertBefore(this.explorer.el, this.overlay);
+    }
+    return this.explorer;
   }
 
   private ensureMindMap(): MindMapView {
@@ -788,22 +859,32 @@ export class GraphView {
     const settings = this.settings;
     if (!state || !settings) return;
 
+    const inExplorer = state.layout === 'explorer';
     const inMindmap = state.layout === 'mindmap';
+    this.controls.setHidden(inExplorer);
+
     const disableNotes = state.layout !== 'force';
     this.notesBtn.disabled = disableNotes;
     this.notesBtn.setAttribute('aria-disabled', String(disableNotes));
     this.notesBtn.classList.toggle('is-active', !disableNotes && state.showNotes);
     this.notesBtn.setAttribute('aria-pressed', String(!disableNotes && state.showNotes));
-    this.notesBtn.title = disableNotes ? t('graph.notesHiddenInTree') : t('graph.toggle.notes');
+    const notesLabel = inExplorer ? t('explorer.notUsed') : disableNotes ? t('graph.notesHiddenInTree') : t('graph.toggle.notes');
+    this.notesBtn.title = notesLabel;
+    this.notesBtn.setAttribute('aria-label', inExplorer ? t('explorer.notUsed') : t('graph.toggle.notes'));
 
-    this.relatedBtn.classList.toggle('is-active', state.showRelated);
-    this.relatedBtn.setAttribute('aria-pressed', String(state.showRelated));
+    this.relatedBtn.disabled = inExplorer;
+    this.relatedBtn.setAttribute('aria-disabled', String(inExplorer));
+    this.relatedBtn.classList.toggle('is-active', !inExplorer && state.showRelated);
+    this.relatedBtn.setAttribute('aria-pressed', String(!inExplorer && state.showRelated));
+    const relatedLabel = inExplorer ? t('explorer.notUsed') : t('graph.toggle.related');
+    this.relatedBtn.title = relatedLabel;
+    this.relatedBtn.setAttribute('aria-label', relatedLabel);
 
     for (const [mode, btn] of this.modeButtons) {
       const shown =
         mode === 'force' ||
         mode === 'mindmap' ||
-        (mode === 'tree' ? settings.enableTree : settings.enableTreeHorizontal);
+        (mode === 'tree' ? settings.enableTree : mode === 'tree-horizontal' ? settings.enableTreeHorizontal : settings.enableExplorer);
       btn.hidden = !shown;
       const active = state.layout === mode;
       btn.classList.toggle('is-active', active);
@@ -811,14 +892,27 @@ export class GraphView {
     }
 
     const hasModel = !!this.loaded?.model;
-    const canAct = hasModel && (!inMindmap || !!this.mindmapRoot);
+    const canAct = hasModel && !inExplorer && (!inMindmap || !!this.mindmapRoot);
     this.collapseBtn.disabled = !canAct;
+    this.collapseBtn.setAttribute('aria-disabled', String(!canAct));
+    this.collapseBtn.title = inExplorer ? t('explorer.notUsed') : t('graph.collapseAll');
+    this.collapseBtn.setAttribute('aria-label', inExplorer ? t('explorer.notUsed') : t('graph.collapseAll'));
     this.expandBtn.disabled = !canAct;
-    this.fitBtn.disabled = !canAct;
-    this.homeBtn.hidden = !inMindmap || !this.mindmapRoot || !hasModel;
+    this.expandBtn.setAttribute('aria-disabled', String(!canAct));
+    this.expandBtn.title = inExplorer ? t('explorer.notUsed') : t('graph.expandAll');
+    this.expandBtn.setAttribute('aria-label', inExplorer ? t('explorer.notUsed') : t('graph.expandAll'));
+    this.fitBtn.disabled = !hasModel || (inMindmap && !this.mindmapRoot);
+    this.homeBtn.hidden = !hasModel || (!inExplorer && (!inMindmap || !this.mindmapRoot));
+    const homeLabel = inExplorer ? t('explorer.clearCanvas') : t('graph.changeStartTag');
+    this.homeBtn.title = homeLabel;
+    this.homeBtn.setAttribute('aria-label', homeLabel);
   }
 
   private syncRecenter(): void {
+    if (this.state?.layout === 'explorer') {
+      this.recenterEl.hidden = !this.explorer?.canRecenter(this.selectedTag);
+      return;
+    }
     if (this.state?.layout === 'mindmap') {
       const visible = !!this.mindmapRoot && !!this.selectedTag && !!this.mindmapData?.resolved?.visible.has(this.selectedTag);
       this.recenterEl.hidden = !visible || (!this.moved && this.centeredTag === this.selectedTag);
@@ -829,6 +923,10 @@ export class GraphView {
   }
 
   private refreshHighlight(): void {
+    if (this.state?.layout === 'explorer') {
+      this.explorer?.setSelected(this.selectedTag);
+      return;
+    }
     if (this.state?.layout === 'mindmap') {
       if (!this.loaded?.model || !this.settings || !this.mindmapData) return;
       if (!this.mindmapRoot) {
@@ -880,8 +978,9 @@ export class GraphView {
       this.mindmapData = undefined;
       this.shapeKey = '';
       this.nodeKey = '';
-      this.stage.hidden = state.layout === 'mindmap';
+      this.stage.hidden = !is2DCanvas(state.layout);
       this.mindmap?.setVisible(false);
+      this.explorer?.setVisible(false);
       this.graph.graphData({ nodes: [], links: [] });
       this.statusEl.textContent = loaded.missing
         ? t('sidebar.notFoundTitle')
@@ -889,6 +988,33 @@ export class GraphView {
       this.syncToolbar();
       this.syncRecenter();
       return;
+    }
+
+    if (state.layout === 'explorer') {
+      const entering = this.lastLayout !== 'explorer';
+      this.lastLayout = state.layout;
+      this.clearTimers();
+      this.container.classList.remove('is-mindmap');
+      this.stage.hidden = true;
+      this.graph.pauseAnimation();
+      this.mindmap?.setVisible(false);
+      const explorer = this.ensureExplorer();
+      explorer.setVisible(true);
+      explorer.setSelected(this.selectedTag);
+      explorer.update(snapshot, loaded.model, settings);
+      if (entering) {
+        this.post({ type: 'update-groups', groups: explorer.currentGroups() });
+      }
+      this.statusEl.textContent = explorer.statusText();
+      this.syncToolbar();
+      this.syncRecenter();
+      return;
+    }
+
+    const leavingExplorer = this.lastLayout === 'explorer';
+    this.explorer?.setVisible(false);
+    if (leavingExplorer) {
+      this.post({ type: 'update-groups', groups: {} });
     }
 
     if (state.layout === 'mindmap') {

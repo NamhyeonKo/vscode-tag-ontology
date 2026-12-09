@@ -91,6 +91,10 @@ body.tag-ontology-graph-body { padding: 0; margin: 0; overflow: hidden; }
 /* Mind map view */
 .tag-ontology-mindmap { position: absolute; inset: 0; z-index: 1; overflow: hidden; background: var(--graph-bg); }
 .tag-ontology-mindmap-stage { position: absolute; inset: 0; }
+
+/* Ontology explorer view */
+.tag-ontology-explorer { position: absolute; inset: 0; z-index: 1; overflow: hidden; background: var(--graph-bg); }
+.tag-ontology-explorer-stage { position: absolute; inset: 0; }
 .tag-ontology-mindmap-layer { position: absolute; inset: 0; pointer-events: none; transform-origin: 0 0; }
 .tag-ontology-mindmap-layer.is-moving { will-change: transform; }
 .tag-ontology-mindmap-lines { position: absolute; width: 1px; height: 1px; overflow: visible; }

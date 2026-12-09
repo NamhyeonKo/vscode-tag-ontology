@@ -33,6 +33,11 @@
         "category": "Tag Ontology"
       },
       {
+        "command": "tagOntology.openExplorer",
+        "title": "%command.openExplorer%",
+        "category": "Tag Ontology"
+      },
+      {
         "command": "tagOntology.setUpProject",
         "title": "%command.setUpProject%",
         "category": "Tag Ontology"
@@ -243,8 +248,21 @@
           "type": "boolean",
           "default": true,
           "description": "%config.views.treeHorizontal%"
+        },
+        "tagOntology.views.explorer": {
+          "type": "boolean",
+          "default": true,
+          "description": "%config.views.explorer%"
         }
       }
+    },
+    "menus": {
+      "commandPalette": [
+        {
+          "command": "tagOntology.openExplorer",
+          "when": "config.tagOntology.views.explorer"
+        }
+      ]
     }
   },
   "scripts": {

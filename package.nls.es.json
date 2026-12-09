@@ -1,6 +1,7 @@
 {
   "command.reload": "Recargar",
   "command.openGraph": "Abrir gráfico",
+  "command.openExplorer": "Abrir explorador de ontología",
   "command.setUpProject": "Configurar proyecto",
   "command.createDictionary": "Crear diccionario",
   "command.choosePalette": "Elegir paleta de colores por profundidad",
@@ -31,5 +32,6 @@
   "config.focus.descendants": "Mantiene también iluminadas todas las etiquetas por debajo que estén expandidas cuando el enfoque está activado.",
   "config.focus.notes": "Mantiene también iluminadas las notas de la etiqueta seleccionada y de sus descendientes si están activos.",
   "config.views.tree": "Muestra el botón de árbol vertical en las pestañas de gráfico. Al desactivarlo, las pestañas en este modo vuelven a Force.",
-  "config.views.treeHorizontal": "Muestra el botón de árbol horizontal en las pestañas de gráfico. Al desactivarlo, las pestañas en este modo vuelven a Force."
+  "config.views.treeHorizontal": "Muestra el botón de árbol horizontal en las pestañas de gráfico. Al desactivarlo, las pestañas en este modo vuelven a Force.",
+  "config.views.explorer": "Explora la ontología en la pestaña actual o haz clic derecho en el botón de modo para abrir otra pestaña. Al desactivarlo se liberan los lienzos del explorador."
 }

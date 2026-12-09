@@ -16,7 +16,7 @@ import { setUpProject } from './host/setup.ts';
 import { documentFile, isWatched, noteInRoot, readSnapshot, type Snapshot, type Source } from './host/snapshot.ts';
 import { mergeGraphState, sanitizeGraphState, type GraphMode, type GraphState, type GraphStatePatch } from './host/state.ts';
 import { vt } from './i18n.ts';
-import type { GraphHostMessage, GraphWebviewMessage, HostMessage, WebviewMessage } from './messages.ts';
+import type { DatedNote, GraphHostMessage, GraphWebviewMessage, HostMessage, WebviewMessage } from './messages.ts';
 
 /** URI scheme of the read-only virtual documents that show connected-vault notes. */
 const VAULT_SCHEME = 'tag-ontology-vault';
@@ -76,6 +76,15 @@ function isGraphMode(value: unknown): value is GraphMode {
   return value === 'force' || value === 'mindmap' || value === 'tree' || value === 'tree-horizontal' || value === 'explorer';
 }
 
+function isDatedNote(value: unknown): value is DatedNote {
+  return isRecord(value) && typeof value.path === 'string' && typeof value.mtime === 'number' && Number.isFinite(value.mtime);
+}
+
+function isGroupsRecord(value: unknown): value is Record<string, DatedNote[]> {
+  if (!isRecord(value)) return false;
+  return Object.values(value).every(items => Array.isArray(items) && items.every(isDatedNote));
+}
+
 function asWebviewMessage(raw: unknown): WebviewMessage | null {
   if (!isRecord(raw) || typeof raw.type !== 'string') {
     return null;
@@ -109,6 +118,10 @@ function asWebviewMessage(raw: unknown): WebviewMessage | null {
     case 'reveal-tag':
     case 'toggle-expand':
       return typeof raw.tag === 'string' ? { type: raw.type, tag: raw.tag } : null;
+    case 'take-out-notes':
+      return typeof raw.tag === 'string' && Array.isArray(raw.paths) && raw.paths.every((p): p is string => typeof p === 'string')
+        ? { type: 'take-out-notes', tag: raw.tag, paths: raw.paths }
+        : null;
     default:
       return null;
   }
@@ -178,6 +191,14 @@ function asGraphWebviewMessage(raw: unknown): GraphWebviewMessage | null {
       return (raw.source === 'project' || raw.source === 'vault') && typeof raw.path === 'string'
         ? { type: 'open-document', source: raw.source, path: raw.path }
         : null;
+    case 'show-note':
+      return typeof raw.path === 'string' ? { type: 'show-note', path: raw.path } : null;
+    case 'show-group':
+      return typeof raw.tag === 'string' && Array.isArray(raw.notes) && raw.notes.every(isDatedNote)
+        ? { type: 'show-group', tag: raw.tag, notes: raw.notes }
+        : null;
+    case 'update-groups':
+      return isGroupsRecord(raw.groups) ? { type: 'update-groups', groups: raw.groups } : null;
     case 'choose-palette':
       return typeof raw.key === 'string' ? { type: 'choose-palette', key: raw.key } : null;
     case 'set-palette-color':
@@ -222,7 +243,8 @@ function webviewHtml(
 ): string {
   const scriptUri = webview.asWebviewUri(vscode.Uri.joinPath(extensionUri, 'dist', scriptFile));
   const styleUri = webview.asWebviewUri(vscode.Uri.joinPath(extensionUri, 'dist', styleFile));
-  const csp = `default-src 'none'; script-src ${webview.cspSource}; style-src ${webview.cspSource};`;
+  const imgSrc = scriptFile === 'graph.js' ? ' img-src data:;' : '';
+  const csp = `default-src 'none'; script-src ${webview.cspSource}; style-src ${webview.cspSource};${imgSrc}`;
   const bodyTag = bodyClass ? `<body class="${bodyClass}">` : '<body>';
   return [
     '<!DOCTYPE html>',
@@ -247,7 +269,11 @@ interface GraphSession {
   ready: boolean;
   mode: GraphMode;
   mindmapExpanded: string[];
+  explorerGroups: Record<string, DatedNote[]>;
 }
+
+const panelTitleFor = (mode: GraphMode): string =>
+  mode === 'explorer' ? t('views.explorerTitle') : t('commands.openGraph');
 
 /** Activate the Tag Ontology extension for the first open workspace folder. */
 export function activate(context: vscode.ExtensionContext): Api {
@@ -310,9 +336,13 @@ export function activate(context: vscode.ExtensionContext): Api {
     resolveGraphReady = resolve;
   });
 
+  type PendingSidebarView =
+    | { kind: 'tag'; tag: string }
+    | { kind: 'check' }
+    | { kind: 'note'; path: string }
+    | { kind: 'group'; tag: string; notes: DatedNote[] };
   let pendingCenterTag: string | undefined;
-  let pendingSidebarTag: string | undefined;
-  let pendingSidebarCheck = false;
+  let pendingSidebarView: PendingSidebarView | undefined;
 
   // Counts saved replies, so a request that ends without one can still be answered.
   let savedPosts = 0;
@@ -350,15 +380,38 @@ export function activate(context: vscode.ExtensionContext): Api {
     });
   };
 
+  const postExplorerGroups = (): void => {
+    const groups: Record<string, DatedNote[]> = {};
+    for (const session of graphPanels) {
+      if (session.mode === 'explorer' && session !== activeGraph) {
+        Object.assign(groups, session.explorerGroups);
+      }
+    }
+    if (activeGraph && graphPanels.has(activeGraph) && activeGraph.mode === 'explorer') {
+      Object.assign(groups, activeGraph.explorerGroups);
+    }
+    postMessage({ type: 'update-groups', groups });
+  };
+
   const updateGraphState = async (patch: GraphStatePatch, originSession?: GraphSession): Promise<void> => {
     const merged = mergeGraphState(graphState, patch);
     graphState = { ...merged, layout: coerceLayout(merged.layout, settings) };
+    let groupsChanged = false;
     if (patch.layout !== undefined && originSession) {
+      const wasExplorer = originSession.mode === 'explorer';
       originSession.mode = coerceLayout(patch.layout, settings);
+      originSession.panel.title = panelTitleFor(originSession.mode);
+      if (wasExplorer && originSession.mode !== 'explorer') {
+        originSession.explorerGroups = {};
+        groupsChanged = true;
+      }
     }
     await context.workspaceState.update(GRAPH_STATE_KEY, graphState);
     for (const session of graphPanels) {
       postToGraph(session, { type: 'state', state: { ...graphState, layout: session.mode } });
+    }
+    if (groupsChanged) {
+      postExplorerGroups();
     }
     postGraphStatus();
   };
@@ -430,7 +483,7 @@ export function activate(context: vscode.ExtensionContext): Api {
     const mode = coerceLayout(options?.layout ?? graphState.layout, settings);
     const panel = vscode.window.createWebviewPanel(
       'tagOntology.graph',
-      t('commands.openGraph'),
+      panelTitleFor(mode),
       vscode.ViewColumn.Active,
       {
         enableScripts: true,
@@ -439,7 +492,7 @@ export function activate(context: vscode.ExtensionContext): Api {
       },
     );
     panel.iconPath = vscode.Uri.joinPath(context.extensionUri, 'media', 'tags.svg');
-    const session: GraphSession = { panel, ready: false, mode, mindmapExpanded: [] };
+    const session: GraphSession = { panel, ready: false, mode, mindmapExpanded: [], explorerGroups: {} };
     graphPanels.add(session);
     activeGraph = session;
     panel.webview.html = webviewHtml(panel.webview, context.extensionUri, 'graph.js', 'graph.css', 'tag-ontology-graph-body');
@@ -450,14 +503,19 @@ export function activate(context: vscode.ExtensionContext): Api {
       if (event.webviewPanel.active) {
         activeGraph = session;
         postGraphStatus();
+        postExplorerGroups();
       }
     });
     panel.onDidDispose(() => {
+      const hadExplorer = session.mode === 'explorer' || Object.keys(session.explorerGroups).length > 0;
       listener.dispose();
       viewStateListener.dispose();
       graphPanels.delete(session);
       if (activeGraph === session) {
         activeGraph = [...graphPanels].find(s => s.panel.active) ?? [...graphPanels].at(-1);
+      }
+      if (hadExplorer) {
+        postExplorerGroups();
       }
       postGraphStatus();
     });
@@ -569,13 +627,19 @@ export function activate(context: vscode.ExtensionContext): Api {
         postSettings();
         postSnapshot();
         postGraphStatus();
-        if (pendingSidebarCheck) {
-          pendingSidebarCheck = false;
-          postMessage({ type: 'open-check' });
-        } else if (pendingSidebarTag !== undefined) {
-          const tag = pendingSidebarTag;
-          pendingSidebarTag = undefined;
-          postMessage({ type: 'select-tag', tag });
+        postExplorerGroups();
+        if (pendingSidebarView) {
+          const pending = pendingSidebarView;
+          pendingSidebarView = undefined;
+          if (pending.kind === 'check') {
+            postMessage({ type: 'open-check' });
+          } else if (pending.kind === 'tag') {
+            postMessage({ type: 'select-tag', tag: pending.tag });
+          } else if (pending.kind === 'note') {
+            postMessage({ type: 'show-note', path: pending.path });
+          } else {
+            postMessage({ type: 'show-group', tag: pending.tag, notes: pending.notes });
+          }
         }
         return;
       case 'save-change': {
@@ -683,6 +747,17 @@ export function activate(context: vscode.ExtensionContext): Api {
       case 'fit-graph':
         broadcastGraph({ type: 'fit' });
         return;
+      case 'take-out-notes': {
+        const current = currentGraphSession();
+        const target =
+          (current?.mode === 'explorer' && Object.hasOwn(current.explorerGroups, message.tag) ? current : undefined) ??
+          [...graphPanels].find(s => s.mode === 'explorer' && Object.hasOwn(s.explorerGroups, message.tag)) ??
+          [...graphPanels].find(s => s.mode === 'explorer');
+        if (target) {
+          postToGraph(target, { type: 'take-out-notes', tag: message.tag, paths: message.paths });
+        }
+        return;
+      }
     }
   };
 
@@ -726,6 +801,7 @@ export function activate(context: vscode.ExtensionContext): Api {
         }
         return;
       case 'click-tag':
+        if (session) activeGraph = session;
         selectedTag = message.tag;
         if (message.double) {
           await updateGraphState({ expanded: toggleExpandedList(graphState.expanded, message.tag) });
@@ -734,20 +810,51 @@ export function activate(context: vscode.ExtensionContext): Api {
         if (viewReady) {
           postMessage({ type: 'select-tag', tag: message.tag });
         } else {
-          pendingSidebarTag = message.tag;
+          pendingSidebarView = { kind: 'tag', tag: message.tag };
         }
         await revealSidebar();
         return;
       case 'open-document':
+        if (session) activeGraph = session;
         await openDocument(message.source, message.path);
         return;
       case 'open-check':
+        if (session) activeGraph = session;
         if (viewReady) {
           postMessage({ type: 'open-check' });
         } else {
-          pendingSidebarCheck = true;
+          pendingSidebarView = { kind: 'check' };
         }
         await revealSidebar();
+        return;
+      case 'show-note':
+        if (session) activeGraph = session;
+        if (viewReady) {
+          postMessage({ type: 'show-note', path: message.path });
+        } else {
+          pendingSidebarView = { kind: 'note', path: message.path };
+        }
+        await revealSidebar();
+        return;
+      case 'show-group':
+        if (session) {
+          activeGraph = session;
+          session.explorerGroups[message.tag] = message.notes;
+          postExplorerGroups();
+        }
+        if (viewReady) {
+          postMessage({ type: 'show-group', tag: message.tag, notes: message.notes });
+        } else {
+          pendingSidebarView = { kind: 'group', tag: message.tag, notes: message.notes };
+        }
+        await revealSidebar();
+        return;
+      case 'update-groups':
+        if (session) {
+          activeGraph = session;
+          session.explorerGroups = message.groups;
+          postExplorerGroups();
+        }
         return;
       case 'choose-palette':
         await writePalette(choosePalette(settings, message.key));
@@ -833,18 +940,23 @@ export function activate(context: vscode.ExtensionContext): Api {
       }
       settings = readConfig();
       applyLocale();
-      const title = t('commands.openGraph');
-      for (const session of graphPanels) {
-        session.panel.title = title;
-      }
       const nextLayout = coerceLayout(graphState.layout, settings);
       let modeChanged = nextLayout !== graphState.layout;
+      let groupsChanged = false;
       for (const session of graphPanels) {
         const coerced = coerceLayout(session.mode, settings);
         if (coerced !== session.mode) {
+          if (session.mode === 'explorer') {
+            session.explorerGroups = {};
+            groupsChanged = true;
+          }
           session.mode = coerced;
           modeChanged = true;
         }
+        session.panel.title = panelTitleFor(session.mode);
+      }
+      if (groupsChanged) {
+        postExplorerGroups();
       }
       if (modeChanged) {
         void updateGraphState({ layout: nextLayout });
@@ -853,6 +965,10 @@ export function activate(context: vscode.ExtensionContext): Api {
     }),
     vscode.commands.registerCommand('tagOntology.openGraph', async () => {
       await openGraphPanel();
+    }),
+    vscode.commands.registerCommand('tagOntology.openExplorer', async () => {
+      if (!settings.enableExplorer) return;
+      await openGraphPanel({ layout: 'explorer' });
     }),
     vscode.commands.registerCommand('tagOntology.choosePalette', async () => {
       const current = paletteSelection(settings);

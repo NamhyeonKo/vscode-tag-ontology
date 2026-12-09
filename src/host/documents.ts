@@ -1,14 +1,15 @@
-import { existsSync } from 'node:fs';
+import { existsSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Issue } from 'tag-ontology';
 import { OverlayError, overlayIssues, readOverlay, resolveLink, scan } from 'tag-ontology/vault';
 import { inDocs } from './project.ts';
 
-/** Collected note metadata with merged tags and resolved intra-project document links. */
+/** Collected note metadata with merged tags, resolved intra-project document links, and optional mtime. */
 export interface DocumentInfo {
   path: string;
   tags: string[];
   links: string[];
+  mtime?: number;
 }
 
 /** Project-relative overlay tag files read in merge precedence order. */
@@ -42,6 +43,14 @@ function resolveDocumentLinks(collectedPaths: readonly string[], from: string, t
   return resolved;
 }
 
+function fileMtime(file: string): number {
+  try {
+    return statSync(file).mtimeMs;
+  } catch {
+    return 0;
+  }
+}
+
 /**
  * Scan notes under `root`, apply `scope` exclusions and `docs` prefixes, merge overlay tags,
  * resolve links among collected notes, and return documents with scan/overlay issues and errors.
@@ -59,6 +68,7 @@ export function collectDocuments(
     path: note.path,
     tags: [...new Set([...note.tags, ...note.bodyTags, ...(overlay.get(note.path) ?? [])])],
     links: resolveDocumentLinks(collectedPaths, note.path, note.links),
+    mtime: fileMtime(join(root, note.path)),
   }));
 
   const scanIssues = scanned.issues.filter(item => item.path === undefined || inDocs(item.path, scope.docs));

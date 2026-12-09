@@ -65,3 +65,7 @@ body { padding: 0 8px; }
 .tag-ontology-switch [aria-pressed="true"] { background: var(--vscode-button-background); color: var(--vscode-button-foreground); border-color: var(--vscode-button-border, var(--interactive-accent)); }
 .tag-ontology-notice { font-size: var(--font-ui-smaller); color: var(--text-muted); margin-bottom: 8px; }
 .tag-ontology-confirm { border: 1px solid var(--background-modifier-border); padding: 8px; }
+.tag-ontology-group { list-style: none; padding: 0; margin: 8px 0; max-height: 50vh; overflow-y: auto; }
+.tag-ontology-group label { display: flex; gap: 6px; align-items: baseline; padding: 2px 0; }
+.tag-ontology-group small { margin-left: auto; white-space: nowrap; }
+.tag-ontology-group-buttons { display: flex; flex-wrap: wrap; gap: 6px; }

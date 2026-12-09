@@ -1,6 +1,7 @@
 {
   "command.reload": "Reload",
   "command.openGraph": "Open Graph",
+  "command.openExplorer": "Open Ontology Explorer",
   "command.setUpProject": "Set Up Project",
   "command.createDictionary": "Create Dictionary",
   "command.choosePalette": "Choose Depth Color Palette",
@@ -31,5 +32,6 @@
   "config.focus.descendants": "When focus is enabled, also keep every tag under the selected tag bright, as far as they are expanded.",
   "config.focus.notes": "When focus is enabled, also keep the notes on the selected tag bright, and on its descendants when those are on.",
   "config.views.tree": "Show the vertical tree mode button in graph tabs. A tab in this mode goes back to force when it is turned off.",
-  "config.views.treeHorizontal": "Show the horizontal tree mode button in graph tabs. A tab in this mode goes back to force when it is turned off."
+  "config.views.treeHorizontal": "Show the horizontal tree mode button in graph tabs. A tab in this mode goes back to force when it is turned off.",
+  "config.views.explorer": "Explore the ontology in the current graph tab, or right-click its mode button to open a new tab. Turning it off releases the explorer canvases."
 }

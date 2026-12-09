@@ -54,11 +54,14 @@ test('collectDocuments merges frontmatter, body and overlay tags in order withou
     note('a.md', '---\ntags: [x, y]\n---\n#y #z\n');
     json('.tow/documents.json', { 'a.md': { tags: ['w', 'x'], sha256: '0' } });
     json('.tow/documents.local.json', { 'a.md': { tags: ['v'] } });
-    assert.deepEqual(collect(), {
-      documents: [{ path: 'a.md', tags: ['x', 'y', 'z', 'w', 'v'], links: [] }],
-      issues: [],
-      errors: [],
-    });
+    const result = collect();
+    assert.deepEqual(result.issues, []);
+    assert.deepEqual(result.errors, []);
+    assert.deepEqual(
+      result.documents.map(({ path, tags, links }) => ({ path, tags, links })),
+      [{ path: 'a.md', tags: ['x', 'y', 'z', 'w', 'v'], links: [] }],
+    );
+    assert.ok(typeof result.documents[0]!.mtime === 'number' && result.documents[0]!.mtime > 0);
   });
 });
 
@@ -160,11 +163,13 @@ test('collectDocuments reads .tow/documents.local.json when .tow/documents.json 
   withTempWorkspace(({ note, json, collect }) => {
     note('a.md', '');
     json('.tow/documents.local.json', { 'a.md': { tags: ['local-only'] } });
-    assert.deepEqual(collect(), {
-      documents: [{ path: 'a.md', tags: ['local-only'], links: [] }],
-      issues: [],
-      errors: [],
-    });
+    const result = collect();
+    assert.deepEqual(result.issues, []);
+    assert.deepEqual(result.errors, []);
+    assert.deepEqual(
+      result.documents.map(({ path, tags, links }) => ({ path, tags, links })),
+      [{ path: 'a.md', tags: ['local-only'], links: [] }],
+    );
   });
 });
 
@@ -174,6 +179,9 @@ test('collectDocuments works without overlay files', () => {
     const result = collect();
     assert.deepEqual(result.errors, []);
     assert.deepEqual(result.issues, []);
-    assert.deepEqual(result.documents, [{ path: 'a.md', tags: [], links: [] }]);
+    assert.deepEqual(
+      result.documents.map(({ path, tags, links }) => ({ path, tags, links })),
+      [{ path: 'a.md', tags: [], links: [] }],
+    );
   });
 });

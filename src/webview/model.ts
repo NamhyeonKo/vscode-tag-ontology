@@ -1,6 +1,6 @@
 import { Ontology, excluded, isShapeIssue, usage, type Draft, type Issue, type RawDictionary, type Suggestion } from 'tag-ontology';
 import { groupNonCanonical, groupRedundant, hierarchyColor, type NonCanonicalGroup, type RedundantGroup, type ViewSettings } from 'tag-ontology/view';
-import type { Snapshot, Source } from '../messages.ts';
+import type { GraphMode, Snapshot, Source } from '../messages.ts';
 import { current, type History } from './history.ts';
 
 export interface Loaded { key: string; missing: boolean; model?: Ontology; error?: string }
@@ -97,6 +97,7 @@ export function navState({
   loaded,
   form,
   graphOpen,
+  graphMode,
   expanded,
 }: {
   history: History;
@@ -104,6 +105,7 @@ export function navState({
   loaded: Loaded | undefined;
   form?: 'new' | 'edit';
   graphOpen?: boolean;
+  graphMode?: GraphMode;
   expanded?: ReadonlySet<string>;
 }): NavState {
   const view = current(history), model = loaded?.model;
@@ -112,7 +114,7 @@ export function navState({
   let graph: NavState['graph'];
   if (!graphOpen) {
     graph = { shown: true, enabled: !!model, active: false, mode: 'open' };
-  } else if (view.kind === 'tag' && model && (model.children.get(view.tag)?.length ?? 0) > 0) {
+  } else if (graphMode !== 'explorer' && view.kind === 'tag' && model && (model.children.get(view.tag)?.length ?? 0) > 0) {
     const active = expanded?.has(view.tag) ?? false;
     graph = { shown: true, enabled: true, active, mode: active ? 'collapse' : 'expand' };
   } else {

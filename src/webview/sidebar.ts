@@ -1,7 +1,7 @@
 import { changedFields, deletionPreview, draftOf, emptyDraft, type Ontology, type RawDictionary } from 'tag-ontology';
-import { t, tPlural, type StringMessageKey, type ViewSettings } from 'tag-ontology/view';
+import { TAKE_OUT, relativeTime, t, tPlural, type StringMessageKey, type ViewSettings } from 'tag-ontology/view';
 import { vt } from '../i18n.ts';
-import type { SaveResult, Snapshot, Source, WebviewMessage } from '../messages.ts';
+import type { DatedNote, GraphMode, SaveResult, Snapshot, Source, WebviewMessage } from '../messages.ts';
 import { el } from './dom.ts';
 import { deleteLines, nameProblem, savedOutcome, toChange, typed, type Mode } from './draft.ts';
 import { drawConfirm, drawForm } from './form.ts';
@@ -28,7 +28,10 @@ export class Sidebar {
   private creating = false;
   private importing = false;
   private graphOpen = false;
+  private graphMode?: GraphMode | undefined;
   private expanded = new Set<string>();
+  private explorerGroups: Record<string, DatedNote[]> = {};
+  private groupState?: { key: string; query: string; checked: Set<string> } | undefined;
   private lastGraphIcon?: IconName;
   private mode?: Mode | undefined;
   // A save or delete the host has not answered yet.
@@ -97,6 +100,8 @@ export class Sidebar {
     if (loaded.key !== this.loaded?.key) {
       this.history = START;
       this.closedDetails.clear();
+      this.explorerGroups = {};
+      this.groupState = undefined;
       this.setNotice();
     }
     this.loaded = loaded;
@@ -113,8 +118,9 @@ export class Sidebar {
     then?.();
   }
 
-  setGraphStatus(open: boolean, expanded: string[]): void {
+  setGraphStatus(open: boolean, expanded: string[], mode?: GraphMode): void {
     this.graphOpen = open;
+    this.graphMode = open ? mode : undefined;
     this.expanded = new Set(expanded);
     if (this.snapshot && this.loaded) this.syncNav(this.snapshot.source, this.loaded);
   }
@@ -127,6 +133,33 @@ export class Sidebar {
       this.setNotice();
       this.render();
     });
+  }
+
+  showNoteFromGraph(path: string): void {
+    this.leave(() => {
+      if (!this.snapshot?.documents.some(doc => doc.path === path)) return;
+      this.history = go(this.history, { kind: 'note', path });
+      this.closedDetails.clear();
+      this.setNotice();
+      this.render();
+    });
+  }
+
+  showGroupFromGraph(tag: string, notes: DatedNote[]): void {
+    this.leave(() => {
+      this.explorerGroups[tag] = notes;
+      this.history = go(this.history, { kind: 'group', tag });
+      this.closedDetails.clear();
+      this.setNotice();
+      this.render();
+    });
+  }
+
+  updateGroups(groups: Record<string, DatedNote[]>): void {
+    this.explorerGroups = groups;
+    if (!this.mode && current(this.history).kind === 'group') {
+      this.render();
+    }
   }
 
   openCheckFromGraph(): void {
@@ -363,6 +396,7 @@ export class Sidebar {
       loaded,
       ...this.mode && { form: this.mode.kind },
       graphOpen: this.graphOpen,
+      ...(this.graphMode !== undefined && { graphMode: this.graphMode }),
       expanded: this.expanded,
     });
     const sync = (button: HTMLButtonElement, { shown, enabled, active }: Button) => {
@@ -395,8 +429,14 @@ export class Sidebar {
 
   private drawPanel(snapshot: Snapshot, settings: ViewSettings, loaded: Loaded) {
     const panel = this.panel, model = loaded.model, view = current(this.history);
+    const hasDoc = (path: string) => snapshot.documents.some(doc => doc.path === path);
+    const hasGroup = (tag: string) => (this.explorerGroups[tag]?.length ?? 0) > 0;
     const key = loaded.missing ? 'missing' : !model ? 'error'
-      : view.kind === 'check' ? 'check' : view.kind === 'tag' && model.entries.has(view.tag) ? `tag:${view.tag}` : 'home';
+      : view.kind === 'check' ? 'check'
+      : view.kind === 'tag' && model.entries.has(view.tag) ? `tag:${view.tag}`
+      : view.kind === 'note' && hasDoc(view.path) ? `note:${view.path}`
+      : view.kind === 'group' && hasGroup(view.tag) ? `group:${view.tag}`
+      : 'home';
     const scrollTop = panel.scrollTop, sameView = key === this.panelKey;
     this.panelKey = key;
     panel.replaceChildren();
@@ -404,12 +444,19 @@ export class Sidebar {
     else {
       if (loaded.error !== undefined) this.loadError(loaded.error, !!model);
       if (model) {
-        panel.style.setProperty('--tag-ontology-color', tagColor(settings, model, view.kind === 'tag' ? view.tag : undefined));
+        panel.style.setProperty('--tag-ontology-color', tagColor(settings, model, key.startsWith('tag:') ? (view as Extract<PanelView, { kind: 'tag' }>).tag : undefined));
         // The sidebar's tags match the graph's whenever custom colors are on; the title has its own setting.
         panel.classList.toggle('tag-ontology-tinted', settings.customColors);
         if (key === 'check') this.inventory(snapshot, model);
         else if (key.startsWith('tag:')) this.inspect(snapshot, settings, model, (view as Extract<PanelView, { kind: 'tag' }>).tag);
-        else this.home(snapshot, model);
+        else if (key.startsWith('note:')) this.noteView(snapshot, model, (view as Extract<PanelView, { kind: 'note' }>).path);
+        else if (key.startsWith('group:')) {
+          const groupTag = (view as Extract<PanelView, { kind: 'group' }>).tag;
+          this.groupView(groupTag, this.explorerGroups[groupTag]!);
+        } else {
+          this.groupState = undefined;
+          this.home(snapshot, model);
+        }
       }
     }
     panel.scrollTop = sameView ? scrollTop : 0;
@@ -503,6 +550,66 @@ export class Sidebar {
       const paths = model.notesFor(tag, rollup);
       this.noteLinks(this.details(panel, key, t(labelKey, { count: paths.length })), snapshot.source, paths);
     }
+  }
+
+  private noteView(snapshot: Snapshot, model: Ontology, path: string) {
+    const panel = this.panel;
+    el(panel, 'h3', { text: path.split('/').at(-1)!.replace(/\.md$/, '') });
+    el(panel, 'p', { cls: 'tag-ontology-muted', text: path });
+    const tags = model.tagsOf(path);
+    if (tags.length) this.tagLinks(panel, model, tags);
+    el(panel, 'button', { cls: 'mod-cta', text: t('sidebar.openNote'), attrs: { type: 'button' } })
+      .addEventListener('click', () => { this.post({ type: 'open-document', source: snapshot.source, path }); });
+  }
+
+  private groupView(tag: string, notes: readonly DatedNote[]) {
+    const panel = this.panel;
+    const state = this.groupState?.key === tag ? this.groupState : (this.groupState = { key: tag, query: '', checked: new Set() });
+    const present = new Set(notes.map(note => note.path));
+    for (const path of state.checked) if (!present.has(path)) state.checked.delete(path);
+    el(panel, 'h3', { text: tPlural('sidebar.groupTitle', notes.length, { tag }) });
+    const filterLabel = t('sidebar.filterNotes');
+    const filter = el(panel, 'input', { attrs: { type: 'search', placeholder: filterLabel, 'aria-label': filterLabel } });
+    filter.value = state.query;
+    const list = el(panel, 'ul', { cls: 'tag-ontology-group' });
+    const now = Date.now();
+    let rows: { input: HTMLInputElement; path: string }[] = [];
+    const nameOf = (path: string) => path.split('/').at(-1)!.replace(/\.md$/, '');
+    const draw = () => {
+      list.replaceChildren();
+      const query = filter.value.trim().toLowerCase();
+      rows = notes
+        .filter(note => nameOf(note.path).toLowerCase().includes(query))
+        .map(note => {
+          const item = el(list, 'li');
+          const label = el(item, 'label');
+          const input = el(label, 'input', { attrs: { type: 'checkbox' } });
+          input.checked = state.checked.has(note.path);
+          input.addEventListener('change', () => {
+            if (input.checked) state.checked.add(note.path);
+            else state.checked.delete(note.path);
+          });
+          el(label, 'span', { text: nameOf(note.path) });
+          el(label, 'small', { cls: 'tag-ontology-muted', text: relativeTime(note.mtime, now) });
+          return { input, path: note.path };
+        });
+    };
+    filter.addEventListener('input', () => {
+      state.query = filter.value;
+      draw();
+    });
+    draw();
+    const buttons = el(panel, 'div', { cls: 'tag-ontology-group-buttons' });
+    el(buttons, 'button', { cls: 'mod-cta', text: t('sidebar.takeOutSelected'), attrs: { type: 'button' } })
+      .addEventListener('click', () => {
+        const picked = rows.filter(row => row.input.checked).map(row => row.path);
+        for (const path of picked) state.checked.delete(path);
+        if (picked.length) this.post({ type: 'take-out-notes', tag, paths: picked });
+      });
+    el(buttons, 'button', { text: t('sidebar.takeOutLatest', { count: TAKE_OUT }), attrs: { type: 'button' } })
+      .addEventListener('click', () => {
+        this.post({ type: 'take-out-notes', tag, paths: notes.slice(0, TAKE_OUT).map(note => note.path) });
+      });
   }
 
   private inventory(snapshot: Snapshot, model: Ontology) {

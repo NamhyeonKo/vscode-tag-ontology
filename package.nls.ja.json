@@ -1,6 +1,7 @@
 {
   "command.reload": "再読み込み",
   "command.openGraph": "グラフを開く",
+  "command.openExplorer": "オントロジー エクスプローラーを開く",
   "command.setUpProject": "プロジェクトを設定",
   "command.createDictionary": "辞書を作成",
   "command.choosePalette": "階層カラーパレットを選択",
@@ -31,5 +32,6 @@
   "config.focus.descendants": "フォーカス有効時に、展開されている下位のタグもすべて明るく保ちます。",
   "config.focus.notes": "フォーカス有効時に、選択タグ（および有効時は子孫タグ）に付いたノートも明るく保ちます。",
   "config.views.tree": "グラフタブに垂直ツリーモードのボタンを表示します。オフにすると開いている垂直ツリーのタブは Force に戻ります。",
-  "config.views.treeHorizontal": "グラフタブに水平ツリーモードのボタンを表示します。オフにすると開いている水平ツリーのタブは Force に戻ります。"
+  "config.views.treeHorizontal": "グラフタブに水平ツリーモードのボタンを表示します。オフにすると開いている水平ツリーのタブは Force に戻ります。",
+  "config.views.explorer": "グラフタブ内でオントロジーを探索します。モードボタンを右クリックすると新しいタブで開け、オフにするとキャンバスを解放します。"
 }

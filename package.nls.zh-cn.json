@@ -1,6 +1,7 @@
 {
   "command.reload": "重新加载",
   "command.openGraph": "打开图谱",
+  "command.openExplorer": "打开本体浏览器",
   "command.setUpProject": "设置项目",
   "command.createDictionary": "创建字典",
   "command.choosePalette": "选择层级配色方案",
@@ -31,5 +32,6 @@
   "config.focus.descendants": "开启聚焦时，同时高亮当前已展开的所有下级标签。",
   "config.focus.notes": "开启聚焦时，同时高亮关联到选中标签（及开启后代时的下级标签）的笔记。",
   "config.views.tree": "在图谱标签页显示垂直树形模式按钮。关闭后，处于该模式的标签页将切回力导向布局。",
-  "config.views.treeHorizontal": "在图谱标签页显示水平树形模式按钮。关闭后，处于该模式的标签页将切回力导向布局。"
+  "config.views.treeHorizontal": "在图谱标签页显示水平树形模式按钮。关闭后，处于该模式的标签页将切回力导向布局。",
+  "config.views.explorer": "在当前图谱标签页探索本体关系，或右键模式按钮在新标签页打开。关闭后将释放浏览器画布。"
 }
