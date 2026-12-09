@@ -164,7 +164,8 @@
           "type": "array",
           "items": {
             "type": "string",
-            "pattern": "^#[0-9a-fA-F]{6}$"
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "format": "color-hex"
           },
           "default": [],
           "description": "%config.colors.levelColors%"
@@ -181,7 +182,8 @@
                 "type": "array",
                 "items": {
                   "type": "string",
-                  "pattern": "^#[0-9a-fA-F]{6}$"
+                  "pattern": "^#[0-9a-fA-F]{6}$",
+                  "format": "color-hex"
                 }
               }
             },
