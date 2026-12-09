@@ -78,4 +78,4 @@ Pushing tag `X.Y.Z` triggers [`.github/workflows/release.yml`](.github/workflows
 
 - Runs `scripts/check-release.mjs`, `npm run lint`, `npm test`, `npm run check:package`, and VS Code smoke tests (`1.90.0` and `stable`).
 - Builds `tag-ontology-X.Y.Z.vsix` once (`vsce package --no-dependencies`), attaches SLSA build provenance, and creates a draft GitHub Release.
-- Publishes that same `.vsix` to Visual Studio Marketplace (`VSCE_PAT` repository secret) and Open VSX (`OVSX_PAT` repository secret, or Open VSX OIDC Trusted Publishing when `OVSX_PAT` is unset).
+- Publishes that same `.vsix` to Visual Studio Marketplace (Trusted Publishing: `vsce publish --oidc`; on marketplace.visualstudio.com/manage, add a Trusted Publishing policy to the publisher for owner `NamhyeonKo`, repository `vscode-tag-ontology`, workflow `release.yml`, no environment. Azure DevOps PATs were retired on 2026-12-01) and Open VSX (`OVSX_PAT` repository secret, or Open VSX OIDC Trusted Publishing when `OVSX_PAT` is unset).
