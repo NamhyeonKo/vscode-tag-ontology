@@ -3,7 +3,11 @@ import { readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { isBuiltin } from 'node:module';
 import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
+import { licenseNotice } from './scripts/notices.mjs';
+
+const notice = licenseNotice(fileURLToPath(new URL('.', import.meta.url)));
 
 const common = {
   bundle: true,
@@ -62,6 +66,7 @@ const host = await build({
   target: 'node20',
   external: ['vscode'],
   minify: true,
+  banner: { js: notice },
   outfile: 'dist/extension.cjs',
 });
 
@@ -72,6 +77,7 @@ const webview = await build({
   format: 'iife',
   target: 'es2022',
   minify: true,
+  banner: { js: notice },
   outfile: 'dist/webview.js',
 });
 
@@ -82,6 +88,7 @@ const graph = await build({
   format: 'iife',
   target: 'es2022',
   minify: true,
+  banner: { js: notice },
   plugins: [cspSafeGraphDeps],
   outfile: 'dist/graph.js',
 });

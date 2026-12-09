@@ -58,4 +58,24 @@ Contributions are licensed under the [MIT License](LICENSE).
 
 ## Releasing
 
-To be documented in the distribution plan.
+Releases ship in repository order: publish `tag-ontology` first, then update this extension to depend on the exact `X.Y.Z` release before tagging `X.Y.Z`.
+
+### Release checklist
+
+1. Pin the released core version in `package.json` (`"tag-ontology": "<X.Y.Z>"`) and run `npm ci` / refresh `package-lock.json`.
+2. Set `package.json` `"version"` to `"X.Y.Z"`, move entries under `## Unreleased` in [`CHANGELOG.md`](CHANGELOG.md) into a `## X.Y.Z` heading, and verify locally:
+   ```sh
+   node scripts/check-release.mjs --tag X.Y.Z
+   npm run lint && npm test && npm run check:package
+   npm run package
+   ```
+3. To test the packaged VSIX locally, run `code --install-extension tag-ontology-X.Y.Z.vsix` (remove any generated `.vsix` file before committing).
+4. Merge the release PR into `main`, then push a plain version tag `X.Y.Z` (with explicit approval).
+
+### Automated publishing
+
+Pushing tag `X.Y.Z` triggers [`.github/workflows/release.yml`](.github/workflows/release.yml):
+
+- Runs `scripts/check-release.mjs`, `npm run lint`, `npm test`, `npm run check:package`, and VS Code smoke tests (`1.90.0` and `stable`).
+- Builds `tag-ontology-X.Y.Z.vsix` once (`vsce package --no-dependencies`), attaches SLSA build provenance, and creates a draft GitHub Release.
+- Publishes that same `.vsix` to Visual Studio Marketplace (`VSCE_PAT` repository secret) and Open VSX (`OVSX_PAT` repository secret, or Open VSX OIDC Trusted Publishing when `OVSX_PAT` is unset).

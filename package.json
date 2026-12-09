@@ -11,6 +11,18 @@
     "type": "git",
     "url": "git+https://github.com/NamhyeonKo/vscode-tag-ontology.git"
   },
+  "bugs": {
+    "url": "https://github.com/NamhyeonKo/vscode-tag-ontology/issues"
+  },
+  "homepage": "https://github.com/NamhyeonKo/vscode-tag-ontology#readme",
+  "keywords": [
+    "markdown",
+    "tags",
+    "ontology",
+    "knowledge-graph",
+    "obsidian",
+    "tow"
+  ],
   "engines": {
     "vscode": "^1.90.0"
   },
@@ -296,6 +308,7 @@
     "@vscode/vsce": "4.1.1",
     "esbuild": "0.25.5",
     "eslint": "9.39.5",
+    "ovsx": "1.4.0",
     "typescript": "5.8.3",
     "typescript-eslint": "8.72.0"
   },
