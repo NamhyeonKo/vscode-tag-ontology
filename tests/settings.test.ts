@@ -34,17 +34,18 @@ test('the manifest defaults give the view defaults', () => {
   const pkg = JSON.parse(readFileSync('package.json', 'utf8')) as { contributes: { configuration: { properties: Record<string, { default: unknown }> } } };
   const props = pkg.contributes.configuration.properties;
   const s = from(Object.fromEntries(Object.entries(props).map(([k, v]) => [k.replace(/^tagOntology\./, ''), v.default])));
-  for (const key of ['language', 'kebabNames', 'customColors', 'hierarchyColors', 'hierarchyPalette', 'tagColor', 'titleAccent', 'tagListStyle', 'focus', 'focusDescendants', 'focusNotes', 'enableTree', 'enableTreeHorizontal', 'enableExplorer'] as const)
+  for (const key of ['language', 'kebabNames', 'customColors', 'hierarchyColors', 'hierarchyPalette', 'tagColor', 'titleAccent', 'tagListStyle', 'focus', 'focusDescendants', 'focusNotes', 'enableTree', 'enableTreeHorizontal', 'enable3d', 'enableExplorer'] as const)
     assert.deepEqual(s[key], DEFAULT_VIEW_SETTINGS[key], key);
 });
 
 test('readSettings maps focus and graph view toggles', () => {
-  const s = from({ 'focus.enabled': true, 'focus.descendants': false, 'focus.notes': false, 'views.tree': false, 'views.treeHorizontal': false, 'views.explorer': false });
+  const s = from({ 'focus.enabled': true, 'focus.descendants': false, 'focus.notes': false, 'views.tree': false, 'views.treeHorizontal': false, 'views.graph3d': false, 'views.explorer': false });
   assert.equal(s.focus, true);
   assert.equal(s.focusDescendants, false);
   assert.equal(s.focusNotes, false);
   assert.equal(s.enableTree, false);
   assert.equal(s.enableTreeHorizontal, false);
+  assert.equal(s.enable3d, false);
   assert.equal(s.enableExplorer, false);
 });
 

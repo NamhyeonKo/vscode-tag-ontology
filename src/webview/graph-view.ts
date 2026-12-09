@@ -27,6 +27,7 @@ import {
   type GraphThemeColors,
   type HighlightState,
 } from './graph-model.ts';
+import { Graph3DView } from './graph3d-view.ts';
 import { iconButton, type IconName } from './icons.ts';
 import {
   buildMindMapData,
@@ -66,17 +67,27 @@ type ModeLabelKey =
   | 'graph.mode.mindmap'
   | 'graph.mode.tree'
   | 'graph.mode.treeHorizontal'
+  | 'graph.mode.3d'
   | 'views.explorerTitle';
 const MODES: readonly [GraphMode, IconName, ModeLabelKey][] = [
   ['force', 'share-2', 'graph.mode.force'],
   ['mindmap', 'brain-circuit', 'graph.mode.mindmap'],
   ['tree', 'network', 'graph.mode.tree'],
   ['tree-horizontal', 'list-tree', 'graph.mode.treeHorizontal'],
+  ['3d', 'box', 'graph.mode.3d'],
   ['explorer', 'waypoints', 'views.explorerTitle'],
 ];
 
 const is2DCanvas = (mode: GraphMode): boolean =>
   mode === 'force' || mode === 'tree' || mode === 'tree-horizontal';
+
+const allowedLayout = (mode: GraphMode, settings: ViewSettings): GraphMode => {
+  if (mode === 'tree' && !settings.enableTree) return 'force';
+  if (mode === 'tree-horizontal' && !settings.enableTreeHorizontal) return 'force';
+  if (mode === '3d' && !settings.enable3d) return 'force';
+  if (mode === 'explorer' && !settings.enableExplorer) return 'force';
+  return mode;
+};
 
 const toggleExpanded = (expanded: readonly string[], tag: string): string[] =>
   expanded.includes(tag) ? expanded.filter(item => item !== tag) : [...expanded, tag];
@@ -136,6 +147,7 @@ export class GraphView {
   private readonly menu = new PopupMenu();
   private readonly graph: GraphInstance;
   private mindmap?: MindMapView;
+  private graph3d?: Graph3DView | undefined;
   private explorer?: ExplorerView | undefined;
 
   private settings?: ViewSettings;
@@ -192,7 +204,7 @@ export class GraphView {
 
     const tools = (this.toolsEl = el(this.overlay, 'div', { cls: 'tag-ontology-tools' }));
     this.notesBtn = iconButton(tools, 'file-text', t('graph.toggle.notes'), () => {
-      if (!this.state || this.state.layout !== 'force') return;
+      if (!this.state || (this.state.layout !== 'force' && this.state.layout !== '3d')) return;
       this.applyPatch({ showNotes: !this.state.showNotes });
     });
     this.notesBtn.classList.add('tag-ontology-icon', 'tag-ontology-toggle');
@@ -437,6 +449,7 @@ export class GraphView {
         this.graph.backgroundColor(this.theme.background);
         this.requestRedraw();
         this.explorer?.refreshTheme();
+        this.graph3d?.refreshTheme(this.theme, this.font);
       });
       this.themeObserver.observe(document.body, { attributes: true, attributeFilter: ['class', 'style'] });
     }
@@ -485,6 +498,10 @@ export class GraphView {
 
   setSettings(settings: ViewSettings): void {
     this.settings = settings;
+    if (!settings.enable3d && this.graph3d) {
+      this.graph3d.destroy();
+      this.graph3d = undefined;
+    }
     if (!settings.enableExplorer && this.explorer) {
       this.explorer.destroy();
       this.explorer = undefined;
@@ -495,7 +512,9 @@ export class GraphView {
     this.controls.refreshLocale();
     this.mindmap?.refreshLocale();
     this.explorer?.refreshLocale();
+    this.graph3d?.refreshLocale();
     if (this.state) {
+      this.state = { ...this.state, layout: allowedLayout(this.state.layout, settings) };
       this.controls.sync(this.state);
     }
     this.syncToolbar();
@@ -516,17 +535,19 @@ export class GraphView {
       this.mindmapExpanded = [];
       this.mindmapAnchor = undefined;
       this.mindmap?.requestFit();
+      this.graph3d?.resetData();
     }
     this.rebuild();
   }
 
   setState(state: GraphState): void {
+    const next = this.settings ? { ...state, layout: allowedLayout(state.layout, this.settings) } : state;
     const prevLayout = this.state?.layout;
-    if (prevLayout && prevLayout !== state.layout && is2DCanvas(prevLayout)) {
+    if (prevLayout && prevLayout !== next.layout && is2DCanvas(prevLayout)) {
       this.saveViewport(prevLayout);
     }
-    this.state = state;
-    this.controls.sync(state);
+    this.state = next;
+    this.controls.sync(next);
     this.syncToolbar();
     this.rebuild();
   }
@@ -544,6 +565,10 @@ export class GraphView {
     }
     if (this.state?.layout === 'explorer') {
       this.explorer?.addTag(tag);
+      return;
+    }
+    if (this.state?.layout === '3d') {
+      this.graph3d?.focusOn(tag);
       return;
     }
     if (this.state?.layout === 'mindmap') {
@@ -583,6 +608,10 @@ export class GraphView {
       this.explorer?.fit();
       return;
     }
+    if (this.state?.layout === '3d') {
+      this.graph3d?.fit();
+      return;
+    }
     if (this.state?.layout === 'mindmap') {
       if (!this.mindmapRoot) return;
       this.moved = true;
@@ -614,6 +643,7 @@ export class GraphView {
     this.legend.destroy();
     this.controls.destroy();
     this.mindmap?.destroy();
+    this.graph3d?.destroy();
     this.explorer?.destroy();
     this.graph._destructor();
   }
@@ -692,6 +722,38 @@ export class GraphView {
     return this.explorer;
   }
 
+  private ensureGraph3D(): Graph3DView {
+    if (!this.graph3d) {
+      this.graph3d = new Graph3DView(this.container, {
+        onClickTag: (tag, double) => {
+          this.selectedTag = tag;
+          this.centeredTag = tag;
+          this.moved = false;
+          this.refreshHighlight();
+          this.syncRecenter();
+          this.post({ type: 'click-tag', tag, double });
+        },
+        onOpenDocument: path => {
+          if (this.snapshot) {
+            this.post({ type: 'open-document', source: this.snapshot.source, path });
+          }
+        },
+        onMoveChange: () => {
+          if (this.state?.layout === '3d') {
+            this.syncRecenter();
+          }
+        },
+        onStatusChange: text => {
+          if (this.state?.layout === '3d') {
+            this.statusEl.textContent = text;
+          }
+        },
+      });
+      this.container.insertBefore(this.graph3d.el, this.overlay);
+    }
+    return this.graph3d;
+  }
+
   private ensureMindMap(): MindMapView {
     if (!this.mindmap) {
       this.mindmap = new MindMapView(this.container, {
@@ -756,6 +818,7 @@ export class GraphView {
       this.saveViewport(prevLayout);
     }
     this.state = next;
+    this.controls.sync(next);
     this.syncToolbar();
     this.rebuild();
     this.post({ type: 'save-state', patch });
@@ -863,7 +926,7 @@ export class GraphView {
     const inMindmap = state.layout === 'mindmap';
     this.controls.setHidden(inExplorer);
 
-    const disableNotes = state.layout !== 'force';
+    const disableNotes = state.layout !== 'force' && state.layout !== '3d';
     this.notesBtn.disabled = disableNotes;
     this.notesBtn.setAttribute('aria-disabled', String(disableNotes));
     this.notesBtn.classList.toggle('is-active', !disableNotes && state.showNotes);
@@ -884,7 +947,13 @@ export class GraphView {
       const shown =
         mode === 'force' ||
         mode === 'mindmap' ||
-        (mode === 'tree' ? settings.enableTree : mode === 'tree-horizontal' ? settings.enableTreeHorizontal : settings.enableExplorer);
+        (mode === 'tree'
+          ? settings.enableTree
+          : mode === 'tree-horizontal'
+            ? settings.enableTreeHorizontal
+            : mode === '3d'
+              ? settings.enable3d
+              : settings.enableExplorer);
       btn.hidden = !shown;
       const active = state.layout === mode;
       btn.classList.toggle('is-active', active);
@@ -913,6 +982,10 @@ export class GraphView {
       this.recenterEl.hidden = !this.explorer?.canRecenter(this.selectedTag);
       return;
     }
+    if (this.state?.layout === '3d') {
+      this.recenterEl.hidden = !this.graph3d?.canRecenter(this.selectedTag);
+      return;
+    }
     if (this.state?.layout === 'mindmap') {
       const visible = !!this.mindmapRoot && !!this.selectedTag && !!this.mindmapData?.resolved?.visible.has(this.selectedTag);
       this.recenterEl.hidden = !visible || (!this.moved && this.centeredTag === this.selectedTag);
@@ -925,6 +998,10 @@ export class GraphView {
   private refreshHighlight(): void {
     if (this.state?.layout === 'explorer') {
       this.explorer?.setSelected(this.selectedTag);
+      return;
+    }
+    if (this.state?.layout === '3d') {
+      this.graph3d?.setSelected(this.selectedTag);
       return;
     }
     if (this.state?.layout === 'mindmap') {
@@ -980,6 +1057,7 @@ export class GraphView {
       this.nodeKey = '';
       this.stage.hidden = !is2DCanvas(state.layout);
       this.mindmap?.setVisible(false);
+      this.graph3d?.setVisible(false);
       this.explorer?.setVisible(false);
       this.graph.graphData({ nodes: [], links: [] });
       this.statusEl.textContent = loaded.missing
@@ -998,6 +1076,7 @@ export class GraphView {
       this.stage.hidden = true;
       this.graph.pauseAnimation();
       this.mindmap?.setVisible(false);
+      this.graph3d?.setVisible(false);
       const explorer = this.ensureExplorer();
       explorer.setVisible(true);
       explorer.setSelected(this.selectedTag);
@@ -1021,6 +1100,7 @@ export class GraphView {
       const entering = this.lastLayout !== 'mindmap';
       this.lastLayout = state.layout;
       this.clearTimers();
+      this.graph3d?.setVisible(false);
       this.container.classList.add('is-mindmap');
       this.stage.hidden = true;
       this.graph.pauseAnimation();
@@ -1058,6 +1138,34 @@ export class GraphView {
       return;
     }
 
+    if (state.layout === '3d') {
+      this.lastLayout = state.layout;
+      this.clearTimers();
+      this.container.classList.remove('is-mindmap');
+      this.stage.hidden = true;
+      this.graph.pauseAnimation();
+      this.mindmap?.setVisible(false);
+      const graph3d = this.ensureGraph3D();
+      const fitDelay = this.pendingFit ? 900 : undefined;
+      this.pendingFit = false;
+      graph3d.setSelected(this.selectedTag);
+      graph3d.setVisible(true);
+      graph3d.update({
+        model: loaded.model,
+        snapshot,
+        settings,
+        state,
+        theme: this.theme,
+        font: this.font,
+        ...(fitDelay !== undefined && { fitDelay }),
+      });
+      this.statusEl.textContent = graph3d.statusText();
+      this.syncToolbar();
+      this.syncRecenter();
+      return;
+    }
+
+    this.graph3d?.setVisible(false);
     this.container.classList.remove('is-mindmap');
     this.stage.hidden = false;
     this.mindmap?.setVisible(false);

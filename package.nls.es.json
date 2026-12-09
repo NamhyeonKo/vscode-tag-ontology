@@ -1,6 +1,7 @@
 {
   "command.reload": "Recargar",
   "command.openGraph": "Abrir gráfico",
+  "command.open3dGraph": "Abrir gráfico 3D",
   "command.openExplorer": "Abrir explorador de ontología",
   "command.setUpProject": "Configurar proyecto",
   "command.createDictionary": "Crear diccionario",
@@ -33,5 +34,6 @@
   "config.focus.notes": "Mantiene también iluminadas las notas de la etiqueta seleccionada y de sus descendientes si están activos.",
   "config.views.tree": "Muestra el botón de árbol vertical en las pestañas de gráfico. Al desactivarlo, las pestañas en este modo vuelven a Force.",
   "config.views.treeHorizontal": "Muestra el botón de árbol horizontal en las pestañas de gráfico. Al desactivarlo, las pestañas en este modo vuelven a Force.",
+  "config.views.graph3d": "Visualiza la jerarquía en 3D en la pestaña actual o haz clic derecho en el botón de modo para abrir otra pestaña. Al desactivarlo se liberan los lienzos 3D. La tensión al arrastrar se configura en Fuerzas del panel 3D.",
   "config.views.explorer": "Explora la ontología en la pestaña actual o haz clic derecho en el botón de modo para abrir otra pestaña. Al desactivarlo se liberan los lienzos del explorador."
 }

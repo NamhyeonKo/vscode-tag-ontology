@@ -33,6 +33,11 @@
         "category": "Tag Ontology"
       },
       {
+        "command": "tagOntology.open3dGraph",
+        "title": "%command.open3dGraph%",
+        "category": "Tag Ontology"
+      },
+      {
         "command": "tagOntology.openExplorer",
         "title": "%command.openExplorer%",
         "category": "Tag Ontology"
@@ -249,6 +254,11 @@
           "default": true,
           "description": "%config.views.treeHorizontal%"
         },
+        "tagOntology.views.graph3d": {
+          "type": "boolean",
+          "default": true,
+          "description": "%config.views.graph3d%"
+        },
         "tagOntology.views.explorer": {
           "type": "boolean",
           "default": true,
@@ -258,6 +268,10 @@
     },
     "menus": {
       "commandPalette": [
+        {
+          "command": "tagOntology.open3dGraph",
+          "when": "config.tagOntology.views.graph3d"
+        },
         {
           "command": "tagOntology.openExplorer",
           "when": "config.tagOntology.views.explorer"
@@ -276,6 +290,7 @@
   },
   "devDependencies": {
     "@types/node": "20.19.43",
+    "@types/three": "0.186.0",
     "@types/vscode": "1.90.0",
     "@vscode/test-electron": "3.1.0",
     "@vscode/vsce": "4.1.1",
@@ -285,8 +300,11 @@
     "typescript-eslint": "8.72.0"
   },
   "dependencies": {
+    "3d-force-graph": "1.80.1",
     "cytoscape": "3.34.4",
     "force-graph": "1.52.1",
-    "tag-ontology": "0.4.0-next.1"
+    "tag-ontology": "0.4.0-next.1",
+    "three": "0.186.1",
+    "three-spritetext": "1.10.0"
   }
 }

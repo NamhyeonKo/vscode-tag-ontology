@@ -195,7 +195,8 @@ export function computeCenterTransform(
   };
 }
 
-const basenameWithoutMd = (path: string): string => path.split('/').at(-1)!.replace(/\.md$/, '');
+/** Return the file stem of a relative markdown note path without directories or `.md`. */
+export const basenameWithoutMd = (path: string): string => path.split('/').at(-1)!.replace(/\.md$/, '');
 const endId = (end: string | GraphNode2D): string => (typeof end === 'string' ? end : end.id);
 
 /** Blend two `#rrggbb` colors by `share` in [0, 1], returning `from` if either is not a 6-digit hex color. */

@@ -1,6 +1,7 @@
 {
   "command.reload": "Ricarica",
   "command.openGraph": "Apri grafo",
+  "command.open3dGraph": "Apri grafo 3D",
   "command.openExplorer": "Apri esploratore ontologia",
   "command.setUpProject": "Configura progetto",
   "command.createDictionary": "Crea dizionario",
@@ -33,5 +34,6 @@
   "config.focus.notes": "Mantiene luminose anche le note del tag selezionato e dei suoi discendenti se attivi.",
   "config.views.tree": "Mostra il pulsante dell’albero verticale nelle schede grafo. Disattivandolo, le schede in questa modalità tornano a Force.",
   "config.views.treeHorizontal": "Mostra il pulsante dell’albero orizzontale nelle schede grafo. Disattivandolo, le schede in questa modalità tornano a Force.",
+  "config.views.graph3d": "Visualizza la gerarchia in 3D nella scheda corrente oppure fai clic destro sul pulsante di modalità per aprirla in una nuova scheda. Disattivarla libera le canvas 3D. La tensione di trascinamento si regola in Forze nella vista 3D.",
   "config.views.explorer": "Esplora l’ontologia nella scheda corrente oppure fai clic destro sul pulsante di modalità per aprirla in una nuova scheda. Disattivarlo libera le canvas dell’esploratore."
 }

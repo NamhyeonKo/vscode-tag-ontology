@@ -1,6 +1,7 @@
 {
   "command.reload": "Neu laden",
   "command.openGraph": "Graph öffnen",
+  "command.open3dGraph": "3D-Graph öffnen",
   "command.openExplorer": "Ontologie-Explorer öffnen",
   "command.setUpProject": "Projekt einrichten",
   "command.createDictionary": "Wörterbuch erstellen",
@@ -33,5 +34,6 @@
   "config.focus.notes": "Auch die verknüpften Notizen des Tags (und ggf. seiner Unter-Tags) hell halten, wenn der Fokus aktiv ist.",
   "config.views.tree": "Schaltfläche für vertikalen Baum in Graph-Tabs anzeigen. Beim Deaktivieren wechseln betroffene Tabs zu Force.",
   "config.views.treeHorizontal": "Schaltfläche für horizontalen Baum in Graph-Tabs anzeigen. Beim Deaktivieren wechseln betroffene Tabs zu Force.",
+  "config.views.graph3d": "Hierarchie im aktuellen Graph-Tab in 3D zeigen oder per Rechtsklick in einem neuen Tab öffnen. Deaktivieren gibt die 3D-Canvas frei. Ziehkraft lässt sich im 3D-Kräfte-Menü umschalten.",
   "config.views.explorer": "Ontologie im aktuellen Graph-Tab erkunden oder per Rechtsklick in einem neuen Tab öffnen. Deaktivieren gibt die Explorer-Canvas frei."
 }

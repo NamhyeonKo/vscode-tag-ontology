@@ -27,7 +27,11 @@ const FORCE_LABELS: Record<keyof Forces, StringMessageKey> = {
 };
 
 const defaultFilters = () => ({ search: '', orphans: DEFAULT_VIEW_SETTINGS.filters3d.orphans });
-const defaultDisplay = () => ({ ...DEFAULT_VIEW_SETTINGS.display3d, labelSize: DEFAULT_VIEW_SETTINGS.labelSize });
+const defaultDisplay = () => ({
+  ...DEFAULT_VIEW_SETTINGS.display3d,
+  perspectiveLabels: DEFAULT_VIEW_SETTINGS.perspectiveLabels,
+  labelSize: DEFAULT_VIEW_SETTINGS.labelSize,
+});
 const defaultForces = () => ({ ...DEFAULT_VIEW_SETTINGS.forces3d, dragTension: DEFAULT_VIEW_SETTINGS.dragTension3d });
 
 /** Collapsible 2D graph gear settings panel (Filters, Display, Forces). */
@@ -174,7 +178,7 @@ export class GraphControls {
       tooltipKey: StringMessageKey,
       get: () => boolean,
       set: (value: boolean) => void,
-    ) => {
+    ): HTMLLabelElement => {
       const label = el(parent, 'label', {
         cls: 'tag-ontology-control-toggle',
         attrs: { title: t(tooltipKey) },
@@ -188,6 +192,7 @@ export class GraphControls {
       this.syncs.push(() => {
         input.checked = get();
       });
+      return label;
     };
 
     const addSlider = (
@@ -312,6 +317,20 @@ export class GraphControls {
     bindDisplaySlider('textFadeThreshold', 'controls3d.textFadeThreshold', TEXT_FADE);
     bindDisplaySlider('nodeSize', 'controls3d.nodeSize', NODE_SIZE);
     bindDisplaySlider('linkThickness', 'controls3d.linkThickness', LINK_THICKNESS);
+    const perspectiveRow = addToggle(
+      display,
+      'controls3d.perspectiveLabels',
+      'controls3d.perspectiveLabelsTooltip',
+      () => this.state.display.perspectiveLabels,
+      value => {
+        this.state = { ...this.state, display: { ...this.state.display, perspectiveLabels: value } };
+        this.callbacks.onPatch({ display: { perspectiveLabels: value } });
+      },
+    );
+    perspectiveRow.hidden = this.state.layout !== '3d';
+    this.syncs.push(() => {
+      perspectiveRow.hidden = this.state.layout !== '3d';
+    });
     bindDisplaySlider('labelSize', 'controls3d.labelSize', LABEL_SIZE);
     addReset(display, () => {
       this.resetDefaults('display');

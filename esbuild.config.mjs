@@ -25,9 +25,25 @@ const cspSafeGraphDeps = {
     pluginBuild.onResolve({ filter: /^float-tooltip$/ }, () => ({
       path: resolve('src/webview/noop-tooltip.ts'),
     }));
+    pluginBuild.onResolve({ filter: /^three\/webgpu$/ }, () => ({
+      path: resolve('src/webview/webgpu-stub.ts'),
+    }));
+    pluginBuild.onResolve({ filter: /^ngraph\.forcelayout$/ }, () => ({
+      path: resolve('src/webview/ngraph-stub.ts'),
+    }));
     pluginBuild.onLoad({ filter: /force-graph[\\/]dist[\\/]force-graph\.mjs$/ }, async args => {
       const src = await readFile(args.path, 'utf8');
       assert.ok(src.includes('styleInject(css_248z);'), 'expected force-graph styleInject call');
+      return { contents: src.replace('styleInject(css_248z);', ''), loader: 'js' };
+    });
+    pluginBuild.onLoad({ filter: /3d-force-graph[\\/]dist[\\/]3d-force-graph\.mjs$/ }, async args => {
+      const src = await readFile(args.path, 'utf8');
+      assert.ok(src.includes('styleInject(css_248z);'), 'expected 3d-force-graph styleInject call');
+      return { contents: src.replace('styleInject(css_248z);', ''), loader: 'js' };
+    });
+    pluginBuild.onLoad({ filter: /three-render-objects[\\/]dist[\\/]three-render-objects\.mjs$/ }, async args => {
+      const src = await readFile(args.path, 'utf8');
+      assert.ok(src.includes('styleInject(css_248z);'), 'expected three-render-objects styleInject call');
       return { contents: src.replace('styleInject(css_248z);', ''), loader: 'js' };
     });
     pluginBuild.onLoad({ filter: /cytoscape[\\/]dist[\\/]cytoscape\.esm\.mjs$/ }, async args => {
@@ -103,3 +119,4 @@ assert.deepEqual(externals(host).filter(path => !isBuiltin(path)), ['vscode']);
 assert.deepEqual(externals(webview), []);
 assert.deepEqual(externals(graph), []);
 assert.doesNotMatch(readFileSync('dist/graph.js', 'utf8'), /createElement\(["']style["']\)/);
+assert.doesNotMatch(readFileSync('dist/graph.js', 'utf8'), /\bnew Function\b/);
