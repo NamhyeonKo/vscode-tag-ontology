@@ -22,5 +22,5 @@ test('vt follows the locale set through tag-ontology/view', () => {
   assert.equal(vt('vscode.importToProject'), LOCAL_MESSAGES.ko['vscode.importToProject']);
   setLocale('en');
   assert.equal(vt('vscode.imported', { tag: 'rag' }), 'Imported #rag into the project dictionary.');
-  assert.equal(vt('vscode.notFoundBody', {}), '{path} does not exist yet. Create an empty dictionary to start adding tags.');
+  assert.equal(vt('vscode.dictionaryCreated', {}), 'Created {path}.');
 });

@@ -8,9 +8,10 @@ export interface Loaded { key: string; missing: boolean; model?: Ontology; error
 /** Builds the ontology of a snapshot. A dictionary that does not load keeps the last model of the same folder, so forms and the check stay usable. */
 export function loadModel(snapshot: Snapshot, last: Loaded | undefined): Loaded {
   const key = `${snapshot.source}\0${snapshot.root}`;
-  if (!snapshot.dictionary.exists) return { key, missing: true };
+  // A project with no dictionary yet starts empty: the host creates the file on the first save.
+  if (!snapshot.dictionary.exists && snapshot.source === 'vault') return { key, missing: true };
   try {
-    return { key, missing: false, model: new Ontology(snapshot.raw, snapshot.documents) };
+    return { key, missing: false, model: new Ontology(snapshot.dictionary.exists ? snapshot.raw : {}, snapshot.documents) };
   } catch (error) {
     const kept = last?.key === key ? last.model : undefined;
     return { key, missing: false, ...kept && { model: kept }, error: snapshot.issues.find(isShapeIssue)?.message ?? (error as Error).message };

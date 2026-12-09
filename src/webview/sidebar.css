@@ -68,4 +68,4 @@ body { padding: 0 8px; }
 .tag-ontology-group { list-style: none; padding: 0; margin: 8px 0; max-height: 50vh; overflow-y: auto; }
 .tag-ontology-group label { display: flex; gap: 6px; align-items: baseline; padding: 2px 0; }
 .tag-ontology-group small { margin-left: auto; white-space: nowrap; }
-.tag-ontology-group-buttons { display: flex; flex-wrap: wrap; gap: 6px; }
+.tag-ontology-group-buttons, .tag-ontology-start { display: flex; flex-wrap: wrap; gap: 6px; }
