@@ -1,6 +1,6 @@
 import type { Ontology } from 'tag-ontology';
 import type { ViewSettings } from 'tag-ontology/view';
-import type { Layout2D } from './state.ts';
+import type { GraphMode } from './state.ts';
 
 /** Add `tag` and all of its `broader` ancestors to the expanded set, preserving existing order. */
 export function ancestorsToExpand(model: Ontology, expanded: readonly string[], tag: string): string[] {
@@ -34,15 +34,18 @@ export function pruneExpanded(model: Ontology, expanded: readonly string[]): str
   return expanded.filter(tag => model.entries.has(tag));
 }
 
-/** Fall back to `force` when the selected tree layout is turned off in settings. */
+/** Fall back to `force` when the selected graph mode is turned off in settings. */
 export function coerceLayout(
-  layout: Layout2D,
-  settings: Pick<ViewSettings, 'enableTree' | 'enableTreeHorizontal'>,
-): Layout2D {
+  layout: GraphMode,
+  settings: Pick<ViewSettings, 'enableTree' | 'enableTreeHorizontal' | 'enableExplorer'>,
+): GraphMode {
   if (layout === 'tree' && !settings.enableTree) {
     return 'force';
   }
   if (layout === 'tree-horizontal' && !settings.enableTreeHorizontal) {
+    return 'force';
+  }
+  if (layout === 'explorer' && !settings.enableExplorer) {
     return 'force';
   }
   return layout;

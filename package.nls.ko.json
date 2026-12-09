@@ -1,6 +1,7 @@
 {
   "command.reload": "다시 불러오기",
   "command.openGraph": "그래프 열기",
+  "command.openExplorer": "온톨로지 탐색기 열기",
   "command.setUpProject": "프로젝트 설정",
   "command.createDictionary": "사전 만들기",
   "command.choosePalette": "계층 색상 팔레트 선택",
@@ -31,5 +32,6 @@
   "config.focus.descendants": "포커스가 켜져 있을 때 펼쳐진 모든 하위 태그도 함께 밝게 유지합니다.",
   "config.focus.notes": "포커스가 켜져 있을 때 선택한 태그와 (하위 태그 포함 시) 하위 태그에 연결된 노트도 함께 밝게 유지합니다.",
   "config.views.tree": "그래프 탭에 세로 트리 모드 버튼을 표시합니다. 끄면 해당 모드의 탭은 Force 배치로 돌아갑니다.",
-  "config.views.treeHorizontal": "그래프 탭에 가로 트리 모드 버튼을 표시합니다. 끄면 해당 모드의 탭은 Force 배치로 돌아갑니다."
+  "config.views.treeHorizontal": "그래프 탭에 가로 트리 모드 버튼을 표시합니다. 끄면 해당 모드의 탭은 Force 배치로 돌아갑니다.",
+  "config.views.explorer": "현재 그래프 탭에서 온톨로지를 탐색합니다. 모드 버튼을 우클릭하면 새 탭에서 열리며, 끄면 탐색기 캔버스를 해제합니다."
 }

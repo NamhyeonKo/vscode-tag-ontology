@@ -47,12 +47,24 @@ export async function run(): Promise<void> {
   assert.deepEqual(s.issues, []);
   assert.ok(typeof s.raw === 'object' && s.raw !== null && !Array.isArray(s.raw));
   assert.deepEqual(Object.keys(s.raw).sort(), ['rag', 'retrieval']);
-  assert.deepEqual(s.documents, [
-    { path: 'README.md', tags: ['rag'], links: ['docs/guide.md'] },
-    { path: 'docs/guide.md', tags: ['retrieval'], links: ['README.md'] },
-  ]);
+  assert.deepEqual(
+    s.documents.map(({ path, tags, links }) => ({ path, tags, links })),
+    [
+      { path: 'README.md', tags: ['rag'], links: ['docs/guide.md'] },
+      { path: 'docs/guide.md', tags: ['retrieval'], links: ['README.md'] },
+    ],
+  );
+  for (const doc of s.documents) {
+    assert.ok(typeof doc.mtime === 'number' && doc.mtime > 0, doc.path);
+  }
   const commands = await vscode.commands.getCommands(true);
-  for (const id of ['tagOntology.reload', 'tagOntology.setUpProject', 'tagOntology.createDictionary', 'tagOntology.openGraph']) {
+  for (const id of [
+    'tagOntology.reload',
+    'tagOntology.setUpProject',
+    'tagOntology.createDictionary',
+    'tagOntology.openGraph',
+    'tagOntology.openExplorer',
+  ]) {
     assert.ok(commands.includes(id), id);
   }
   // The webview bundle loads under the CSP and its 'ready' message reaches the host.
@@ -91,12 +103,20 @@ export async function run(): Promise<void> {
   await api.receive({ type: 'show', source: 'project' });
   assert.equal(api.snapshot()?.source, 'project');
 
-  // The 2D graph panel loads dist/graph.js + dist/graph.css under strict CSP and persists workspace state.
+  // The graph panel loads dist/graph.js + dist/graph.css under strict CSP, switches layouts, and persists workspace state.
   await vscode.commands.executeCommand('tagOntology.openGraph');
   await waitForWebviewReady(api.graphReady, 15_000, 'graph webview did not report ready');
   await api.receiveGraph({ type: 'save-state', patch: { layout: 'tree', expanded: ['rag'] } });
   assert.equal(api.graphState().layout, 'tree');
   assert.deepEqual(api.graphState().expanded, ['rag']);
+  await api.receiveGraph({ type: 'save-state', patch: { layout: 'mindmap' } });
+  assert.equal(api.graphState().layout, 'mindmap');
+  await vscode.commands.executeCommand('tagOntology.openExplorer');
+  await api.receiveGraph({ type: 'save-state', patch: { layout: 'explorer' } });
+  assert.equal(api.graphState().layout, 'explorer');
+  await api.receiveGraph({ type: 'show-note', path: 'README.md' });
+  await api.receiveGraph({ type: 'show-group', tag: 'rag', notes: [{ path: 'README.md', mtime: s.documents[0]!.mtime! }] });
+  await api.receive({ type: 'take-out-notes', tag: 'rag', paths: ['README.md'] });
   await api.receiveGraph({ type: 'open-document', source: 'project', path: 'README.md' });
   assert.equal(vscode.window.activeTextEditor.document.uri.fsPath, join(projectRoot, 'README.md'));
   await api.receive({ type: 'show', source: 'vault' });

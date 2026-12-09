@@ -12,8 +12,15 @@ const common = {
   sourcemap: false,
 };
 
-const cspSafeForceGraph = {
-  name: 'csp-safe-force-graph',
+const CYTOSCAPE_STYLE_BLOCK = `    if (!stylesheetAlreadyExists) {
+      var stylesheet = document.createElement('style');
+      stylesheet.id = stylesheetId;
+      stylesheet.textContent = '.' + className + ' { position: relative; }';
+      head.insertBefore(stylesheet, head.children[0]); // first so lowest priority
+    }`;
+
+const cspSafeGraphDeps = {
+  name: 'csp-safe-graph-deps',
   setup(pluginBuild) {
     pluginBuild.onResolve({ filter: /^float-tooltip$/ }, () => ({
       path: resolve('src/webview/noop-tooltip.ts'),
@@ -22,6 +29,11 @@ const cspSafeForceGraph = {
       const src = await readFile(args.path, 'utf8');
       assert.ok(src.includes('styleInject(css_248z);'), 'expected force-graph styleInject call');
       return { contents: src.replace('styleInject(css_248z);', ''), loader: 'js' };
+    });
+    pluginBuild.onLoad({ filter: /cytoscape[\\/]dist[\\/]cytoscape\.esm\.mjs$/ }, async args => {
+      const src = await readFile(args.path, 'utf8');
+      assert.ok(src.includes(CYTOSCAPE_STYLE_BLOCK), 'expected cytoscape stylesheet injection block');
+      return { contents: src.replace(CYTOSCAPE_STYLE_BLOCK, ''), loader: 'js' };
     });
   },
 };
@@ -54,7 +66,7 @@ const graph = await build({
   format: 'iife',
   target: 'es2022',
   minify: true,
-  plugins: [cspSafeForceGraph],
+  plugins: [cspSafeGraphDeps],
   outfile: 'dist/graph.js',
 });
 

@@ -20,6 +20,7 @@ export function readSettings(get: (key: string) => unknown): ViewSettings {
       focusNotes: get('focus.notes'),
       enableTree: get('views.tree'),
       enableTreeHorizontal: get('views.treeHorizontal'),
+      enableExplorer: get('views.explorer'),
     },
     '.vscode',
   );

@@ -64,6 +64,10 @@ export class GraphControls {
     this.render();
   }
 
+  setHidden(hidden: boolean): void {
+    this.panel.hidden = hidden;
+  }
+
   destroy(): void {
     if (this.searchTimer !== undefined) {
       clearTimeout(this.searchTimer);

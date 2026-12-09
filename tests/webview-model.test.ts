@@ -142,4 +142,25 @@ test('navState computes graph open, expand, collapse, and leaf states', () => {
     }).graph,
     { shown: true, enabled: false, active: false, mode: 'leaf' },
   );
+  assert.deepEqual(
+    navState({
+      history: go(START, { kind: 'tag', tag: 'rag' }),
+      source: 'project',
+      loaded,
+      graphOpen: true,
+      graphMode: 'explorer',
+      expanded: new Set(),
+    }).graph,
+    { shown: true, enabled: false, active: false, mode: 'leaf' },
+  );
+  assert.equal(
+    navState({
+      history: go(START, { kind: 'note', path: 'README.md' }),
+      source: 'project',
+      loaded,
+      graphOpen: true,
+      graphMode: 'explorer',
+    }).edit.enabled,
+    false,
+  );
 });

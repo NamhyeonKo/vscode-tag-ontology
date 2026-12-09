@@ -1,6 +1,7 @@
 {
   "command.reload": "Recharger",
   "command.openGraph": "Ouvrir le graphique",
+  "command.openExplorer": "Ouvrir l’explorateur d’ontologie",
   "command.setUpProject": "Configurer le projet",
   "command.createDictionary": "Créer un dictionnaire",
   "command.choosePalette": "Choisir la palette de couleurs par profondeur",
@@ -31,5 +32,6 @@
   "config.focus.descendants": "Maintient également lumineuses toutes les sous-étiquettes actuellement dépliées lorsque le focus est activé.",
   "config.focus.notes": "Maintient aussi lumineuses les notes liées à l’étiquette sélectionnée et à ses descendants si activés.",
   "config.views.tree": "Affiche le bouton d’arbre vertical dans les onglets de graphique. Si désactivé, les onglets ouverts repassent en mode Force.",
-  "config.views.treeHorizontal": "Affiche le bouton d’arbre horizontal dans les onglets de graphique. Si désactivé, les onglets ouverts repassent en mode Force."
+  "config.views.treeHorizontal": "Affiche le bouton d’arbre horizontal dans les onglets de graphique. Si désactivé, les onglets ouverts repassent en mode Force.",
+  "config.views.explorer": "Explorez l’ontologie dans l’onglet actuel, ou faites un clic droit sur le bouton de mode pour ouvrir un nouvel onglet. Le désactiver libère les canevas de l’explorateur."
 }

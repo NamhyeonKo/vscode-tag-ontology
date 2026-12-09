@@ -1,6 +1,7 @@
 {
   "command.reload": "Ricarica",
   "command.openGraph": "Apri grafo",
+  "command.openExplorer": "Apri esploratore ontologia",
   "command.setUpProject": "Configura progetto",
   "command.createDictionary": "Crea dizionario",
   "command.choosePalette": "Scegli la tavolozza dei colori per profondità",
@@ -31,5 +32,6 @@
   "config.focus.descendants": "Mantiene luminosi anche tutti i tag sottostanti attualmente espansi quando il focus è attivo.",
   "config.focus.notes": "Mantiene luminose anche le note del tag selezionato e dei suoi discendenti se attivi.",
   "config.views.tree": "Mostra il pulsante dell’albero verticale nelle schede grafo. Disattivandolo, le schede in questa modalità tornano a Force.",
-  "config.views.treeHorizontal": "Mostra il pulsante dell’albero orizzontale nelle schede grafo. Disattivandolo, le schede in questa modalità tornano a Force."
+  "config.views.treeHorizontal": "Mostra il pulsante dell’albero orizzontale nelle schede grafo. Disattivandolo, le schede in questa modalità tornano a Force.",
+  "config.views.explorer": "Esplora l’ontologia nella scheda corrente oppure fai clic destro sul pulsante di modalità per aprirla in una nuova scheda. Disattivarlo libera le canvas dell’esploratore."
 }

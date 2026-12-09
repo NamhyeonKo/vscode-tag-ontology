@@ -7,7 +7,8 @@ import {
   TEXT_FADE,
 } from 'tag-ontology/view';
 
-export type Layout2D = 'force' | 'tree' | 'tree-horizontal';
+export type GraphMode = 'force' | 'mindmap' | 'tree' | 'tree-horizontal' | 'explorer';
+export type Layout2D = GraphMode;
 
 export interface GraphFilters2D {
   search: string;
@@ -31,7 +32,7 @@ export interface GraphForces2D {
 }
 
 export interface GraphState {
-  layout: Layout2D;
+  layout: GraphMode;
   expanded: string[];
   showNotes: boolean;
   showRelated: boolean;
@@ -41,7 +42,7 @@ export interface GraphState {
 }
 
 export interface GraphStatePatch {
-  layout?: Layout2D;
+  layout?: GraphMode;
   expanded?: string[];
   showNotes?: boolean;
   showRelated?: boolean;
@@ -84,8 +85,13 @@ export function sanitizeGraphState(raw: unknown): GraphState {
   const filtersRaw = isRecord(value.filters) ? value.filters : {};
   const displayRaw = isRecord(value.display) ? value.display : {};
   const forcesRaw = isRecord(value.forces) ? value.forces : {};
-  const layout: Layout2D =
-    value.layout === 'tree' || value.layout === 'tree-horizontal' ? value.layout : 'force';
+  const layout: GraphMode =
+    value.layout === 'mindmap' ||
+    value.layout === 'tree' ||
+    value.layout === 'tree-horizontal' ||
+    value.layout === 'explorer'
+      ? value.layout
+      : 'force';
   const expanded = Array.isArray(value.expanded)
     ? [...new Set(value.expanded.filter((tag): tag is string => typeof tag === 'string'))]
     : [];

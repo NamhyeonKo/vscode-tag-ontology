@@ -25,11 +25,12 @@ test('the sidebar is its own activity bar tab', () => {
   assert.deepEqual(pkg.contributes.views, { tagOntology: [{ type: 'webview', id: 'tagOntology.sidebar', name: '%view.sidebar%' }] });
 });
 
-test('the configuration has all sidebar and 2D graph settings', () => {
-  const pkg = JSON.parse(readFileSync('package.json', 'utf8')) as { contributes: { configuration: { properties: object } } };
+test('the configuration has all sidebar and graph settings', () => {
+  const pkg = JSON.parse(readFileSync('package.json', 'utf8')) as { contributes: { commands: { command: string }[]; configuration: { properties: object } } };
+  assert.ok(pkg.contributes.commands.some(item => item.command === 'tagOntology.openExplorer'));
   assert.deepEqual(Object.keys(pkg.contributes.configuration.properties).sort(), [
     'tagOntology.colors.levelColors', 'tagOntology.colors.mode', 'tagOntology.colors.palette', 'tagOntology.colors.savedPalettes', 'tagOntology.colors.tagColor', 'tagOntology.colors.titleAccent',
     'tagOntology.focus.descendants', 'tagOntology.focus.enabled', 'tagOntology.focus.notes',
     'tagOntology.kebabNames', 'tagOntology.language', 'tagOntology.sidebar.tagListStyle',
-    'tagOntology.views.tree', 'tagOntology.views.treeHorizontal']);
+    'tagOntology.views.explorer', 'tagOntology.views.tree', 'tagOntology.views.treeHorizontal']);
 });

@@ -33,9 +33,12 @@ test('pruneExpanded drops tags no longer in the ontology', () => {
   assert.deepEqual(pruneExpanded(model, ['ai', 'deleted', 'rag']), ['ai', 'rag']);
 });
 
-test('coerceLayout falls back to force when the chosen tree layout is disabled', () => {
-  assert.equal(coerceLayout('tree', { enableTree: false, enableTreeHorizontal: true }), 'force');
-  assert.equal(coerceLayout('tree-horizontal', { enableTree: true, enableTreeHorizontal: false }), 'force');
-  assert.equal(coerceLayout('tree', { enableTree: true, enableTreeHorizontal: false }), 'tree');
-  assert.equal(coerceLayout('force', { enableTree: false, enableTreeHorizontal: false }), 'force');
+test('coerceLayout falls back to force when a gated graph mode is disabled', () => {
+  assert.equal(coerceLayout('tree', { enableTree: false, enableTreeHorizontal: true, enableExplorer: true }), 'force');
+  assert.equal(coerceLayout('tree-horizontal', { enableTree: true, enableTreeHorizontal: false, enableExplorer: true }), 'force');
+  assert.equal(coerceLayout('explorer', { enableTree: true, enableTreeHorizontal: true, enableExplorer: false }), 'force');
+  assert.equal(coerceLayout('explorer', { enableTree: true, enableTreeHorizontal: true, enableExplorer: true }), 'explorer');
+  assert.equal(coerceLayout('mindmap', { enableTree: false, enableTreeHorizontal: false, enableExplorer: false }), 'mindmap');
+  assert.equal(coerceLayout('tree', { enableTree: true, enableTreeHorizontal: false, enableExplorer: false }), 'tree');
+  assert.equal(coerceLayout('force', { enableTree: false, enableTreeHorizontal: false, enableExplorer: false }), 'force');
 });

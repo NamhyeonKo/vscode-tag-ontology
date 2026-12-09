@@ -13,14 +13,14 @@ The Tag Ontology icon in the activity bar opens the Dictionary panel:
 - Add, edit, rename or delete a tag in the edit form. Deleting shows a preview first, and a change to a dictionary that was edited elsewhere is detected instead of overwritten.
 - Run the dictionary check.
 - Open the documents that use a tag. When a connected vault is found, switch to it to read its notes (read-only) and import its concepts into the project dictionary.
-- Open the interactive 2D graph from the sidebar button or the `Tag Ontology: Open Graph` command.
+- Open the interactive 2D graph from the sidebar button or the `Tag Ontology: Open Graph` command (and open the Ontology explorer directly with `Tag Ontology: Open Ontology Explorer`).
 
-## 2D Graph
+## Graph Views
 
-The graph panel visualizes the tag hierarchy and document links in three layouts: **Force**, **Vertical tree**, and **Horizontal tree** (tree layouts hide notes and spring dragged tags back to place):
+The graph panel visualizes the tag hierarchy and document links across **Force**, **Mind map**, **Vertical tree**, **Horizontal tree**, and **Ontology explorer (beta)** modes (tree layouts hide notes and spring dragged tags back to place; right-click any mode button to open it in a new tab):
 
-- Click a tag node to select it in the sidebar; double-click to expand or collapse its children. Click a note node to open it (connected vault notes open read-only).
-- Use the overlay toolbar to toggle Notes and Related edges, open the Dictionary check, switch layouts (right-click a layout button to open in a new tab), Collapse all / Expand all, Fit, or Re-center on the selected tag.
+- Click a tag node to select it in the sidebar; double-click to expand or collapse its children (in Force/Tree/Explorer) or use the branch chevrons in Mind map. Click a note node to open it (connected vault notes open read-only); click a note or group card in Explorer to inspect or take out notes from the sidebar.
+- Use the overlay toolbar to toggle Notes and Related edges, open the Dictionary check, switch layouts, Collapse all / Expand all, Fit, Re-center on the selected tag, or Change starting tag / Clear canvas.
 - Adjust Filters (`path:`/`file:`/`tag:` query and orphans), Display (arrows, fade threshold, node size, link thickness, label size), and Forces in the gear panel; switch or customize depth color palettes in the bottom-left legend when `colors.mode` is `depth`.
 
 ## Settings
@@ -41,5 +41,6 @@ The graph panel visualizes the tag hierarchy and document links in three layouts
 | `tagOntology.focus.notes` | When focus is enabled, also keep notes on the selected tag (and descendants) bright. |
 | `tagOntology.views.tree` | Show the vertical tree mode button in graph tabs. |
 | `tagOntology.views.treeHorizontal` | Show the horizontal tree mode button in graph tabs. |
+| `tagOntology.views.explorer` | Enable the ontology explorer mode button and command. |
 
 Depth color palette commands (Command Palette, category Tag Ontology): Choose Depth Color Palette, Add Depth Color Level, Remove Last Depth Color Level, Set Depth Level Color, Save Depth Color Palette As…, Manage Saved Palettes. They write the user settings above.

@@ -1,6 +1,7 @@
 {
   "command.reload": "Recarregar",
   "command.openGraph": "Abrir grafo",
+  "command.openExplorer": "Abrir explorador de ontologia",
   "command.setUpProject": "Configurar projeto",
   "command.createDictionary": "Criar dicionário",
   "command.choosePalette": "Escolher paleta de cores por profundidade",
@@ -31,5 +32,6 @@
   "config.focus.descendants": "Também mantém brilhantes todas as subtags expandidas abaixo dela quando o foco está ativo.",
   "config.focus.notes": "Também mantém brilhantes as notas da tag selecionada e de suas descendentes quando ativadas.",
   "config.views.tree": "Mostra o botão de árvore vertical nas abas de grafo. Ao desativar, abas nesse modo voltam para Force.",
-  "config.views.treeHorizontal": "Mostra o botão de árvore horizontal nas abas de grafo. Ao desativar, abas nesse modo voltam para Force."
+  "config.views.treeHorizontal": "Mostra o botão de árvore horizontal nas abas de grafo. Ao desativar, abas nesse modo voltam para Force.",
+  "config.views.explorer": "Explore a ontologia na aba atual ou clique com o botão direito no botão de modo para abrir em nova aba. Desativar libera os canvases do explorador."
 }
