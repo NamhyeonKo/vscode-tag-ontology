@@ -24,8 +24,7 @@ export class Sidebar {
   private history: History = START;
   private closedDetails = new Set<string>();
   private panelKey?: string | undefined;
-  // Off until the host answers: a snapshot for creating; a saved import or a reply snapshot for importing.
-  private creating = false;
+  // Off until the host answers: a saved import or a reply snapshot.
   private importing = false;
   private graphOpen = false;
   private graphMode?: GraphMode | undefined;
@@ -107,7 +106,6 @@ export class Sidebar {
     this.loaded = loaded;
     this.snapshot = snapshot;
     this.vault = vault;
-    this.creating = false;
     // A refresh can arrive while the host's modal is open; only its answer turns the import button back on.
     if (reply) this.importing = false;
     // An open form is never rebuilt by a refresh: that would drop what is being typed.
@@ -204,12 +202,12 @@ export class Sidebar {
     if (pending.kind === 'save') this.afterReload = pending.then;
   }
 
-  // Forms start from the last dictionary that loaded, and never over the vault, a missing file or a broken one.
+  // Forms start from the last dictionary that loaded (a project one not created yet is empty), and never over the vault or a broken file.
   private formBase(): RawDictionary | undefined {
     const snapshot = this.snapshot, loaded = this.loaded;
     if (snapshot?.source !== 'project' || !loaded?.model || loaded.missing || loaded.error !== undefined) return undefined;
     // A model loaded, so the raw dictionary has its shape.
-    return structuredClone(snapshot.raw) as RawDictionary;
+    return structuredClone(snapshot.dictionary.exists ? snapshot.raw : {}) as RawDictionary;
   }
 
   private startNew() {
@@ -462,20 +460,28 @@ export class Sidebar {
     panel.scrollTop = sameView ? scrollTop : 0;
   }
 
+  // Only a vault dictionary can be missing here: a project one starts empty and is created on the first save.
   private notFound(snapshot: Snapshot) {
-    const path = relativePath(snapshot.root, snapshot.dictionary.file);
     el(this.panel, 'h4', { text: t('sidebar.notFoundTitle') });
-    if (snapshot.source === 'vault') {
-      el(this.panel, 'p', { text: vt('vscode.notFoundVaultBody', { path }) });
-      return;
+    el(this.panel, 'p', { text: vt('vscode.notFoundVaultBody', { path: relativePath(snapshot.root, snapshot.dictionary.file) }) });
+  }
+
+  // An empty project dictionary: ways in that need no TOW setup.
+  private start(snapshot: Snapshot, model: Ontology) {
+    const panel = this.panel;
+    el(panel, 'h4', { text: vt('vscode.startTitle') });
+    el(panel, 'p', { text: vt('vscode.startBody', { path: relativePath(snapshot.root, snapshot.dictionary.file) }) });
+    const buttons = el(panel, 'div', { cls: 'tag-ontology-start' });
+    const action = (text: string, run: () => void, cta = false) => {
+      el(buttons, 'button', { ...cta && { cls: 'mod-cta' }, text, attrs: { type: 'button' } }).addEventListener('click', run);
+    };
+    action(vt('vscode.addFirstTag'), () => { this.nav.add.click(); }, true);
+    if (model.unregistered.size) action(vt('vscode.reviewFound', { count: model.unregistered.size }), () => { this.nav.check.click(); });
+    const vaultButton = this.switcher.children[1];
+    if (this.vault !== null && vaultButton instanceof HTMLButtonElement) {
+      action(vt('vscode.importFromVault', { vault: vaultButton.textContent ?? '' }), () => { vaultButton.click(); });
     }
-    el(this.panel, 'p', { text: vt('vscode.notFoundBody', { path }) });
-    const create = el(this.panel, 'button', { cls: 'mod-cta', text: t('sidebar.createEmpty'), attrs: { type: 'button' } });
-    create.disabled = this.creating;
-    create.addEventListener('click', () => {
-      this.creating = create.disabled = true;
-      this.post({ type: 'create-dictionary' });
-    });
+    el(panel, 'hr');
   }
 
   // A dictionary that stops loading leaves the last version that loaded on show, under the reason.
@@ -500,13 +506,7 @@ export class Sidebar {
       const details = this.details(panel, 'errors', vt('vscode.readErrors'));
       for (const line of snapshot.errors) el(details, 'p', { cls: 'tag-ontology-error', text: line });
     }
-    if (snapshot.source === 'project' && !snapshot.configured) {
-      el(panel, 'h4', { text: vt('vscode.notConfiguredTitle') });
-      el(panel, 'p', { text: vt('vscode.notConfiguredBody') });
-      el(panel, 'button', { cls: 'mod-cta', text: vt('vscode.setUpProject'), attrs: { type: 'button' } })
-        .addEventListener('click', () => { this.post({ type: 'set-up-project' }); });
-      el(panel, 'hr');
-    }
+    if (snapshot.source === 'project' && !model.entries.size) this.start(snapshot, model);
     el(panel, 'h4', { text: t('sidebar.rootTags', { count: model.roots.length }) });
     this.tagLinks(panel, model, model.roots);
     el(panel, 'hr');

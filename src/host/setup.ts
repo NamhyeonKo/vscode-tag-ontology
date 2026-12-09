@@ -1,6 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync, lstatSync, mkdirSync, rmdirSync, unlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, sep } from 'node:path';
+import { createDictionary } from './dictionary.ts';
 import { ConfigError, DEFAULT_EXCLUDE } from './project.ts';
 import { errorMessage, isErrno, isRelativeTo, readUtf8, resolvePath, vaultLayout } from './vault.ts';
 
@@ -184,4 +185,36 @@ export function setUpProject(root: string, home: string, vault: string | null): 
   }
 
   return created;
+}
+
+/**
+ * Make the project dictionary `file` exist before its first write, so editing needs no setup step.
+ * A folder without `.tow/config.json` gets the local-mode setup above; when that is refused
+ * (tracked `.tow/`, a file in the way, broken Git) or the folder is configured, only the dictionary is created.
+ * Returns what was created, or `null` when the file already exists.
+ */
+export function ensureDictionary(root: string, home: string, vault: string | null, file: string): 'project' | 'dictionary' | null {
+  if (existsSync(file)) {
+    return null;
+  }
+  let made: 'project' | 'dictionary' = 'dictionary';
+  if (!existsSync(join(root, '.tow', 'config.json'))) {
+    try {
+      setUpProject(root, home, vault);
+      made = 'project';
+    } catch (error) {
+      if (!(error instanceof ConfigError)) {
+        throw error;
+      }
+    }
+  }
+  try {
+    createDictionary(file);
+  } catch (error) {
+    if (!isErrno(error, 'EEXIST')) {
+      throw error;
+    }
+    return made === 'project' ? made : null;
+  }
+  return made;
 }

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- No setup step: a folder without `.tow/` opens on an empty dictionary with Add the first tag, Review tags found in documents and Import tags from the vault, and the first save creates `.tow/` in local mode. The "Not a TOW project yet" notice and the sidebar's Create empty dictionary button are gone; the Set Up Project and Create Dictionary commands remain.
+
 ## 0.1.0 — 2026-12-09
 
 First release, built on `tag-ontology` 0.4.0.

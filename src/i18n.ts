@@ -2,6 +2,13 @@
 import { getLocale, type SupportedLocale } from 'tag-ontology/view';
 
 const en = {
+  'vscode.startTitle': 'Start your tag dictionary',
+  'vscode.startBody': 'Tags you add are saved to {path}. The file is created on the first save.',
+  'vscode.addFirstTag': 'Add the first tag',
+  'vscode.importFromVault': 'Import tags from {vault}',
+  'vscode.reviewFound': 'Review tags found in documents ({count})',
+  'vscode.setUpDone': 'Set up .tow/ in this folder, kept out of Git. Tags are saved to .tow/tag-dictionary.json.',
+  'vscode.dictionaryCreated': 'Created {path}.',
   'vscode.project': 'Project',
   'vscode.sourceLabel': 'Dictionary to show',
   'vscode.vaultReadOnly': 'Connected vault, read-only. Import a tag to copy it into the project dictionary.',
@@ -14,10 +21,6 @@ const en = {
   'vscode.noVault': 'No connected vault to import from.',
   'vscode.importNotWellFormed': 'Fix the project and vault dictionaries before importing.',
   'vscode.cannotEditVault': 'The connected vault is read-only here.',
-  'vscode.notConfiguredTitle': 'Not a TOW project yet',
-  'vscode.notConfiguredBody': 'Documents are scanned with the default excludes. Set up the project to write .tow/config.json, as tow project init does.',
-  'vscode.setUpProject': 'Set up project',
-  'vscode.notFoundBody': '{path} does not exist yet. Create an empty dictionary to start adding tags.',
   'vscode.notFoundVaultBody': 'The connected vault has no tag dictionary at {path}.',
   'vscode.loadErrorHintWithLast': 'This panel shows the last version that loaded. Fix the file and this updates on its own. New tag and Edit tag are off until then.',
   'vscode.readErrors': 'Some files could not be read',
@@ -35,6 +38,13 @@ const en = {
 export type LocalKey = keyof typeof en;
 
 const ko = {
+  'vscode.startTitle': '태그 사전 시작하기',
+  'vscode.startBody': '추가한 태그는 {path}에 저장됩니다. 파일은 처음 저장할 때 만들어집니다.',
+  'vscode.addFirstTag': '첫 태그 추가',
+  'vscode.importFromVault': '{vault}에서 태그 가져오기',
+  'vscode.reviewFound': '문서에서 찾은 태그 검토 ({count})',
+  'vscode.setUpDone': '이 폴더에 .tow/를 만들었습니다(Git에서 제외). 태그는 .tow/tag-dictionary.json에 저장됩니다.',
+  'vscode.dictionaryCreated': '{path}을(를) 만들었습니다.',
   'vscode.project': '프로젝트',
   'vscode.sourceLabel': '표시할 사전',
   'vscode.vaultReadOnly': '연결된 vault이며 읽기 전용입니다. 태그를 가져오면 프로젝트 사전에 복사됩니다.',
@@ -47,10 +57,6 @@ const ko = {
   'vscode.noVault': '가져올 연결된 vault가 없습니다.',
   'vscode.importNotWellFormed': '가져오기 전에 프로젝트 사전과 vault 사전을 먼저 수정하세요.',
   'vscode.cannotEditVault': '연결된 vault는 여기서 읽기 전용입니다.',
-  'vscode.notConfiguredTitle': '아직 TOW 프로젝트가 아닙니다',
-  'vscode.notConfiguredBody': '문서는 기본 제외 규칙으로 스캔됩니다. tow project init처럼 .tow/config.json을 만들려면 프로젝트를 설정하세요.',
-  'vscode.setUpProject': '프로젝트 설정',
-  'vscode.notFoundBody': '{path} 파일이 아직 없습니다. 빈 사전을 만들어 태그를 추가해 보세요.',
   'vscode.notFoundVaultBody': '연결된 vault의 {path}에 태그 사전이 없습니다.',
   'vscode.loadErrorHintWithLast': '이 패널은 마지막으로 정상 로드된 버전을 보여 주고 있습니다. 파일을 수정하면 자동으로 갱신되며, 그전까지 새 태그와 태그 편집은 비활성화됩니다.',
   'vscode.readErrors': '읽을 수 없는 파일이 있습니다',
@@ -66,6 +72,13 @@ const ko = {
 } satisfies Record<LocalKey, string>;
 
 const ja = {
+  'vscode.startTitle': 'タグ辞書を始める',
+  'vscode.startBody': '追加したタグは {path} に保存されます。ファイルは最初の保存時に作成されます。',
+  'vscode.addFirstTag': '最初のタグを追加',
+  'vscode.importFromVault': '{vault} からタグをインポート',
+  'vscode.reviewFound': 'ドキュメントで見つかったタグを確認 ({count})',
+  'vscode.setUpDone': 'このフォルダーに .tow/ を作成しました (Git から除外)。タグは .tow/tag-dictionary.json に保存されます。',
+  'vscode.dictionaryCreated': '{path} を作成しました。',
   'vscode.project': 'プロジェクト',
   'vscode.sourceLabel': '表示する辞書',
   'vscode.vaultReadOnly': '接続中の保管庫は読み取り専用です。タグをインポートすると、プロジェクトの辞書にコピーされます。',
@@ -78,10 +91,6 @@ const ja = {
   'vscode.noVault': 'インポート元の保管庫が接続されていません。',
   'vscode.importNotWellFormed': 'インポートする前に、プロジェクトと保管庫の辞書を修正してください。',
   'vscode.cannotEditVault': '接続中の保管庫はここでは読み取り専用です。',
-  'vscode.notConfiguredTitle': 'まだ TOW プロジェクトではありません',
-  'vscode.notConfiguredBody': 'ドキュメントは既定の除外設定でスキャンされます。tow project init と同様に .tow/config.json を書き込むには、プロジェクトを設定してください。',
-  'vscode.setUpProject': 'プロジェクトを設定',
-  'vscode.notFoundBody': '{path} はまだありません。空の辞書を作成して、タグの追加を始めましょう。',
   'vscode.notFoundVaultBody': '接続中の保管庫の {path} にタグ辞書がありません。',
   'vscode.loadErrorHintWithLast': 'このパネルは最後に正常読み込みできたバージョンを表示しています。ファイルを修正すると自動的に更新され、それまで「新規タグ」と「タグを編集」は無効になります。',
   'vscode.readErrors': '読み取れないファイルがあります',
@@ -97,6 +106,13 @@ const ja = {
 } satisfies Record<LocalKey, string>;
 
 const zh = {
+  'vscode.startTitle': '开始你的标签词典',
+  'vscode.startBody': '添加的标签会保存到 {path}。文件会在第一次保存时创建。',
+  'vscode.addFirstTag': '添加第一个标签',
+  'vscode.importFromVault': '从 {vault} 导入标签',
+  'vscode.reviewFound': '检查文档中发现的标签 ({count})',
+  'vscode.setUpDone': '已在此文件夹中创建 .tow/（不纳入 Git）。标签保存在 .tow/tag-dictionary.json。',
+  'vscode.dictionaryCreated': '已创建 {path}。',
   'vscode.project': '项目',
   'vscode.sourceLabel': '要显示的字典',
   'vscode.vaultReadOnly': '已连接的保管库为只读。导入标签即可将其复制到项目字典中。',
@@ -109,10 +125,6 @@ const zh = {
   'vscode.noVault': '没有可供导入的已连接保管库。',
   'vscode.importNotWellFormed': '导入前请先修复项目字典和保管库字典。',
   'vscode.cannotEditVault': '已连接的保管库在此处为只读。',
-  'vscode.notConfiguredTitle': '尚不是 TOW 项目',
-  'vscode.notConfiguredBody': '文档将按默认排除规则扫描。如需像 tow project init 那样写入 .tow/config.json，请设置项目。',
-  'vscode.setUpProject': '设置项目',
-  'vscode.notFoundBody': '{path} 尚不存在。创建一个空字典即可开始添加标签。',
   'vscode.notFoundVaultBody': '已连接的保管库中 {path} 处没有标签字典。',
   'vscode.loadErrorHintWithLast': '此面板正显示上次成功加载的版本。修复文件后将自动更新，在此之前“新建标签”和“编辑标签”不可用。',
   'vscode.readErrors': '部分文件无法读取',
@@ -128,6 +140,13 @@ const zh = {
 } satisfies Record<LocalKey, string>;
 
 const zhTW = {
+  'vscode.startTitle': '開始你的標籤詞典',
+  'vscode.startBody': '新增的標籤會儲存到 {path}。檔案會在第一次儲存時建立。',
+  'vscode.addFirstTag': '新增第一個標籤',
+  'vscode.importFromVault': '從 {vault} 匯入標籤',
+  'vscode.reviewFound': '檢查文件中找到的標籤 ({count})',
+  'vscode.setUpDone': '已在此資料夾中建立 .tow/（不納入 Git）。標籤儲存在 .tow/tag-dictionary.json。',
+  'vscode.dictionaryCreated': '已建立 {path}。',
   'vscode.project': '專案',
   'vscode.sourceLabel': '要顯示的字典',
   'vscode.vaultReadOnly': '已連接的保管庫為唯讀。匯入標籤即可將其複製到專案字典中。',
@@ -140,10 +159,6 @@ const zhTW = {
   'vscode.noVault': '沒有可供匯入的已連接保管庫。',
   'vscode.importNotWellFormed': '匯入前請先修正專案字典與保管庫字典。',
   'vscode.cannotEditVault': '已連接的保管庫在此為唯讀。',
-  'vscode.notConfiguredTitle': '尚不是 TOW 專案',
-  'vscode.notConfiguredBody': '文件會以預設排除規則掃描。若要像 tow project init 一樣寫入 .tow/config.json，請設定專案。',
-  'vscode.setUpProject': '設定專案',
-  'vscode.notFoundBody': '{path} 尚不存在。建立空白字典即可開始新增標籤。',
   'vscode.notFoundVaultBody': '已連接的保管庫中 {path} 沒有標籤字典。',
   'vscode.loadErrorHintWithLast': '此面板正顯示上次成功載入的版本。修正檔案後會自動更新，在此之前「新增標籤」與「編輯標籤」將暫時停用。',
   'vscode.readErrors': '部分檔案無法讀取',
@@ -159,6 +174,13 @@ const zhTW = {
 } satisfies Record<LocalKey, string>;
 
 const es = {
+  'vscode.startTitle': 'Empieza tu diccionario de etiquetas',
+  'vscode.startBody': 'Las etiquetas que añadas se guardan en {path}. El archivo se crea al guardar por primera vez.',
+  'vscode.addFirstTag': 'Añadir la primera etiqueta',
+  'vscode.importFromVault': 'Importar etiquetas de {vault}',
+  'vscode.reviewFound': 'Revisar etiquetas encontradas en documentos ({count})',
+  'vscode.setUpDone': 'Se creó .tow/ en esta carpeta, excluida de Git. Las etiquetas se guardan en .tow/tag-dictionary.json.',
+  'vscode.dictionaryCreated': 'Se creó {path}.',
   'vscode.project': 'Proyecto',
   'vscode.sourceLabel': 'Diccionario que se muestra',
   'vscode.vaultReadOnly': 'Bóveda conectada, de solo lectura. Importa una etiqueta para copiarla al diccionario del proyecto.',
@@ -171,10 +193,6 @@ const es = {
   'vscode.noVault': 'No hay una bóveda conectada desde la que importar.',
   'vscode.importNotWellFormed': 'Corrige los diccionarios del proyecto y de la bóveda antes de importar.',
   'vscode.cannotEditVault': 'La bóveda conectada es de solo lectura aquí.',
-  'vscode.notConfiguredTitle': 'Todavía no es un proyecto TOW',
-  'vscode.notConfiguredBody': 'Los documentos se analizan con las exclusiones predeterminadas. Configura el proyecto para escribir .tow/config.json, como hace tow project init.',
-  'vscode.setUpProject': 'Configurar proyecto',
-  'vscode.notFoundBody': '{path} todavía no existe. Crea un diccionario vacío para empezar a añadir etiquetas.',
   'vscode.notFoundVaultBody': 'La bóveda conectada no tiene un diccionario de etiquetas en {path}.',
   'vscode.loadErrorHintWithLast': 'Este panel muestra la última versión válida. Corrige el archivo y se actualizará automáticamente. Nueva etiqueta y Editar etiqueta permanecerán desactivados mientras tanto.',
   'vscode.readErrors': 'No se pudieron leer algunos archivos',
@@ -190,6 +208,13 @@ const es = {
 } satisfies Record<LocalKey, string>;
 
 const fr = {
+  'vscode.startTitle': 'Commencer votre dictionnaire de tags',
+  'vscode.startBody': 'Les tags ajoutés sont enregistrés dans {path}. Le fichier est créé au premier enregistrement.',
+  'vscode.addFirstTag': 'Ajouter le premier tag',
+  'vscode.importFromVault': 'Importer des tags depuis {vault}',
+  'vscode.reviewFound': 'Examiner les tags trouvés dans les documents ({count})',
+  'vscode.setUpDone': 'Dossier .tow/ créé dans ce dossier, exclu de Git. Les tags sont enregistrés dans .tow/tag-dictionary.json.',
+  'vscode.dictionaryCreated': '{path} a été créé.',
   'vscode.project': 'Projet',
   'vscode.sourceLabel': 'Dictionnaire à afficher',
   'vscode.vaultReadOnly': 'Coffre connecté, en lecture seule. Importez une étiquette pour la copier dans le dictionnaire du projet.',
@@ -202,10 +227,6 @@ const fr = {
   'vscode.noVault': 'Aucun coffre connecté à partir duquel importer.',
   'vscode.importNotWellFormed': 'Corrigez les dictionnaires du projet et du coffre avant d’importer.',
   'vscode.cannotEditVault': 'Le coffre connecté est en lecture seule ici.',
-  'vscode.notConfiguredTitle': 'Pas encore un projet TOW',
-  'vscode.notConfiguredBody': 'Les documents sont analysés avec les exclusions par défaut. Configurez le projet pour écrire .tow/config.json, comme le fait tow project init.',
-  'vscode.setUpProject': 'Configurer le projet',
-  'vscode.notFoundBody': '{path} n’existe pas encore. Créez un dictionnaire vide pour commencer à ajouter des étiquettes.',
   'vscode.notFoundVaultBody': 'Le coffre connecté n’a pas de dictionnaire d’étiquettes à l’emplacement {path}.',
   'vscode.loadErrorHintWithLast': 'Ce panneau affiche la dernière version valide. Corrigez le fichier et la vue se mettra à jour automatiquement. Nouvelle étiquette et Modifier l’étiquette restent désactivés en attendant.',
   'vscode.readErrors': 'Certains fichiers n’ont pas pu être lus',
@@ -221,6 +242,13 @@ const fr = {
 } satisfies Record<LocalKey, string>;
 
 const de = {
+  'vscode.startTitle': 'Tag-Wörterbuch beginnen',
+  'vscode.startBody': 'Hinzugefügte Tags werden in {path} gespeichert. Die Datei wird beim ersten Speichern angelegt.',
+  'vscode.addFirstTag': 'Ersten Tag hinzufügen',
+  'vscode.importFromVault': 'Tags aus {vault} importieren',
+  'vscode.reviewFound': 'In Dokumenten gefundene Tags prüfen ({count})',
+  'vscode.setUpDone': '.tow/ wurde in diesem Ordner angelegt und von Git ausgeschlossen. Tags werden in .tow/tag-dictionary.json gespeichert.',
+  'vscode.dictionaryCreated': '{path} wurde angelegt.',
   'vscode.project': 'Projekt',
   'vscode.sourceLabel': 'Anzuzeigendes Wörterbuch',
   'vscode.vaultReadOnly': 'Verbundener Vault, schreibgeschützt. Importiere einen Tag, um ihn in das Projekt-Wörterbuch zu kopieren.',
@@ -233,10 +261,6 @@ const de = {
   'vscode.noVault': 'Kein verbundener Vault zum Importieren.',
   'vscode.importNotWellFormed': 'Korrigiere die Wörterbücher von Projekt und Vault, bevor du importierst.',
   'vscode.cannotEditVault': 'Der verbundene Vault ist hier schreibgeschützt.',
-  'vscode.notConfiguredTitle': 'Noch kein TOW-Projekt',
-  'vscode.notConfiguredBody': 'Dokumente werden mit den Standard-Ausschlüssen durchsucht. Richte das Projekt ein, um .tow/config.json zu schreiben, wie es tow project init tut.',
-  'vscode.setUpProject': 'Projekt einrichten',
-  'vscode.notFoundBody': '{path} existiert noch nicht. Erstelle ein leeres Wörterbuch, um Tags hinzuzufügen.',
   'vscode.notFoundVaultBody': 'Der verbundene Vault hat unter {path} kein Tag-Wörterbuch.',
   'vscode.loadErrorHintWithLast': 'Dieses Panel zeigt die zuletzt geladene Version. Nach Korrektur der Datei wird automatisch aktualisiert; Neuer Tag und Tag bearbeiten sind bis dahin deaktiviert.',
   'vscode.readErrors': 'Einige Dateien konnten nicht gelesen werden',
@@ -252,6 +276,13 @@ const de = {
 } satisfies Record<LocalKey, string>;
 
 const ptBR = {
+  'vscode.startTitle': 'Comece seu dicionário de tags',
+  'vscode.startBody': 'As tags adicionadas são salvas em {path}. O arquivo é criado no primeiro salvamento.',
+  'vscode.addFirstTag': 'Adicionar a primeira tag',
+  'vscode.importFromVault': 'Importar tags de {vault}',
+  'vscode.reviewFound': 'Revisar tags encontradas nos documentos ({count})',
+  'vscode.setUpDone': '.tow/ foi criado nesta pasta, fora do Git. As tags são salvas em .tow/tag-dictionary.json.',
+  'vscode.dictionaryCreated': '{path} foi criado.',
   'vscode.project': 'Projeto',
   'vscode.sourceLabel': 'Dicionário a exibir',
   'vscode.vaultReadOnly': 'Cofre conectado, somente leitura. Importe uma tag para copiá-la para o dicionário do projeto.',
@@ -264,10 +295,6 @@ const ptBR = {
   'vscode.noVault': 'Não há cofre conectado para importar.',
   'vscode.importNotWellFormed': 'Corrija os dicionários do projeto e do cofre antes de importar.',
   'vscode.cannotEditVault': 'O cofre conectado é somente leitura aqui.',
-  'vscode.notConfiguredTitle': 'Ainda não é um projeto TOW',
-  'vscode.notConfiguredBody': 'Os documentos são verificados com as exclusões padrão. Configure o projeto para gravar .tow/config.json, como faz tow project init.',
-  'vscode.setUpProject': 'Configurar projeto',
-  'vscode.notFoundBody': '{path} ainda não existe. Crie um dicionário vazio para começar a adicionar tags.',
   'vscode.notFoundVaultBody': 'O cofre conectado não tem dicionário de tags em {path}.',
   'vscode.loadErrorHintWithLast': 'Este painel mostra a última versão carregada. Corrija o arquivo para atualizar automaticamente. Nova tag e Editar tag ficam desativados até lá.',
   'vscode.readErrors': 'Não foi possível ler alguns arquivos',
@@ -283,6 +310,13 @@ const ptBR = {
 } satisfies Record<LocalKey, string>;
 
 const ru = {
+  'vscode.startTitle': 'Начните словарь тегов',
+  'vscode.startBody': 'Добавленные теги сохраняются в {path}. Файл создаётся при первом сохранении.',
+  'vscode.addFirstTag': 'Добавить первый тег',
+  'vscode.importFromVault': 'Импортировать теги из {vault}',
+  'vscode.reviewFound': 'Проверить теги, найденные в документах ({count})',
+  'vscode.setUpDone': 'В этой папке создана .tow/ (исключена из Git). Теги сохраняются в .tow/tag-dictionary.json.',
+  'vscode.dictionaryCreated': 'Создан {path}.',
   'vscode.project': 'Проект',
   'vscode.sourceLabel': 'Показываемый словарь',
   'vscode.vaultReadOnly': 'Подключённое хранилище, только для чтения. Импортируйте тег, чтобы скопировать его в словарь проекта.',
@@ -295,10 +329,6 @@ const ru = {
   'vscode.noVault': 'Нет подключённого хранилища для импорта.',
   'vscode.importNotWellFormed': 'Исправьте словари проекта и хранилища перед импортом.',
   'vscode.cannotEditVault': 'Подключённое хранилище здесь доступно только для чтения.',
-  'vscode.notConfiguredTitle': 'Это ещё не проект TOW',
-  'vscode.notConfiguredBody': 'Документы сканируются с исключениями по умолчанию. Настройте проект, чтобы записать .tow/config.json, как это делает tow project init.',
-  'vscode.setUpProject': 'Настроить проект',
-  'vscode.notFoundBody': 'Файл {path} ещё не существует. Создайте пустой словарь, чтобы начать добавлять теги.',
   'vscode.notFoundVaultBody': 'В подключённом хранилище нет словаря тегов по пути {path}.',
   'vscode.loadErrorHintWithLast': 'Эта панель показывает последнюю удачно загруженную версию. Исправьте файл — панель обновится сама. Создание и редактирование тегов пока отключены.',
   'vscode.readErrors': 'Не удалось прочитать некоторые файлы',
@@ -314,6 +344,13 @@ const ru = {
 } satisfies Record<LocalKey, string>;
 
 const it = {
+  'vscode.startTitle': 'Inizia il tuo dizionario di tag',
+  'vscode.startBody': 'I tag aggiunti vengono salvati in {path}. Il file viene creato al primo salvataggio.',
+  'vscode.addFirstTag': 'Aggiungi il primo tag',
+  'vscode.importFromVault': 'Importa tag da {vault}',
+  'vscode.reviewFound': 'Rivedi i tag trovati nei documenti ({count})',
+  'vscode.setUpDone': 'Creata .tow/ in questa cartella, esclusa da Git. I tag vengono salvati in .tow/tag-dictionary.json.',
+  'vscode.dictionaryCreated': 'Creato {path}.',
   'vscode.project': 'Progetto',
   'vscode.sourceLabel': 'Dizionario da mostrare',
   'vscode.vaultReadOnly': 'Vault collegato, in sola lettura. Importa un tag per copiarlo nel dizionario del progetto.',
@@ -326,10 +363,6 @@ const it = {
   'vscode.noVault': 'Nessun vault collegato da cui importare.',
   'vscode.importNotWellFormed': 'Correggi i dizionari del progetto e del vault prima di importare.',
   'vscode.cannotEditVault': 'Il vault collegato è in sola lettura qui.',
-  'vscode.notConfiguredTitle': 'Non è ancora un progetto TOW',
-  'vscode.notConfiguredBody': 'I documenti vengono analizzati con le esclusioni predefinite. Configura il progetto per scrivere .tow/config.json, come fa tow project init.',
-  'vscode.setUpProject': 'Configura progetto',
-  'vscode.notFoundBody': '{path} non esiste ancora. Crea un dizionario vuoto per iniziare ad aggiungere tag.',
   'vscode.notFoundVaultBody': 'Il vault collegato non ha un dizionario dei tag in {path}.',
   'vscode.loadErrorHintWithLast': 'Questo pannello mostra l’ultima versione valida. Correggi il file e si aggiornerà automaticamente. Nuovo tag e Modifica tag restano disattivati nel frattempo.',
   'vscode.readErrors': 'Non è stato possibile leggere alcuni file',
