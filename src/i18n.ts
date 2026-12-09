@@ -2,11 +2,7 @@
 import { getLocale, type SupportedLocale } from 'tag-ontology/view';
 
 const en = {
-  'vscode.startTitle': 'Start your tag dictionary',
-  'vscode.startBody': 'Tags you add are saved to {path}.',
-  'vscode.addFirstTag': 'Add the first tag',
   'vscode.importFromVault': 'Import tags from {vault}',
-  'vscode.reviewFound': 'Review tags found in documents ({count})',
   'vscode.setUpDone': 'Set up .tow/ in this folder, kept out of Git. Tags are saved to .tow/tag-dictionary.json.',
   'vscode.dictionaryCreated': 'Created {path}.',
   'vscode.project': 'Project',
@@ -39,11 +35,7 @@ const en = {
 export type LocalKey = keyof typeof en;
 
 const ko = {
-  'vscode.startTitle': '태그 사전 시작하기',
-  'vscode.startBody': '추가한 태그는 {path}에 저장됩니다.',
-  'vscode.addFirstTag': '첫 태그 추가',
   'vscode.importFromVault': '{vault}에서 태그 가져오기',
-  'vscode.reviewFound': '문서에서 찾은 태그 검토 ({count})',
   'vscode.setUpDone': '이 폴더에 .tow/를 만들었습니다(Git에서 제외). 태그는 .tow/tag-dictionary.json에 저장됩니다.',
   'vscode.dictionaryCreated': '{path}을(를) 만들었습니다.',
   'vscode.project': '프로젝트',
@@ -74,11 +66,7 @@ const ko = {
 } satisfies Record<LocalKey, string>;
 
 const ja = {
-  'vscode.startTitle': 'タグ辞書を始める',
-  'vscode.startBody': '追加したタグは {path} に保存されます。',
-  'vscode.addFirstTag': '最初のタグを追加',
   'vscode.importFromVault': '{vault} からタグをインポート',
-  'vscode.reviewFound': 'ドキュメントで見つかったタグを確認 ({count})',
   'vscode.setUpDone': 'このフォルダーに .tow/ を作成しました (Git から除外)。タグは .tow/tag-dictionary.json に保存されます。',
   'vscode.dictionaryCreated': '{path} を作成しました。',
   'vscode.project': 'プロジェクト',
@@ -109,11 +97,7 @@ const ja = {
 } satisfies Record<LocalKey, string>;
 
 const zh = {
-  'vscode.startTitle': '开始你的标签词典',
-  'vscode.startBody': '添加的标签会保存到 {path}。',
-  'vscode.addFirstTag': '添加第一个标签',
   'vscode.importFromVault': '从 {vault} 导入标签',
-  'vscode.reviewFound': '检查文档中发现的标签 ({count})',
   'vscode.setUpDone': '已在此文件夹中创建 .tow/（不纳入 Git）。标签保存在 .tow/tag-dictionary.json。',
   'vscode.dictionaryCreated': '已创建 {path}。',
   'vscode.project': '项目',
@@ -144,11 +128,7 @@ const zh = {
 } satisfies Record<LocalKey, string>;
 
 const zhTW = {
-  'vscode.startTitle': '開始你的標籤詞典',
-  'vscode.startBody': '新增的標籤會儲存到 {path}。',
-  'vscode.addFirstTag': '新增第一個標籤',
   'vscode.importFromVault': '從 {vault} 匯入標籤',
-  'vscode.reviewFound': '檢查文件中找到的標籤 ({count})',
   'vscode.setUpDone': '已在此資料夾中建立 .tow/（不納入 Git）。標籤儲存在 .tow/tag-dictionary.json。',
   'vscode.dictionaryCreated': '已建立 {path}。',
   'vscode.project': '專案',
@@ -179,11 +159,7 @@ const zhTW = {
 } satisfies Record<LocalKey, string>;
 
 const es = {
-  'vscode.startTitle': 'Empieza tu diccionario de etiquetas',
-  'vscode.startBody': 'Las etiquetas que añadas se guardan en {path}.',
-  'vscode.addFirstTag': 'Añadir la primera etiqueta',
   'vscode.importFromVault': 'Importar etiquetas de {vault}',
-  'vscode.reviewFound': 'Revisar etiquetas encontradas en documentos ({count})',
   'vscode.setUpDone': 'Se creó .tow/ en esta carpeta, excluida de Git. Las etiquetas se guardan en .tow/tag-dictionary.json.',
   'vscode.dictionaryCreated': 'Se creó {path}.',
   'vscode.project': 'Proyecto',
@@ -214,11 +190,7 @@ const es = {
 } satisfies Record<LocalKey, string>;
 
 const fr = {
-  'vscode.startTitle': 'Commencer votre dictionnaire de tags',
-  'vscode.startBody': 'Les tags ajoutés sont enregistrés dans {path}.',
-  'vscode.addFirstTag': 'Ajouter le premier tag',
   'vscode.importFromVault': 'Importer des tags depuis {vault}',
-  'vscode.reviewFound': 'Examiner les tags trouvés dans les documents ({count})',
   'vscode.setUpDone': 'Dossier .tow/ créé dans ce dossier, exclu de Git. Les tags sont enregistrés dans .tow/tag-dictionary.json.',
   'vscode.dictionaryCreated': '{path} a été créé.',
   'vscode.project': 'Projet',
@@ -249,11 +221,7 @@ const fr = {
 } satisfies Record<LocalKey, string>;
 
 const de = {
-  'vscode.startTitle': 'Tag-Wörterbuch beginnen',
-  'vscode.startBody': 'Hinzugefügte Tags werden in {path} gespeichert.',
-  'vscode.addFirstTag': 'Ersten Tag hinzufügen',
   'vscode.importFromVault': 'Tags aus {vault} importieren',
-  'vscode.reviewFound': 'In Dokumenten gefundene Tags prüfen ({count})',
   'vscode.setUpDone': '.tow/ wurde in diesem Ordner angelegt und von Git ausgeschlossen. Tags werden in .tow/tag-dictionary.json gespeichert.',
   'vscode.dictionaryCreated': '{path} wurde angelegt.',
   'vscode.project': 'Projekt',
@@ -284,11 +252,7 @@ const de = {
 } satisfies Record<LocalKey, string>;
 
 const ptBR = {
-  'vscode.startTitle': 'Comece seu dicionário de tags',
-  'vscode.startBody': 'As tags adicionadas são salvas em {path}.',
-  'vscode.addFirstTag': 'Adicionar a primeira tag',
   'vscode.importFromVault': 'Importar tags de {vault}',
-  'vscode.reviewFound': 'Revisar tags encontradas nos documentos ({count})',
   'vscode.setUpDone': '.tow/ foi criado nesta pasta, fora do Git. As tags são salvas em .tow/tag-dictionary.json.',
   'vscode.dictionaryCreated': '{path} foi criado.',
   'vscode.project': 'Projeto',
@@ -319,11 +283,7 @@ const ptBR = {
 } satisfies Record<LocalKey, string>;
 
 const ru = {
-  'vscode.startTitle': 'Начните словарь тегов',
-  'vscode.startBody': 'Добавленные теги сохраняются в {path}.',
-  'vscode.addFirstTag': 'Добавить первый тег',
   'vscode.importFromVault': 'Импортировать теги из {vault}',
-  'vscode.reviewFound': 'Проверить теги, найденные в документах ({count})',
   'vscode.setUpDone': 'В этой папке создана .tow/ (исключена из Git). Теги сохраняются в .tow/tag-dictionary.json.',
   'vscode.dictionaryCreated': 'Создан {path}.',
   'vscode.project': 'Проект',
@@ -354,11 +314,7 @@ const ru = {
 } satisfies Record<LocalKey, string>;
 
 const it = {
-  'vscode.startTitle': 'Inizia il tuo dizionario di tag',
-  'vscode.startBody': 'I tag aggiunti vengono salvati in {path}.',
-  'vscode.addFirstTag': 'Aggiungi il primo tag',
   'vscode.importFromVault': 'Importa tag da {vault}',
-  'vscode.reviewFound': 'Rivedi i tag trovati nei documenti ({count})',
   'vscode.setUpDone': 'Creata .tow/ in questa cartella, esclusa da Git. I tag vengono salvati in .tow/tag-dictionary.json.',
   'vscode.dictionaryCreated': 'Creato {path}.',
   'vscode.project': 'Progetto',

@@ -482,14 +482,14 @@ export class Sidebar {
   // An empty project dictionary: ways in that need no TOW setup.
   private start(snapshot: Snapshot, model: Ontology) {
     const panel = this.panel;
-    el(panel, 'h4', { text: vt('vscode.startTitle') });
-    el(panel, 'p', { text: vt('vscode.startBody', { path: relativePath(snapshot.root, snapshot.dictionary.file) }) });
+    el(panel, 'h4', { text: t('sidebar.startTitle') });
+    el(panel, 'p', { text: t('sidebar.startBody', { path: relativePath(snapshot.root, snapshot.dictionary.file) }) });
     const buttons = el(panel, 'div', { cls: 'tag-ontology-start' });
     const action = (text: string, run: () => void, cta = false) => {
       el(buttons, 'button', { ...cta && { cls: 'mod-cta' }, text, attrs: { type: 'button' } }).addEventListener('click', run);
     };
-    action(vt('vscode.addFirstTag'), () => { this.nav.add.click(); }, true);
-    if (model.unregistered.size) action(vt('vscode.reviewFound', { count: model.unregistered.size }), () => { this.nav.check.click(); });
+    action(t('sidebar.addFirstTag'), () => { this.nav.add.click(); }, true);
+    if (model.unregistered.size) action(t('sidebar.reviewFound', { count: model.unregistered.size }), () => { this.nav.check.click(); });
     const vaultButton = this.switcher.children[1];
     if (this.vault !== null && vaultButton instanceof HTMLButtonElement) {
       action(vt('vscode.importFromVault', { vault: vaultButton.textContent ?? '' }), () => { vaultButton.click(); });
