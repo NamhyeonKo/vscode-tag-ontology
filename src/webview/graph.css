@@ -81,6 +81,55 @@ body.tag-ontology-graph-body { padding: 0; margin: 0; overflow: hidden; }
   outline: none;
 }
 .tag-ontology-menu-check { width: 14px; text-align: center; color: var(--interactive-accent); flex: none; }
+.tag-ontology-menu-icon { display: inline-flex; align-items: center; color: var(--icon-color); flex: none; }
+.tag-ontology-after-divider { position: relative; margin-left: 8px; }
+.tag-ontology-after-divider::before { content: ''; position: absolute; left: -9px; top: 7px; bottom: 7px; width: 1px; background: var(--background-modifier-border); }
+
+/* Cytoscape container fallback replacing runtime <style> injection under strict CSP. */
+.__________cytoscape_container { position: relative; }
+
+/* Mind map view */
+.tag-ontology-mindmap { position: absolute; inset: 0; z-index: 1; overflow: hidden; background: var(--graph-bg); }
+.tag-ontology-mindmap-stage { position: absolute; inset: 0; }
+.tag-ontology-mindmap-layer { position: absolute; inset: 0; pointer-events: none; transform-origin: 0 0; }
+.tag-ontology-mindmap-layer.is-moving { will-change: transform; }
+.tag-ontology-mindmap-lines { position: absolute; width: 1px; height: 1px; overflow: visible; }
+.tag-ontology-mindmap-lines path { fill: none; stroke: var(--text-faint); stroke-width: 1.2; opacity: 0.45; }
+.tag-ontology-mindmap-lines path.is-related { stroke-dasharray: 5 5; opacity: 0.3; }
+.tag-ontology-mindmap-node {
+  --mindmap-x: 0px; --mindmap-y: 0px; --mindmap-color: var(--graph-node-tag);
+  position: absolute; left: var(--mindmap-x); top: var(--mindmap-y); margin: -16px 0 0 -104px;
+  display: flex; width: 208px; height: 32px; align-items: center;
+  border: 1px solid color-mix(in srgb, var(--mindmap-color) 40%, var(--background-modifier-border));
+  border-radius: 7px;
+  background: color-mix(in srgb, var(--mindmap-color) 15%, var(--graph-bg));
+  pointer-events: auto;
+}
+.tag-ontology-mindmap-node button { height: 30px; border: 0; box-shadow: none; border-radius: 6px; background: transparent; color: var(--text-normal); }
+.tag-ontology-mindmap-node .tag-ontology-mindmap-name { flex: 1; min-width: 0; display: block; padding: 0 10px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; text-align: left; font-size: 12px; }
+.tag-ontology-mindmap-node .tag-ontology-mindmap-name:disabled { opacity: 1; }
+.tag-ontology-mindmap-node .tag-ontology-mindmap-toggle { flex: none; width: 26px; padding: 0; font-size: 22px; color: var(--text-muted); }
+.tag-ontology-mindmap-toggle[hidden] { display: none; }
+.tag-ontology-mindmap-node button:hover { background: var(--background-modifier-hover); }
+.tag-ontology-mindmap-node.is-selected { border-color: var(--interactive-accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--interactive-accent) 18%, transparent); }
+.tag-ontology-mindmap-node.is-faded, .tag-ontology-mindmap-lines path.is-faded { opacity: 0.2; }
+.tag-ontology-mindmap-error { position: absolute; top: 40%; left: 20%; max-width: 60%; color: var(--text-error); }
+
+/* Start screen shared by Mind map and Ontology explorer */
+.tag-ontology-explorer-start {
+  --tag-ontology-tags: var(--graph-node-tag);
+  position: absolute; top: 40%; left: 50%; transform: translate(-50%, -50%); z-index: 3;
+  width: min(360px, calc(100% - 32px)); max-height: calc(80% - 32px); overflow-y: auto; text-align: center;
+}
+.tag-ontology-explorer-start .tag {
+  --tag-color: var(--tag-ontology-tags); --tag-color-hover: var(--tag-ontology-tags);
+  --tag-background: color-mix(in oklch, var(--tag-ontology-tags) 10%, transparent);
+  --tag-background-hover: color-mix(in oklch, var(--tag-ontology-tags) 20%, transparent);
+  --tag-border-color: color-mix(in oklch, var(--tag-ontology-tags) 15%, transparent);
+  display: inline-block;
+}
+.tag-ontology-explorer-start input { width: 100%; margin: 8px 0; }
+.tag-ontology-explorer-start .tag-ontology-tags { justify-content: center; }
 
 /* Gear settings panel (right top) */
 .tag-ontology-graph-controls {

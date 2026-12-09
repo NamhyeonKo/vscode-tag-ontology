@@ -267,6 +267,7 @@
     "typescript-eslint": "8.72.0"
   },
   "dependencies": {
+    "cytoscape": "3.34.4",
     "force-graph": "1.52.1",
     "tag-ontology": "0.4.0-next.1"
   }

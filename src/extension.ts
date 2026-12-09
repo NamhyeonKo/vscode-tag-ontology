@@ -14,7 +14,7 @@ import { ConfigError } from './host/project.ts';
 import { readSettings } from './host/settings.ts';
 import { setUpProject } from './host/setup.ts';
 import { documentFile, isWatched, noteInRoot, readSnapshot, type Snapshot, type Source } from './host/snapshot.ts';
-import { mergeGraphState, sanitizeGraphState, type GraphState, type GraphStatePatch, type Layout2D } from './host/state.ts';
+import { mergeGraphState, sanitizeGraphState, type GraphMode, type GraphState, type GraphStatePatch } from './host/state.ts';
 import { vt } from './i18n.ts';
 import type { GraphHostMessage, GraphWebviewMessage, HostMessage, WebviewMessage } from './messages.ts';
 
@@ -72,8 +72,8 @@ function isChange(value: unknown): value is Change {
   return false;
 }
 
-function isLayout2D(value: unknown): value is Layout2D {
-  return value === 'force' || value === 'tree' || value === 'tree-horizontal';
+function isGraphMode(value: unknown): value is GraphMode {
+  return value === 'force' || value === 'mindmap' || value === 'tree' || value === 'tree-horizontal' || value === 'explorer';
 }
 
 function asWebviewMessage(raw: unknown): WebviewMessage | null {
@@ -116,7 +116,7 @@ function asWebviewMessage(raw: unknown): WebviewMessage | null {
 
 function asGraphStatePatch(raw: Record<string, unknown>): GraphStatePatch {
   const patch: GraphStatePatch = {};
-  if (isLayout2D(raw.layout)) {
+  if (isGraphMode(raw.layout)) {
     patch.layout = raw.layout;
   }
   if (Array.isArray(raw.expanded)) {
@@ -166,6 +166,10 @@ function asGraphWebviewMessage(raw: unknown): GraphWebviewMessage | null {
       return { type: raw.type };
     case 'save-state':
       return isRecord(raw.patch) ? { type: 'save-state', patch: asGraphStatePatch(raw.patch) } : null;
+    case 'mindmap-expanded':
+      return Array.isArray(raw.expanded)
+        ? { type: 'mindmap-expanded', expanded: raw.expanded.filter((tag): tag is string => typeof tag === 'string') }
+        : null;
     case 'click-tag':
       return typeof raw.tag === 'string' && typeof raw.double === 'boolean'
         ? { type: 'click-tag', tag: raw.tag, double: raw.double }
@@ -181,7 +185,7 @@ function asGraphWebviewMessage(raw: unknown): GraphWebviewMessage | null {
         ? { type: 'set-palette-color', depth: raw.depth, color: raw.color }
         : null;
     case 'open-graph': {
-      if (raw.layout !== undefined && !isLayout2D(raw.layout)) {
+      if (raw.layout !== undefined && !isGraphMode(raw.layout)) {
         return null;
       }
       if (raw.newTab !== undefined && typeof raw.newTab !== 'boolean') {
@@ -241,6 +245,8 @@ function webviewHtml(
 interface GraphSession {
   panel: vscode.WebviewPanel;
   ready: boolean;
+  mode: GraphMode;
+  mindmapExpanded: string[];
 }
 
 /** Activate the Tag Ontology extension for the first open workspace folder. */
@@ -298,6 +304,7 @@ export function activate(context: vscode.ExtensionContext): Api {
   });
 
   const graphPanels = new Set<GraphSession>();
+  let activeGraph: GraphSession | undefined;
   let resolveGraphReady: (() => void) | undefined;
   const graphReady = new Promise<void>(resolve => {
     resolveGraphReady = resolve;
@@ -330,15 +337,29 @@ export function activate(context: vscode.ExtensionContext): Api {
     }
   };
 
+  const currentGraphSession = (): GraphSession | undefined =>
+    activeGraph && graphPanels.has(activeGraph) ? activeGraph : [...graphPanels].find(s => s.panel.active) ?? [...graphPanels].at(-1);
+
   const postGraphStatus = (): void => {
-    postMessage({ type: 'graph-status', open: graphPanels.size > 0, expanded: graphState.expanded });
+    const current = currentGraphSession();
+    postMessage({
+      type: 'graph-status',
+      open: graphPanels.size > 0,
+      expanded: current?.mode === 'mindmap' ? current.mindmapExpanded : graphState.expanded,
+      ...(current !== undefined && { mode: current.mode }),
+    });
   };
 
-  const updateGraphState = async (patch: GraphStatePatch): Promise<void> => {
+  const updateGraphState = async (patch: GraphStatePatch, originSession?: GraphSession): Promise<void> => {
     const merged = mergeGraphState(graphState, patch);
     graphState = { ...merged, layout: coerceLayout(merged.layout, settings) };
+    if (patch.layout !== undefined && originSession) {
+      originSession.mode = coerceLayout(patch.layout, settings);
+    }
     await context.workspaceState.update(GRAPH_STATE_KEY, graphState);
-    broadcastGraph({ type: 'state', state: graphState });
+    for (const session of graphPanels) {
+      postToGraph(session, { type: 'state', state: { ...graphState, layout: session.mode } });
+    }
     postGraphStatus();
   };
 
@@ -379,9 +400,10 @@ export function activate(context: vscode.ExtensionContext): Api {
     }
   };
 
-  const openGraphPanel = async (options?: { layout?: Layout2D; newTab?: boolean; revealTag?: string }): Promise<void> => {
-    if (options?.layout) {
-      await updateGraphState({ layout: options.layout });
+  const openGraphPanel = async (options?: { layout?: GraphMode; newTab?: boolean; revealTag?: string }): Promise<void> => {
+    const existing = !options?.newTab ? currentGraphSession() : undefined;
+    if (options?.layout && !options.newTab) {
+      await updateGraphState({ layout: options.layout }, existing);
     }
     if (options?.revealTag) {
       selectedTag = options.revealTag;
@@ -394,16 +416,18 @@ export function activate(context: vscode.ExtensionContext): Api {
       }
       pendingCenterTag = options.revealTag;
     }
-    if (!options?.newTab && graphPanels.size > 0) {
-      const existing = [...graphPanels].at(-1)!;
+    if (existing) {
+      activeGraph = existing;
       existing.panel.reveal();
       if (existing.ready && options?.revealTag) {
         postToGraph(existing, { type: 'selection', tag: selectedTag });
         postToGraph(existing, { type: 'center-tag', tag: options.revealTag });
         pendingCenterTag = undefined;
       }
+      postGraphStatus();
       return;
     }
+    const mode = coerceLayout(options?.layout ?? graphState.layout, settings);
     const panel = vscode.window.createWebviewPanel(
       'tagOntology.graph',
       t('commands.openGraph'),
@@ -415,15 +439,26 @@ export function activate(context: vscode.ExtensionContext): Api {
       },
     );
     panel.iconPath = vscode.Uri.joinPath(context.extensionUri, 'media', 'tags.svg');
-    const session: GraphSession = { panel, ready: false };
+    const session: GraphSession = { panel, ready: false, mode, mindmapExpanded: [] };
     graphPanels.add(session);
+    activeGraph = session;
     panel.webview.html = webviewHtml(panel.webview, context.extensionUri, 'graph.js', 'graph.css', 'tag-ontology-graph-body');
     const listener = panel.webview.onDidReceiveMessage((raw: unknown) => {
       void handleGraphMessage(session, raw).catch(showError);
     });
+    const viewStateListener = panel.onDidChangeViewState(event => {
+      if (event.webviewPanel.active) {
+        activeGraph = session;
+        postGraphStatus();
+      }
+    });
     panel.onDidDispose(() => {
       listener.dispose();
+      viewStateListener.dispose();
       graphPanels.delete(session);
+      if (activeGraph === session) {
+        activeGraph = [...graphPanels].find(s => s.panel.active) ?? [...graphPanels].at(-1);
+      }
       postGraphStatus();
     });
     postGraphStatus();
@@ -557,6 +592,22 @@ export function activate(context: vscode.ExtensionContext): Api {
         }
         const result = saveChanges(project.dictionary.file, [message.change], message.base);
         postMessage({ type: 'saved', result });
+        if (result.ok && message.change.kind === 'edit' && message.change.tag !== message.change.draft.name) {
+          const from = message.change.tag;
+          const to = message.change.draft.name;
+          if (selectedTag === from) {
+            selectedTag = to;
+          }
+          for (const session of graphPanels) {
+            session.mindmapExpanded = [...new Set(session.mindmapExpanded.map(tag => (tag === from ? to : tag)))];
+          }
+          graphState = {
+            ...graphState,
+            expanded: [...new Set(graphState.expanded.map(tag => (tag === from ? to : tag)))],
+          };
+          await context.workspaceState.update(GRAPH_STATE_KEY, graphState);
+          broadcastGraph({ type: 'tag-renamed', from, to });
+        }
         await reload();
         return;
       }
@@ -620,9 +671,15 @@ export function activate(context: vscode.ExtensionContext): Api {
         broadcastGraph({ type: 'center-tag', tag: message.tag });
         return;
       }
-      case 'toggle-expand':
-        await updateGraphState({ expanded: toggleExpandedList(graphState.expanded, message.tag) });
+      case 'toggle-expand': {
+        const current = currentGraphSession();
+        if (current?.mode === 'mindmap') {
+          postToGraph(current, { type: 'toggle-expand', tag: message.tag });
+        } else {
+          await updateGraphState({ expanded: toggleExpandedList(graphState.expanded, message.tag) });
+        }
         return;
+      }
       case 'fit-graph':
         broadcastGraph({ type: 'fit' });
         return;
@@ -638,23 +695,35 @@ export function activate(context: vscode.ExtensionContext): Api {
       case 'graph-ready':
         if (session) {
           session.ready = true;
+          activeGraph = session;
           resolveGraphReady?.();
           resolveGraphReady = undefined;
           postToGraph(session, { type: 'settings', settings, locale: getLocale() });
           if (shownSnapshot) {
             postToGraph(session, { type: 'snapshot', snapshot: shownSnapshot, vault: project?.vault ?? null });
           }
-          postToGraph(session, { type: 'state', state: graphState });
+          postToGraph(session, { type: 'state', state: { ...graphState, layout: session.mode } });
           postToGraph(session, { type: 'selection', tag: selectedTag });
           if (pendingCenterTag !== undefined) {
             const tag = pendingCenterTag;
             pendingCenterTag = undefined;
             postToGraph(session, { type: 'center-tag', tag });
           }
+          postGraphStatus();
         }
         return;
       case 'save-state':
-        await updateGraphState(message.patch);
+        if (session) {
+          activeGraph = session;
+        }
+        await updateGraphState(message.patch, session);
+        return;
+      case 'mindmap-expanded':
+        if (session) {
+          activeGraph = session;
+          session.mindmapExpanded = [...new Set(message.expanded)];
+          postGraphStatus();
+        }
         return;
       case 'click-tag':
         selectedTag = message.tag;
@@ -769,7 +838,15 @@ export function activate(context: vscode.ExtensionContext): Api {
         session.panel.title = title;
       }
       const nextLayout = coerceLayout(graphState.layout, settings);
-      if (nextLayout !== graphState.layout) {
+      let modeChanged = nextLayout !== graphState.layout;
+      for (const session of graphPanels) {
+        const coerced = coerceLayout(session.mode, settings);
+        if (coerced !== session.mode) {
+          session.mode = coerced;
+          modeChanged = true;
+        }
+      }
+      if (modeChanged) {
         void updateGraphState({ layout: nextLayout });
       }
       postSettings();

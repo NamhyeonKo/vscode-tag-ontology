@@ -7,7 +7,7 @@ test('sanitizeGraphState returns defaults for empty or corrupt storage', () => {
   assert.deepEqual(sanitizeGraphState('bad'), DEFAULT_GRAPH_STATE);
   assert.deepEqual(
     sanitizeGraphState({
-      layout: 'mindmap',
+      layout: '3d',
       expanded: ['rag', 3, 'rag'],
       showNotes: 'yes',
       filters: { search: 12 },
@@ -16,6 +16,8 @@ test('sanitizeGraphState returns defaults for empty or corrupt storage', () => {
     }),
     { ...DEFAULT_GRAPH_STATE, expanded: ['rag'] },
   );
+  assert.equal(sanitizeGraphState({ layout: 'mindmap' }).layout, 'mindmap');
+  assert.equal(sanitizeGraphState({ layout: 'explorer' }).layout, 'explorer');
 });
 
 test('sanitizeGraphState keeps valid values and clamps search length to 500', () => {

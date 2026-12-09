@@ -26,8 +26,8 @@ export function tagColor(settings: ViewSettings, model: Ontology | undefined, ta
   return settings.tagColor || 'var(--color-accent)';
 }
 
-export function searchSuggestions(model: Ontology, query: string): Suggestion[] {
-  return model.suggest(query).map(s => s.alias === undefined ? { ...s, notes: model.counts(s.tag).direct } : s);
+export function searchSuggestions(model: Ontology, query: string, limit?: number): Suggestion[] {
+  return model.suggest(query, limit).map(s => s.alias === undefined ? { ...s, notes: model.counts(s.tag).direct } : s);
 }
 
 /** Tags used in notes but not in the dictionary: the most used first. */

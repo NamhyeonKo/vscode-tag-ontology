@@ -40,7 +40,13 @@ export type IconName =
   | 'rotate-ccw'
   | 'chevron-right'
   | 'circle-small'
-  | 'circle-dot';
+  | 'circle-dot'
+  | 'brain-circuit'
+  | 'external-link'
+  | 'waypoints'
+  | 'git-branch'
+  | 'arrow-up-circle'
+  | 'arrow-down-to-line';
 
 const PATHS: Record<IconName, string[]> = {
   'arrow-left': ['m12 19-7-7 7-7', 'M19 12H5'],
@@ -125,11 +131,56 @@ const PATHS: Record<IconName, string[]> = {
   'chevron-right': ['m9 18 6-6-6-6'],
   'circle-small': ['M18 12a6 6 0 1 1-12 0 6 6 0 0 1 12 0'],
   'circle-dot': ['M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0', 'M13 12a1 1 0 1 1-2 0 1 1 0 0 1 2 0'],
+  'brain-circuit': [
+    'M12 13h4',
+    'M12 18h6a2 2 0 0 1 2 2v1',
+    'M12 8h8',
+    'M12 9a4.17 4.17 0 0 1-3 4',
+    'M16 8V5a2 2 0 0 1 2-2',
+    'M6 18a4 4 0 0 1-2-7.465',
+    'M6.004 5.125a4 4 0 0 0-2.526 5.77',
+    'M6.294 6.294A3 3 0 1 1 12 5v13a4 4 0 1 1-7.967-.518',
+    'M16.5 13a.5.5 0 1 1-1 0 .5.5 0 0 1 1 0',
+    'M18.5 3a.5.5 0 1 1-1 0 .5.5 0 0 1 1 0',
+    'M20.5 21a.5.5 0 1 1-1 0 .5.5 0 0 1 1 0',
+    'M20.5 8a.5.5 0 1 1-1 0 .5.5 0 0 1 1 0',
+  ],
+  'external-link': [
+    'M15 3h6v6',
+    'M10 14 21 3',
+    'M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6',
+  ],
+  waypoints: [
+    'm10.586 5.414-5.172 5.172',
+    'm18.586 13.414-5.172 5.172',
+    'M6 12h12',
+    'M14 20a2 2 0 1 1-4 0 2 2 0 0 1 4 0',
+    'M14 4a2 2 0 1 1-4 0 2 2 0 0 1 4 0',
+    'M22 12a2 2 0 1 1-4 0 2 2 0 0 1 4 0',
+    'M6 12a2 2 0 1 1-4 0 2 2 0 0 1 4 0',
+  ],
+  'git-branch': [
+    'M6 3v12',
+    'M21 6a3 3 0 1 1-6 0 3 3 0 0 1 6 0',
+    'M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0',
+    'M18 9a9 9 0 0 1-9 9',
+  ],
+  'arrow-up-circle': [
+    'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0',
+    'm16 12-4-4-4 4',
+    'M12 16V8',
+  ],
+  'arrow-down-to-line': [
+    'M12 17V3',
+    'M19 21H5',
+    'm6 11 6 6 6-6',
+  ],
 };
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
-function buildSvg(name: IconName): SVGSVGElement {
+/** Build an SVG icon element from Lucide path data. */
+export function buildIconSvg(name: IconName): SVGSVGElement {
   const svg = document.createElementNS(SVG_NS, 'svg');
   for (const [attr, value] of Object.entries({
     width: '16',
@@ -154,7 +205,7 @@ function buildSvg(name: IconName): SVGSVGElement {
 
 /** Swap the SVG icon inside an existing button or icon container cleanly. */
 export function setButtonIcon(container: Element, name: IconName): void {
-  container.replaceChildren(buildSvg(name));
+  container.replaceChildren(buildIconSvg(name));
 }
 
 /** A `button.clickable-icon` that draws the Lucide icon `name`, named for assistive tech and the tooltip by `label`. */
@@ -163,7 +214,7 @@ export function iconButton(parent: Element, name: IconName, label: string, actio
     cls: 'clickable-icon',
     attrs: { type: 'button', 'aria-label': label, title: label },
   });
-  button.append(buildSvg(name));
+  button.append(buildIconSvg(name));
   button.addEventListener('click', action);
   return button;
 }

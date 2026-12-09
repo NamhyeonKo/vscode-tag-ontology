@@ -3,7 +3,7 @@ import type { SupportedLocale, ViewSettings } from 'tag-ontology/view';
 import type { SaveResult } from './host/dictionary.ts';
 import type { DocumentInfo } from './host/documents.ts';
 import type { Snapshot, Source } from './host/snapshot.ts';
-import type { GraphDisplay2D, GraphFilters2D, GraphForces2D, GraphState, GraphStatePatch, Layout2D } from './host/state.ts';
+import type { GraphDisplay2D, GraphFilters2D, GraphForces2D, GraphMode, GraphState, GraphStatePatch, Layout2D } from './host/state.ts';
 
 /** Message sent from the extension host to the sidebar webview. */
 export type HostMessage =
@@ -13,7 +13,7 @@ export type HostMessage =
   | { type: 'snapshot'; snapshot: Snapshot; vault: string | null; reply?: boolean }
   // imported: the tag, when the save was an import.
   | { type: 'saved'; result: SaveResult; imported?: string }
-  | { type: 'graph-status'; open: boolean; expanded: string[] }
+  | { type: 'graph-status'; open: boolean; expanded: string[]; mode?: GraphMode }
   | { type: 'select-tag'; tag: string }
   | { type: 'open-check' };
 
@@ -32,32 +32,36 @@ export type WebviewMessage =
   | { type: 'toggle-expand'; tag: string }
   | { type: 'fit-graph' };
 
-/** Message sent from the extension host to a 2D graph webview panel. */
+/** Message sent from the extension host to a graph webview panel. */
 export type GraphHostMessage =
   | { type: 'settings'; settings: ViewSettings; locale: SupportedLocale }
   | { type: 'snapshot'; snapshot: Snapshot; vault: string | null }
   | { type: 'state'; state: GraphState }
   | { type: 'selection'; tag: string | null }
   | { type: 'center-tag'; tag: string }
+  | { type: 'toggle-expand'; tag: string }
+  | { type: 'tag-renamed'; from: string; to: string }
   | { type: 'fit' };
 
-/** Message sent from a 2D graph webview panel to the extension host. */
+/** Message sent from a graph webview panel to the extension host. */
 export type GraphWebviewMessage =
   | { type: 'graph-ready' }
   | { type: 'save-state'; patch: GraphStatePatch }
+  | { type: 'mindmap-expanded'; expanded: string[] }
   | { type: 'click-tag'; tag: string; double: boolean }
   | { type: 'open-document'; source: Source; path: string }
   | { type: 'open-check' }
   | { type: 'choose-palette'; key: string }
   | { type: 'set-palette-color'; depth: number; color: string }
   | { type: 'save-palette' }
-  | { type: 'open-graph'; layout?: Layout2D; newTab?: boolean };
+  | { type: 'open-graph'; layout?: GraphMode; newTab?: boolean };
 
 export type {
   DocumentInfo,
   GraphDisplay2D,
   GraphFilters2D,
   GraphForces2D,
+  GraphMode,
   GraphState,
   GraphStatePatch,
   Layout2D,
