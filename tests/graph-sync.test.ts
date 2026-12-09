@@ -34,11 +34,13 @@ test('pruneExpanded drops tags no longer in the ontology', () => {
 });
 
 test('coerceLayout falls back to force when a gated graph mode is disabled', () => {
-  assert.equal(coerceLayout('tree', { enableTree: false, enableTreeHorizontal: true, enableExplorer: true }), 'force');
-  assert.equal(coerceLayout('tree-horizontal', { enableTree: true, enableTreeHorizontal: false, enableExplorer: true }), 'force');
-  assert.equal(coerceLayout('explorer', { enableTree: true, enableTreeHorizontal: true, enableExplorer: false }), 'force');
-  assert.equal(coerceLayout('explorer', { enableTree: true, enableTreeHorizontal: true, enableExplorer: true }), 'explorer');
-  assert.equal(coerceLayout('mindmap', { enableTree: false, enableTreeHorizontal: false, enableExplorer: false }), 'mindmap');
-  assert.equal(coerceLayout('tree', { enableTree: true, enableTreeHorizontal: false, enableExplorer: false }), 'tree');
-  assert.equal(coerceLayout('force', { enableTree: false, enableTreeHorizontal: false, enableExplorer: false }), 'force');
+  assert.equal(coerceLayout('tree', { enableTree: false, enableTreeHorizontal: true, enable3d: true, enableExplorer: true }), 'force');
+  assert.equal(coerceLayout('tree-horizontal', { enableTree: true, enableTreeHorizontal: false, enable3d: true, enableExplorer: true }), 'force');
+  assert.equal(coerceLayout('3d', { enableTree: true, enableTreeHorizontal: true, enable3d: false, enableExplorer: true }), 'force');
+  assert.equal(coerceLayout('3d', { enableTree: true, enableTreeHorizontal: true, enable3d: true, enableExplorer: true }), '3d');
+  assert.equal(coerceLayout('explorer', { enableTree: true, enableTreeHorizontal: true, enable3d: true, enableExplorer: false }), 'force');
+  assert.equal(coerceLayout('explorer', { enableTree: true, enableTreeHorizontal: true, enable3d: true, enableExplorer: true }), 'explorer');
+  assert.equal(coerceLayout('mindmap', { enableTree: false, enableTreeHorizontal: false, enable3d: false, enableExplorer: false }), 'mindmap');
+  assert.equal(coerceLayout('tree', { enableTree: true, enableTreeHorizontal: false, enable3d: false, enableExplorer: false }), 'tree');
+  assert.equal(coerceLayout('force', { enableTree: false, enableTreeHorizontal: false, enable3d: false, enableExplorer: false }), 'force');
 });

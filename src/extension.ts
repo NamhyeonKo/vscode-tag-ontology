@@ -73,7 +73,7 @@ function isChange(value: unknown): value is Change {
 }
 
 function isGraphMode(value: unknown): value is GraphMode {
-  return value === 'force' || value === 'mindmap' || value === 'tree' || value === 'tree-horizontal' || value === 'explorer';
+  return value === 'force' || value === 'mindmap' || value === 'tree' || value === 'tree-horizontal' || value === '3d' || value === 'explorer';
 }
 
 function isDatedNote(value: unknown): value is DatedNote {
@@ -153,6 +153,7 @@ function asGraphStatePatch(raw: Record<string, unknown>): GraphStatePatch {
       ...(typeof raw.display.textFadeThreshold === 'number' && { textFadeThreshold: raw.display.textFadeThreshold }),
       ...(typeof raw.display.nodeSize === 'number' && { nodeSize: raw.display.nodeSize }),
       ...(typeof raw.display.linkThickness === 'number' && { linkThickness: raw.display.linkThickness }),
+      ...(typeof raw.display.perspectiveLabels === 'boolean' && { perspectiveLabels: raw.display.perspectiveLabels }),
       ...(typeof raw.display.labelSize === 'number' && { labelSize: raw.display.labelSize }),
     };
   }
@@ -273,7 +274,7 @@ interface GraphSession {
 }
 
 const panelTitleFor = (mode: GraphMode): string =>
-  mode === 'explorer' ? t('views.explorerTitle') : t('commands.openGraph');
+  mode === 'explorer' ? t('views.explorerTitle') : mode === '3d' ? t('views.graph3dTitle') : t('commands.openGraph');
 
 /** Activate the Tag Ontology extension for the first open workspace folder. */
 export function activate(context: vscode.ExtensionContext): Api {
@@ -965,6 +966,10 @@ export function activate(context: vscode.ExtensionContext): Api {
     }),
     vscode.commands.registerCommand('tagOntology.openGraph', async () => {
       await openGraphPanel();
+    }),
+    vscode.commands.registerCommand('tagOntology.open3dGraph', async () => {
+      if (!settings.enable3d) return;
+      await openGraphPanel({ layout: '3d' });
     }),
     vscode.commands.registerCommand('tagOntology.openExplorer', async () => {
       if (!settings.enableExplorer) return;

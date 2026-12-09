@@ -11,6 +11,17 @@ body.tag-ontology-graph-body { padding: 0; margin: 0; overflow: hidden; }
 .force-graph-container .grabbable { cursor: grab; }
 .force-graph-container .grabbable:active { cursor: grabbing; }
 
+/* Rules replacing 3d-force-graph and three-render-objects injected <style> under strict CSP. */
+.scene-container canvas { display: block; user-select: none; outline: none; }
+.scene-container .clickable { cursor: pointer; }
+.scene-container .grabbable { cursor: grab; }
+.scene-container .grabbable:active { cursor: grabbing; }
+
+/* 3D graph view */
+.tag-ontology-3d { position: absolute; inset: 0; z-index: 1; overflow: hidden; background: var(--graph-bg); }
+.tag-ontology-3d-stage { position: absolute; inset: 0; }
+.tag-ontology-3d.is-pointing { cursor: pointer; }
+
 /* Overlay grid, copied from obsidian-tag-ontology/styles.css. */
 .tag-ontology-overlay {
   position: absolute; inset: 16px 16px 12px; z-index: 2; pointer-events: none; overflow: hidden;

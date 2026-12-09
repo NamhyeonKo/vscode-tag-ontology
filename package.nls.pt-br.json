@@ -1,6 +1,7 @@
 {
   "command.reload": "Recarregar",
   "command.openGraph": "Abrir grafo",
+  "command.open3dGraph": "Abrir grafo 3D",
   "command.openExplorer": "Abrir explorador de ontologia",
   "command.setUpProject": "Configurar projeto",
   "command.createDictionary": "Criar dicionário",
@@ -33,5 +34,6 @@
   "config.focus.notes": "Também mantém brilhantes as notas da tag selecionada e de suas descendentes quando ativadas.",
   "config.views.tree": "Mostra o botão de árvore vertical nas abas de grafo. Ao desativar, abas nesse modo voltam para Force.",
   "config.views.treeHorizontal": "Mostra o botão de árvore horizontal nas abas de grafo. Ao desativar, abas nesse modo voltam para Force.",
+  "config.views.graph3d": "Veja a hierarquia em 3D na aba atual ou clique com o botão direito no botão de modo para abrir em nova aba. Desativar libera os canvases 3D. A tensão ao arrastar pode ser ajustada em Forças na visão 3D.",
   "config.views.explorer": "Explore a ontologia na aba atual ou clique com o botão direito no botão de modo para abrir em nova aba. Desativar libera os canvases do explorador."
 }

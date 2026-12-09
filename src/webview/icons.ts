@@ -46,7 +46,8 @@ export type IconName =
   | 'waypoints'
   | 'git-branch'
   | 'arrow-up-circle'
-  | 'arrow-down-to-line';
+  | 'arrow-down-to-line'
+  | 'box';
 
 const PATHS: Record<IconName, string[]> = {
   'arrow-left': ['m12 19-7-7 7-7', 'M19 12H5'],
@@ -174,6 +175,11 @@ const PATHS: Record<IconName, string[]> = {
     'M12 17V3',
     'M19 21H5',
     'm6 11 6 6 6-6',
+  ],
+  box: [
+    'M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z',
+    'm3.3 7 8.7 5 8.7-5',
+    'M12 22V12',
   ],
 };
 

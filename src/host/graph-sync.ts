@@ -37,12 +37,15 @@ export function pruneExpanded(model: Ontology, expanded: readonly string[]): str
 /** Fall back to `force` when the selected graph mode is turned off in settings. */
 export function coerceLayout(
   layout: GraphMode,
-  settings: Pick<ViewSettings, 'enableTree' | 'enableTreeHorizontal' | 'enableExplorer'>,
+  settings: Pick<ViewSettings, 'enableTree' | 'enableTreeHorizontal' | 'enable3d' | 'enableExplorer'>,
 ): GraphMode {
   if (layout === 'tree' && !settings.enableTree) {
     return 'force';
   }
   if (layout === 'tree-horizontal' && !settings.enableTreeHorizontal) {
+    return 'force';
+  }
+  if (layout === '3d' && !settings.enable3d) {
     return 'force';
   }
   if (layout === 'explorer' && !settings.enableExplorer) {

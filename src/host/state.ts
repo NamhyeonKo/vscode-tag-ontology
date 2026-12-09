@@ -7,7 +7,7 @@ import {
   TEXT_FADE,
 } from 'tag-ontology/view';
 
-export type GraphMode = 'force' | 'mindmap' | 'tree' | 'tree-horizontal' | 'explorer';
+export type GraphMode = 'force' | 'mindmap' | 'tree' | 'tree-horizontal' | '3d' | 'explorer';
 export type Layout2D = GraphMode;
 
 export interface GraphFilters2D {
@@ -20,6 +20,7 @@ export interface GraphDisplay2D {
   textFadeThreshold: number;
   nodeSize: number;
   linkThickness: number;
+  perspectiveLabels: boolean;
   labelSize: number;
 }
 
@@ -62,6 +63,7 @@ export const DEFAULT_GRAPH_STATE: GraphState = {
   },
   display: {
     ...DEFAULT_VIEW_SETTINGS.display3d,
+    perspectiveLabels: DEFAULT_VIEW_SETTINGS.perspectiveLabels,
     labelSize: DEFAULT_VIEW_SETTINGS.labelSize,
   },
   forces: {
@@ -89,6 +91,7 @@ export function sanitizeGraphState(raw: unknown): GraphState {
     value.layout === 'mindmap' ||
     value.layout === 'tree' ||
     value.layout === 'tree-horizontal' ||
+    value.layout === '3d' ||
     value.layout === 'explorer'
       ? value.layout
       : 'force';
@@ -110,6 +113,7 @@ export function sanitizeGraphState(raw: unknown): GraphState {
       textFadeThreshold: numberIn(displayRaw.textFadeThreshold, TEXT_FADE, DEFAULT_GRAPH_STATE.display.textFadeThreshold),
       nodeSize: numberIn(displayRaw.nodeSize, NODE_SIZE, DEFAULT_GRAPH_STATE.display.nodeSize),
       linkThickness: numberIn(displayRaw.linkThickness, LINK_THICKNESS, DEFAULT_GRAPH_STATE.display.linkThickness),
+      perspectiveLabels: boolOr(displayRaw.perspectiveLabels, DEFAULT_GRAPH_STATE.display.perspectiveLabels),
       labelSize: numberIn(displayRaw.labelSize, LABEL_SIZE, DEFAULT_GRAPH_STATE.display.labelSize),
     },
     forces: {

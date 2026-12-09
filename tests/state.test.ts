@@ -7,16 +7,17 @@ test('sanitizeGraphState returns defaults for empty or corrupt storage', () => {
   assert.deepEqual(sanitizeGraphState('bad'), DEFAULT_GRAPH_STATE);
   assert.deepEqual(
     sanitizeGraphState({
-      layout: '3d',
+      layout: 'invalid',
       expanded: ['rag', 3, 'rag'],
       showNotes: 'yes',
       filters: { search: 12 },
-      display: { nodeSize: 99 },
+      display: { nodeSize: 99, perspectiveLabels: 'no' },
       forces: { distance: -5 },
     }),
     { ...DEFAULT_GRAPH_STATE, expanded: ['rag'] },
   );
   assert.equal(sanitizeGraphState({ layout: 'mindmap' }).layout, 'mindmap');
+  assert.equal(sanitizeGraphState({ layout: '3d' }).layout, '3d');
   assert.equal(sanitizeGraphState({ layout: 'explorer' }).layout, 'explorer');
 });
 
@@ -28,7 +29,7 @@ test('sanitizeGraphState keeps valid values and clamps search length to 500', ()
     showNotes: false,
     showRelated: false,
     filters: { search: long, orphans: false },
-    display: { arrows: true, textFadeThreshold: -1.5, nodeSize: 2, linkThickness: 1.5, labelSize: 1.2 },
+    display: { arrows: true, textFadeThreshold: -1.5, nodeSize: 2, linkThickness: 1.5, perspectiveLabels: false, labelSize: 1.2 },
     forces: { center: 0.4, repel: 12, link: 0.8, distance: 180, dragTension: false },
   });
   assert.equal(state.layout, 'tree-horizontal');
@@ -38,6 +39,7 @@ test('sanitizeGraphState keeps valid values and clamps search length to 500', ()
   assert.equal(state.filters.search.length, 500);
   assert.equal(state.filters.orphans, false);
   assert.equal(state.display.arrows, true);
+  assert.equal(state.display.perspectiveLabels, false);
   assert.equal(state.display.labelSize, 1.2);
   assert.equal(state.forces.dragTension, false);
 });

@@ -1,6 +1,7 @@
 {
   "command.reload": "Reload",
   "command.openGraph": "Open Graph",
+  "command.open3dGraph": "Open 3D graph",
   "command.openExplorer": "Open Ontology Explorer",
   "command.setUpProject": "Set Up Project",
   "command.createDictionary": "Create Dictionary",
@@ -33,5 +34,6 @@
   "config.focus.notes": "When focus is enabled, also keep the notes on the selected tag bright, and on its descendants when those are on.",
   "config.views.tree": "Show the vertical tree mode button in graph tabs. A tab in this mode goes back to force when it is turned off.",
   "config.views.treeHorizontal": "Show the horizontal tree mode button in graph tabs. A tab in this mode goes back to force when it is turned off.",
+  "config.views.graph3d": "View the hierarchy in 3D in the current graph tab, or right-click its mode button to open a new tab. Turning it off releases the 3D canvases. Drag tension can be toggled in the 3D view’s Forces settings.",
   "config.views.explorer": "Explore the ontology in the current graph tab, or right-click its mode button to open a new tab. Turning it off releases the explorer canvases."
 }

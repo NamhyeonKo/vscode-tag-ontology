@@ -63,6 +63,7 @@ export async function run(): Promise<void> {
     'tagOntology.setUpProject',
     'tagOntology.createDictionary',
     'tagOntology.openGraph',
+    'tagOntology.open3dGraph',
     'tagOntology.openExplorer',
   ]) {
     assert.ok(commands.includes(id), id);
@@ -111,6 +112,10 @@ export async function run(): Promise<void> {
   assert.deepEqual(api.graphState().expanded, ['rag']);
   await api.receiveGraph({ type: 'save-state', patch: { layout: 'mindmap' } });
   assert.equal(api.graphState().layout, 'mindmap');
+  await vscode.commands.executeCommand('tagOntology.open3dGraph');
+  await api.receiveGraph({ type: 'save-state', patch: { layout: '3d', display: { perspectiveLabels: false } } });
+  assert.equal(api.graphState().layout, '3d');
+  assert.equal(api.graphState().display.perspectiveLabels, false);
   await vscode.commands.executeCommand('tagOntology.openExplorer');
   await api.receiveGraph({ type: 'save-state', patch: { layout: 'explorer' } });
   assert.equal(api.graphState().layout, 'explorer');
@@ -127,6 +132,7 @@ export async function run(): Promise<void> {
     before,
   );
   await api.receive({ type: 'show', source: 'project' });
-  await api.receiveGraph({ type: 'save-state', patch: { layout: 'force', expanded: [] } });
+  await api.receiveGraph({ type: 'save-state', patch: { layout: 'force', expanded: [], display: { perspectiveLabels: true } } });
   assert.equal(api.graphState().layout, 'force');
+  assert.equal(api.graphState().display.perspectiveLabels, true);
 }
