@@ -60,7 +60,7 @@ jobs:
         uses: actions/attest-build-provenance@v4
         with:
           subject-path: tag-ontology-*.vsix
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: vsix
           path: tag-ontology-*.vsix
@@ -82,7 +82,7 @@ jobs:
         with:
           node-version: 24
       - run: npm ci
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: vsix
       # Marketplace Trusted Publishing: the publisher's policy names this repository and release.yml.
@@ -101,7 +101,7 @@ jobs:
         with:
           node-version: 24
       - run: npm ci
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: vsix
       - name: Publish to Open VSX

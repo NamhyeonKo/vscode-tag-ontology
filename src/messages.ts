@@ -28,9 +28,8 @@ export type HostMessage =
 /** Message sent from the sidebar webview to the extension host. */
 export type WebviewMessage =
   | { type: 'ready' }
-  | { type: 'save-change'; change: Change; base: RawDictionary }
   | { type: 'create-dictionary' }
-  | { type: 'set-up-project' }
+  | { type: 'save-change'; change: Change; base: RawDictionary }
   | { type: 'import-concept'; tag: string }
   | { type: 'show'; source: Source }
   | { type: 'open-document'; source: Source; path: string }

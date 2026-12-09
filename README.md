@@ -2,12 +2,13 @@
 
 Browse and edit a folder's tag ontology dictionary (`.tow/tag-dictionary.json`) and inspect document tags in Visual Studio Code.
 
-Status: in development; extension ID and publisher not final. The sidebar's translations are machine-made and need review by native speakers.
+Install `namhyeonko.tag-ontology` from the Visual Studio Marketplace or Open VSX. The sidebar's translations are machine-made and need review by native speakers.
 
 ## Sidebar
 
 The Tag Ontology icon in the activity bar opens the Dictionary panel:
 
+- Works in any folder without TOW: Create empty dictionary sets up `.tow/` (kept out of Git, as `tow project init` does in local mode), and an empty dictionary offers to add the first tag, review tags found in Markdown notes, or import tags from a connected vault.
 - Search tags, or start from home (root tags and all tags).
 - Open a tag to see its details; step through visited tags with back and forward.
 - Add, edit, rename or delete a tag in the edit form. Deleting shows a preview first, and a change to a dictionary that was edited elsewhere is detected instead of overwritten.

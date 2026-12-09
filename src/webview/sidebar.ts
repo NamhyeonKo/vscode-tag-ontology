@@ -462,6 +462,7 @@ export class Sidebar {
     panel.scrollTop = sameView ? scrollTop : 0;
   }
 
+  // Creating sets up .tow/ the way tow project init does, so no TOW install is needed.
   private notFound(snapshot: Snapshot) {
     const path = relativePath(snapshot.root, snapshot.dictionary.file);
     el(this.panel, 'h4', { text: t('sidebar.notFoundTitle') });
@@ -476,6 +477,24 @@ export class Sidebar {
       this.creating = create.disabled = true;
       this.post({ type: 'create-dictionary' });
     });
+  }
+
+  // An empty project dictionary: ways in that need no TOW setup.
+  private start(snapshot: Snapshot, model: Ontology) {
+    const panel = this.panel;
+    el(panel, 'h4', { text: t('sidebar.startTitle') });
+    el(panel, 'p', { text: t('sidebar.startBody', { path: relativePath(snapshot.root, snapshot.dictionary.file) }) });
+    const buttons = el(panel, 'div', { cls: 'tag-ontology-start' });
+    const action = (text: string, run: () => void, cta = false) => {
+      el(buttons, 'button', { ...cta && { cls: 'mod-cta' }, text, attrs: { type: 'button' } }).addEventListener('click', run);
+    };
+    action(t('sidebar.addFirstTag'), () => { this.nav.add.click(); }, true);
+    if (model.unregistered.size) action(t('sidebar.reviewFound', { count: model.unregistered.size }), () => { this.nav.check.click(); });
+    const vaultButton = this.switcher.children[1];
+    if (this.vault !== null && vaultButton instanceof HTMLButtonElement) {
+      action(vt('vscode.importFromVault', { vault: vaultButton.textContent ?? '' }), () => { vaultButton.click(); });
+    }
+    el(panel, 'hr');
   }
 
   // A dictionary that stops loading leaves the last version that loaded on show, under the reason.
@@ -500,13 +519,7 @@ export class Sidebar {
       const details = this.details(panel, 'errors', vt('vscode.readErrors'));
       for (const line of snapshot.errors) el(details, 'p', { cls: 'tag-ontology-error', text: line });
     }
-    if (snapshot.source === 'project' && !snapshot.configured) {
-      el(panel, 'h4', { text: vt('vscode.notConfiguredTitle') });
-      el(panel, 'p', { text: vt('vscode.notConfiguredBody') });
-      el(panel, 'button', { cls: 'mod-cta', text: vt('vscode.setUpProject'), attrs: { type: 'button' } })
-        .addEventListener('click', () => { this.post({ type: 'set-up-project' }); });
-      el(panel, 'hr');
-    }
+    if (snapshot.source === 'project' && !model.entries.size) this.start(snapshot, model);
     el(panel, 'h4', { text: t('sidebar.rootTags', { count: model.roots.length }) });
     this.tagLinks(panel, model, model.roots);
     el(panel, 'hr');

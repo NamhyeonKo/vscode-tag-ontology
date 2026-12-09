@@ -7,12 +7,12 @@ import {
   choosePalette, deletePalette, editPalette, getLocale, paletteGroups, paletteSelection, PaletteValidationError,
   resizePalette, resolveLocale, savePalette, setLocale, t, tPlural, type ViewSettings,
 } from 'tag-ontology/view';
-import { createDictionary, importChanges, missingBroader, saveChanges } from './host/dictionary.ts';
+import { importChanges, missingBroader, saveChanges } from './host/dictionary.ts';
 import { ancestorsToExpand, coerceLayout, pruneExpanded, toggleExpandedList } from './host/graph-sync.ts';
 import { paletteUpdates } from './host/palettes.ts';
 import { ConfigError } from './host/project.ts';
 import { readSettings } from './host/settings.ts';
-import { setUpProject } from './host/setup.ts';
+import { ensureDictionary, setUpProject } from './host/setup.ts';
 import { documentFile, isWatched, noteInRoot, readSnapshot, type Snapshot, type Source } from './host/snapshot.ts';
 import { mergeGraphState, sanitizeGraphState, type GraphMode, type GraphState, type GraphStatePatch } from './host/state.ts';
 import { vt } from './i18n.ts';
@@ -92,7 +92,6 @@ function asWebviewMessage(raw: unknown): WebviewMessage | null {
   switch (raw.type) {
     case 'ready':
     case 'create-dictionary':
-    case 'set-up-project':
     case 'fit-graph':
       return { type: raw.type };
     case 'import-concept':
@@ -566,12 +565,26 @@ export function activate(context: vscode.ExtensionContext): Api {
     return folder;
   };
 
+  // Creating the dictionary (the sidebar button, the command, or importing into a folder without one) sets up what the
+  // folder lacks, as tow project init does, so TOW need not be installed; the notice says what appeared.
+  const ensureProjectDictionary = (target: Snapshot): void => {
+    if (target.dictionary.exists) {
+      return;
+    }
+    const made = ensureDictionary(target.root, homedir(), target.vault, target.dictionary.file);
+    if (made === 'project') {
+      void vscode.window.showInformationMessage(vt('vscode.setUpDone'));
+    } else if (made === 'dictionary') {
+      void vscode.window.showInformationMessage(vt('vscode.dictionaryCreated', { path: target.dictionary.file }));
+    }
+  };
+
   const handleImportConcept = async (tag: string): Promise<void> => {
     if (!project || !project.vault) {
       void vscode.window.showErrorMessage(vt('vscode.noVault'));
       return;
     }
-    const projectRaw: unknown = project.raw;
+    const projectRaw: unknown = project.dictionary.exists ? project.raw : {};
     const dictionaryFile = project.dictionary.file;
     let targetVault: Snapshot;
     try {
@@ -610,6 +623,7 @@ export function activate(context: vscode.ExtensionContext): Api {
       void vscode.window.showErrorMessage(planned.message);
       return;
     }
+    ensureProjectDictionary(project);
     const result = saveChanges(dictionaryFile, planned.changes, projectRaw);
     postMessage({ type: 'saved', result, imported: tag });
     await reload();
@@ -676,17 +690,13 @@ export function activate(context: vscode.ExtensionContext): Api {
         await reload();
         return;
       }
-      // The webview turns its button off until a reply. Some paths end with no reply (a cancelled prompt, an error),
-      // so those get a fresh snapshot.
+      // The webview turns its button off until a reply. Some paths end with no reply (an error), so those get a fresh snapshot.
       case 'create-dictionary':
         try {
           await vscode.commands.executeCommand('tagOntology.createDictionary');
         } finally {
           postSnapshot();
         }
-        return;
-      case 'set-up-project':
-        await vscode.commands.executeCommand('tagOntology.setUpProject');
         return;
       case 'import-concept': {
         const before = savedPosts;
@@ -1082,18 +1092,7 @@ export function activate(context: vscode.ExtensionContext): Api {
         void vscode.window.showInformationMessage(vt('vscode.dictionaryExists', { path: currentProject.dictionary.file }));
         return;
       }
-      try {
-        createDictionary(currentProject.dictionary.file);
-      } catch (error) {
-        if (error instanceof Error && 'code' in error && error.code === 'EEXIST') {
-          void vscode.window.showInformationMessage(
-            vt('vscode.dictionaryExists', { path: currentProject.dictionary.file }),
-          );
-          await reload();
-          return;
-        }
-        throw error;
-      }
+      ensureProjectDictionary(currentProject);
       await reload();
     }),
     { dispose: clearDebounce },

@@ -288,13 +288,12 @@ test('isWatched picks the files a snapshot depends on', () => {
       { type: 'ready' },
       { type: 'save-change', change: { kind: 'delete', tag: 'a' }, base: {} },
       { type: 'create-dictionary' },
-      { type: 'set-up-project' },
       { type: 'import-concept', tag: 'a' },
       { type: 'show', source: 'project' },
       { type: 'open-document', source: 'project', path: 'a.md' },
     ];
     assert.equal(hostMessages.length, 5);
-    assert.equal(webviewMessages.length, 7);
+    assert.equal(webviewMessages.length, 6);
   });
 });
 

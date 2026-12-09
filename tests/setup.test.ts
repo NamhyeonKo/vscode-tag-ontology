@@ -16,7 +16,9 @@ import { tmpdir } from 'node:os';
 import { dirname, join, relative } from 'node:path';
 import test from 'node:test';
 import { ConfigError } from '../src/host/project.ts';
-import { setUpProject } from '../src/host/setup.ts';
+import { emptyDraft } from 'tag-ontology';
+import { saveChanges } from '../src/host/dictionary.ts';
+import { ensureDictionary, setUpProject } from '../src/host/setup.ts';
 
 interface TempSetupEnv {
   tmp: string;
@@ -308,5 +310,35 @@ test('setUpProject rolls back created files if post-write git check-ignore verif
     } finally {
       process.env.PATH = origPath;
     }
+  });
+});
+
+test('ensureDictionary sets up an unconfigured project on its first write', () => {
+  withTempSetupEnv(({ home, root, readText }) => {
+    const file = join(root, '.tow', 'tag-dictionary.json');
+    assert.equal(ensureDictionary(root, home, null, file), 'project');
+    assert.equal(readText('.tow/tag-dictionary.json'), '{\n}\n');
+    assert.match(readText('.tow/config.json'), /"kind": "project"/);
+    assert.equal(ensureDictionary(root, home, null, file), null);
+    // The sidebar's form for a dictionary not created yet sends an empty base; it matches the new file.
+    assert.equal(saveChanges(file, [{ kind: 'add', draft: { ...emptyDraft(), name: 'rag' } }], {}).ok, true);
+    assert.deepEqual(Object.keys(JSON.parse(readText('.tow/tag-dictionary.json')) as object), ['rag']);
+  });
+});
+
+test('ensureDictionary only creates the dictionary when the project is configured or setup is refused', () => {
+  withTempSetupEnv(({ home, root, readText, writeText }) => {
+    writeText('.tow/config.json', '{"kind":"project"}\n');
+    const file = join(root, '.tow', 'tag-dictionary.json');
+    assert.equal(ensureDictionary(root, home, null, file), 'dictionary');
+    assert.equal(readText('.tow/config.json'), '{"kind":"project"}\n');
+    assert.equal(readText('.tow/tag-dictionary.json'), '{\n}\n');
+  });
+  withTempSetupEnv(({ home, root, readText, writeText }) => {
+    writeText('.tow/documents.json', '{}\n');
+    const file = join(root, '.tow', 'tag-dictionary.json');
+    assert.equal(ensureDictionary(root, home, null, file), 'dictionary');
+    assert.equal(readText('.tow/documents.json'), '{}\n');
+    assert.equal(readText('.tow/tag-dictionary.json'), '{\n}\n');
   });
 });
