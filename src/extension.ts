@@ -7,7 +7,7 @@ import {
   choosePalette, deletePalette, editPalette, getLocale, paletteGroups, paletteSelection, PaletteValidationError,
   resizePalette, resolveLocale, savePalette, setLocale, t, tPlural, type ViewSettings,
 } from 'tag-ontology/view';
-import { createDictionary, importChanges, missingBroader, saveChanges } from './host/dictionary.ts';
+import { importChanges, missingBroader, saveChanges } from './host/dictionary.ts';
 import { ancestorsToExpand, coerceLayout, pruneExpanded, toggleExpandedList } from './host/graph-sync.ts';
 import { paletteUpdates } from './host/palettes.ts';
 import { ConfigError } from './host/project.ts';
@@ -91,6 +91,7 @@ function asWebviewMessage(raw: unknown): WebviewMessage | null {
   }
   switch (raw.type) {
     case 'ready':
+    case 'create-dictionary':
     case 'fit-graph':
       return { type: raw.type };
     case 'import-concept':
@@ -564,7 +565,8 @@ export function activate(context: vscode.ExtensionContext): Api {
     return folder;
   };
 
-  // The first write creates what the folder lacks, so editing needs no setup step; the notice says what appeared.
+  // Creating the dictionary (the sidebar button, the command, or importing into a folder without one) sets up what the
+  // folder lacks, as tow project init does, so TOW need not be installed; the notice says what appeared.
   const ensureProjectDictionary = (target: Snapshot): void => {
     if (target.dictionary.exists) {
       return;
@@ -667,13 +669,6 @@ export function activate(context: vscode.ExtensionContext): Api {
           });
           return;
         }
-        // The form waits for a reply, so a failed create answers like a failed save.
-        try {
-          ensureProjectDictionary(project);
-        } catch (error) {
-          postMessage({ type: 'saved', result: { ok: false, reason: 'invalid', message: errorMessage(error) } });
-          return;
-        }
         const result = saveChanges(project.dictionary.file, [message.change], message.base);
         postMessage({ type: 'saved', result });
         if (result.ok && message.change.kind === 'edit' && message.change.tag !== message.change.draft.name) {
@@ -695,6 +690,14 @@ export function activate(context: vscode.ExtensionContext): Api {
         await reload();
         return;
       }
+      // The webview turns its button off until a reply. Some paths end with no reply (an error), so those get a fresh snapshot.
+      case 'create-dictionary':
+        try {
+          await vscode.commands.executeCommand('tagOntology.createDictionary');
+        } finally {
+          postSnapshot();
+        }
+        return;
       case 'import-concept': {
         const before = savedPosts;
         try {
@@ -1089,18 +1092,7 @@ export function activate(context: vscode.ExtensionContext): Api {
         void vscode.window.showInformationMessage(vt('vscode.dictionaryExists', { path: currentProject.dictionary.file }));
         return;
       }
-      try {
-        createDictionary(currentProject.dictionary.file);
-      } catch (error) {
-        if (error instanceof Error && 'code' in error && error.code === 'EEXIST') {
-          void vscode.window.showInformationMessage(
-            vt('vscode.dictionaryExists', { path: currentProject.dictionary.file }),
-          );
-          await reload();
-          return;
-        }
-        throw error;
-      }
+      ensureProjectDictionary(currentProject);
       await reload();
     }),
     { dispose: clearDebounce },

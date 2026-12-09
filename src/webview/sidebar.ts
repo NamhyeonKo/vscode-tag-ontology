@@ -24,7 +24,8 @@ export class Sidebar {
   private history: History = START;
   private closedDetails = new Set<string>();
   private panelKey?: string | undefined;
-  // Off until the host answers: a saved import or a reply snapshot.
+  // Off until the host answers: a snapshot for creating; a saved import or a reply snapshot for importing.
+  private creating = false;
   private importing = false;
   private graphOpen = false;
   private graphMode?: GraphMode | undefined;
@@ -106,6 +107,7 @@ export class Sidebar {
     this.loaded = loaded;
     this.snapshot = snapshot;
     this.vault = vault;
+    this.creating = false;
     // A refresh can arrive while the host's modal is open; only its answer turns the import button back on.
     if (reply) this.importing = false;
     // An open form is never rebuilt by a refresh: that would drop what is being typed.
@@ -202,12 +204,12 @@ export class Sidebar {
     if (pending.kind === 'save') this.afterReload = pending.then;
   }
 
-  // Forms start from the last dictionary that loaded (a project one not created yet is empty), and never over the vault or a broken file.
+  // Forms start from the last dictionary that loaded, and never over the vault, a missing file or a broken one.
   private formBase(): RawDictionary | undefined {
     const snapshot = this.snapshot, loaded = this.loaded;
     if (snapshot?.source !== 'project' || !loaded?.model || loaded.missing || loaded.error !== undefined) return undefined;
     // A model loaded, so the raw dictionary has its shape.
-    return structuredClone(snapshot.dictionary.exists ? snapshot.raw : {}) as RawDictionary;
+    return structuredClone(snapshot.raw) as RawDictionary;
   }
 
   private startNew() {
@@ -460,10 +462,21 @@ export class Sidebar {
     panel.scrollTop = sameView ? scrollTop : 0;
   }
 
-  // Only a vault dictionary can be missing here: a project one starts empty and is created on the first save.
+  // Creating sets up .tow/ the way tow project init does, so no TOW install is needed.
   private notFound(snapshot: Snapshot) {
+    const path = relativePath(snapshot.root, snapshot.dictionary.file);
     el(this.panel, 'h4', { text: t('sidebar.notFoundTitle') });
-    el(this.panel, 'p', { text: vt('vscode.notFoundVaultBody', { path: relativePath(snapshot.root, snapshot.dictionary.file) }) });
+    if (snapshot.source === 'vault') {
+      el(this.panel, 'p', { text: vt('vscode.notFoundVaultBody', { path }) });
+      return;
+    }
+    el(this.panel, 'p', { text: vt('vscode.notFoundBody', { path }) });
+    const create = el(this.panel, 'button', { cls: 'mod-cta', text: t('sidebar.createEmpty'), attrs: { type: 'button' } });
+    create.disabled = this.creating;
+    create.addEventListener('click', () => {
+      this.creating = create.disabled = true;
+      this.post({ type: 'create-dictionary' });
+    });
   }
 
   // An empty project dictionary: ways in that need no TOW setup.

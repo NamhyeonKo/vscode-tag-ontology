@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- No setup step: a folder without `.tow/` opens on an empty dictionary with Add the first tag, Review tags found in documents and Import tags from the vault, and the first save creates `.tow/` in local mode. The "Not a TOW project yet" notice and the sidebar's Create empty dictionary button are gone; the Set Up Project and Create Dictionary commands remain.
+- No TOW needed to start: a folder without a dictionary shows Create empty dictionary, as in the Obsidian plugin, and the button sets up `.tow/` (config, documents and dictionary, kept out of Git) as `tow project init` does in local mode; a folder already set up gets only the dictionary. An empty dictionary offers Add the first tag, Review tags found in documents and Import tags from the vault. The "Not a TOW project yet" notice and its Set up project button are gone; the Set Up Project command remains.
 
 ## 0.1.0 — 2026-12-09
 

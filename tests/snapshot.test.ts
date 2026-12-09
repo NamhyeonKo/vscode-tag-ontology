@@ -287,12 +287,13 @@ test('isWatched picks the files a snapshot depends on', () => {
     const webviewMessages: WebviewMessage[] = [
       { type: 'ready' },
       { type: 'save-change', change: { kind: 'delete', tag: 'a' }, base: {} },
+      { type: 'create-dictionary' },
       { type: 'import-concept', tag: 'a' },
       { type: 'show', source: 'project' },
       { type: 'open-document', source: 'project', path: 'a.md' },
     ];
     assert.equal(hostMessages.length, 5);
-    assert.equal(webviewMessages.length, 5);
+    assert.equal(webviewMessages.length, 6);
   });
 });
 

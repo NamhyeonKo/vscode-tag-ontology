@@ -27,18 +27,14 @@ test('loadModel drops the last model after switching to the vault', () => {
   const ok = loadModel(snap(), undefined);
   assert.equal(loadModel(snap({ ...broken, source: 'vault', root: '/v' }), ok).model, undefined);
 });
-test('loadModel starts a missing project dictionary empty, with the documents\' tags unregistered', () => {
+test('loadModel reports a missing dictionary', () => {
   const l = loadModel(snap({ dictionary: { file: '/p/.tow/tag-dictionary.json', exists: false }, raw: undefined }), undefined);
-  assert.equal(l.missing, false); assert.equal(l.model!.entries.size, 0); assert.deepEqual([...l.model!.unregistered.keys()], ['rag']);
-});
-test('loadModel reports a missing vault dictionary', () => {
-  const l = loadModel(snap({ source: 'vault', root: '/v', dictionary: { file: '/v/tow/tag-dictionary.json', exists: false }, raw: undefined }), undefined);
   assert.equal(l.missing, true); assert.equal(l.model, undefined);
 });
 
-test('loadModel drops the last model when the vault dictionary goes missing', () => {
-  const ok = loadModel(snap({ source: 'vault', root: '/v' }), undefined);
-  const l = loadModel(snap({ source: 'vault', root: '/v', dictionary: { file: '/v/tow/tag-dictionary.json', exists: false }, raw: undefined }), ok);
+test('loadModel drops the last model when the dictionary goes missing', () => {
+  const ok = loadModel(snap(), undefined);
+  const l = loadModel(snap({ dictionary: { file: '/p/.tow/tag-dictionary.json', exists: false }, raw: undefined }), ok);
   assert.equal(l.model, undefined); assert.equal(l.missing, true);
 });
 
