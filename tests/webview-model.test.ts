@@ -95,3 +95,51 @@ test('navState enables edit only on a tag that is in the dictionary', () => {
   assert.equal(navState({ history: go(START, { kind: 'tag', tag: 'gone' }), source: 'project', loaded }).edit.enabled, false);
   assert.equal(navState({ history: START, source: 'project', loaded, form: 'new' }).search, false);
 });
+
+test('navState computes graph open, expand, collapse, and leaf states', () => {
+  const loaded = loadModel(
+    snap({
+      raw: {
+        rag: { description: 'R', broader: [] },
+        retrieval: { description: 'Ret', broader: ['rag'] },
+      },
+    }),
+    undefined,
+  );
+  assert.deepEqual(navState({ history: START, source: 'project', loaded, graphOpen: false }).graph, {
+    shown: true,
+    enabled: true,
+    active: false,
+    mode: 'open',
+  });
+  assert.deepEqual(
+    navState({
+      history: go(START, { kind: 'tag', tag: 'rag' }),
+      source: 'project',
+      loaded,
+      graphOpen: true,
+      expanded: new Set(),
+    }).graph,
+    { shown: true, enabled: true, active: false, mode: 'expand' },
+  );
+  assert.deepEqual(
+    navState({
+      history: go(START, { kind: 'tag', tag: 'rag' }),
+      source: 'project',
+      loaded,
+      graphOpen: true,
+      expanded: new Set(['rag']),
+    }).graph,
+    { shown: true, enabled: true, active: true, mode: 'collapse' },
+  );
+  assert.deepEqual(
+    navState({
+      history: go(START, { kind: 'tag', tag: 'retrieval' }),
+      source: 'project',
+      loaded,
+      graphOpen: true,
+      expanded: new Set(['rag']),
+    }).graph,
+    { shown: true, enabled: false, active: false, mode: 'leaf' },
+  );
+});

@@ -1,5 +1,6 @@
 {
   "command.reload": "重新載入",
+  "command.openGraph": "開啟關聯圖",
   "command.setUpProject": "設定專案",
   "command.createDictionary": "建立字典",
   "command.choosePalette": "選擇階層配色方案",
@@ -25,5 +26,10 @@
   "config.colors.titleAccent": "讓側邊欄中選取標籤的標題使用其標籤色彩。",
   "config.sidebar.tagListStyle": "在側邊欄以標籤膠囊或每行一個的清單方式顯示標籤。",
   "config.sidebar.tagListStyle.chips": "標籤膠囊",
-  "config.sidebar.tagListStyle.list": "清單"
+  "config.sidebar.tagListStyle.list": "清單",
+  "config.focus.enabled": "保持選取的標籤與相鄰標籤（父層、子層與相關標籤）明亮，淡化其餘節點。",
+  "config.focus.descendants": "開啟聚焦時，同時讓目前已展開的所有下層標籤維持明亮。",
+  "config.focus.notes": "開啟聚焦時，同時讓選取標籤（及開啟後代時的下層標籤）上的筆記維持明亮。",
+  "config.views.tree": "在關聯圖分頁顯示垂直樹狀模式按鈕。關閉後，處於此模式的分頁會切回力導向配置。",
+  "config.views.treeHorizontal": "在關聯圖分頁顯示水平樹狀模式按鈕。關閉後，處於此模式的分頁會切回力導向配置。"
 }

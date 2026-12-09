@@ -28,6 +28,11 @@
         "category": "Tag Ontology"
       },
       {
+        "command": "tagOntology.openGraph",
+        "title": "%command.openGraph%",
+        "category": "Tag Ontology"
+      },
+      {
         "command": "tagOntology.setUpProject",
         "title": "%command.setUpProject%",
         "category": "Tag Ontology"
@@ -211,6 +216,31 @@
           ],
           "default": "chips",
           "description": "%config.sidebar.tagListStyle%"
+        },
+        "tagOntology.focus.enabled": {
+          "type": "boolean",
+          "default": false,
+          "description": "%config.focus.enabled%"
+        },
+        "tagOntology.focus.descendants": {
+          "type": "boolean",
+          "default": true,
+          "description": "%config.focus.descendants%"
+        },
+        "tagOntology.focus.notes": {
+          "type": "boolean",
+          "default": true,
+          "description": "%config.focus.notes%"
+        },
+        "tagOntology.views.tree": {
+          "type": "boolean",
+          "default": true,
+          "description": "%config.views.tree%"
+        },
+        "tagOntology.views.treeHorizontal": {
+          "type": "boolean",
+          "default": true,
+          "description": "%config.views.treeHorizontal%"
         }
       }
     }
@@ -235,6 +265,7 @@
     "typescript-eslint": "8.72.0"
   },
   "dependencies": {
+    "force-graph": "1.52.1",
     "tag-ontology": "0.4.0-next.1"
   }
 }

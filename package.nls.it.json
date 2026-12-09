@@ -1,5 +1,6 @@
 {
   "command.reload": "Ricarica",
+  "command.openGraph": "Apri grafo",
   "command.setUpProject": "Configura progetto",
   "command.createDictionary": "Crea dizionario",
   "command.choosePalette": "Scegli la tavolozza dei colori per profondità",
@@ -25,5 +26,10 @@
   "config.colors.titleAccent": "Usa il colore del tag selezionato per il suo titolo.",
   "config.sidebar.tagListStyle": "Mostra i tag nella barra laterale come badge o uno per riga.",
   "config.sidebar.tagListStyle.chips": "Badge",
-  "config.sidebar.tagListStyle.list": "Elenco"
+  "config.sidebar.tagListStyle.list": "Elenco",
+  "config.focus.enabled": "Mantiene luminosi il tag selezionato e i suoi vicini (genitori, figli e correlati) attenuando il resto.",
+  "config.focus.descendants": "Mantiene luminosi anche tutti i tag sottostanti attualmente espansi quando il focus è attivo.",
+  "config.focus.notes": "Mantiene luminose anche le note del tag selezionato e dei suoi discendenti se attivi.",
+  "config.views.tree": "Mostra il pulsante dell’albero verticale nelle schede grafo. Disattivandolo, le schede in questa modalità tornano a Force.",
+  "config.views.treeHorizontal": "Mostra il pulsante dell’albero orizzontale nelle schede grafo. Disattivandolo, le schede in questa modalità tornano a Force."
 }

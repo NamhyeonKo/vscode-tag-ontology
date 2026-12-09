@@ -1,43 +1,7 @@
-/* 1. Bridge: the plugin's Obsidian variables, defined from the VS Code theme. */
-body {
-  --background-primary: var(--vscode-sideBar-background);
-  --background-secondary: var(--vscode-editorWidget-background);
-  --background-modifier-border: var(--vscode-widget-border, var(--vscode-panel-border));
-  --background-modifier-border-focus: var(--vscode-focusBorder);
-  --background-modifier-hover: var(--vscode-list-hoverBackground);
-  --text-normal: var(--vscode-foreground);
-  --text-muted: var(--vscode-descriptionForeground);
-  --text-faint: var(--vscode-disabledForeground);
-  --text-accent: var(--vscode-textLink-foreground);
-  --text-error: var(--vscode-errorForeground);
-  --interactive-accent: var(--vscode-button-background);
-  --color-accent: var(--vscode-button-background);
-  --icon-color: var(--vscode-icon-foreground);
-  --icon-color-hover: var(--vscode-foreground);
-  --graph-node-tag: var(--vscode-charts-green);
-  --font-ui-small: var(--vscode-font-size);
-  --font-ui-smaller: calc(var(--vscode-font-size) - 1px);
-  --font-semibold: 600;
-  --radius-s: 4px;
-}
+@import './theme.css';
 
-/* 2. The base look Obsidian gave elements for free. */
-body { font-family: var(--vscode-font-family); color: var(--text-normal); padding: 0 8px; }
-button { background: var(--vscode-button-secondaryBackground); color: var(--vscode-button-secondaryForeground); border: 1px solid transparent; border-radius: var(--radius-s); padding: 4px 12px; font: inherit; cursor: pointer; }
-button.mod-cta { background: var(--vscode-button-background); color: var(--vscode-button-foreground); }
-button.mod-warning { background: transparent; color: var(--vscode-errorForeground); border-color: var(--vscode-errorForeground); }
-button:disabled { opacity: 0.5; cursor: default; }
-input, textarea { box-sizing: border-box; background: var(--vscode-input-background); color: var(--vscode-input-foreground); border: 1px solid var(--vscode-input-border, transparent); border-radius: var(--radius-s); padding: 4px 6px; font: inherit; }
-input:focus, textarea:focus { outline: 1px solid var(--background-modifier-border-focus); }
-.clickable-icon { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; padding: 0; border: none; background: transparent; color: var(--icon-color); }
-.clickable-icon:hover { background: var(--background-modifier-hover); color: var(--icon-color-hover); }
-.tag { color: var(--tag-color); background: var(--tag-background); border: 1px solid var(--tag-border-color); border-radius: 1em; padding: 0 0.6em; text-decoration: none; }
-.tag:hover { color: var(--tag-color-hover); background: var(--tag-background-hover); }
-hr { border: none; border-top: 1px solid var(--background-modifier-border); }
-/* Classes that set `display` would otherwise defeat the hidden attribute. */
-[hidden] { display: none !important; }
-
-/* 3. The plugin's sidebar rules, copied from obsidian-tag-ontology/styles.css. */
+/* Sidebar rules, copied from obsidian-tag-ontology/styles.css. */
+body { padding: 0 8px; }
 .tag-ontology-nav { display: flex; align-items: center; gap: 2px; margin-bottom: 8px; }
 .tag-ontology-spacer { flex: 1; }
 .tag-ontology-nav .clickable-icon.is-active { color: var(--interactive-accent); box-shadow: inset 0 0 0 1.5px var(--interactive-accent); }
@@ -98,11 +62,11 @@ hr { border: none; border-top: 1px solid var(--background-modifier-border); }
 .tag-ontology-suggestion-tag { font-weight: var(--font-semibold); }
 .tag-ontology-suggestion-alias { color: var(--text-muted); font-size: var(--font-ui-smaller); }
 
-/* 4. Rules for what VS Code adds. */
+/* Rules for what VS Code adds. */
 .tag-ontology-panel { --tag-ontology-color: var(--color-accent); } /* the script overrides it per view */
 .tag-ontology-sidebar { height: 100vh; }
 .tag-ontology-switch { display: flex; gap: 2px; }
-.tag-ontology-switch [aria-pressed="true"] { color: var(--interactive-accent); box-shadow: inset 0 0 0 1.5px var(--interactive-accent); }
+.tag-ontology-switch [aria-pressed="true"] { background: var(--vscode-button-background); color: var(--vscode-button-foreground); border-color: var(--vscode-button-border, var(--interactive-accent)); }
 .tag-ontology-notice { font-size: var(--font-ui-smaller); color: var(--text-muted); margin-bottom: 8px; }
 /* attachSuggest wraps its input in this, so the list below is placed against it. */
 .tag-ontology-suggest-anchor { position: relative; flex: none; }

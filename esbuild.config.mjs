@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
 import { isBuiltin } from 'node:module';
+import { resolve } from 'node:path';
 import { build } from 'esbuild';
 
 const common = {
@@ -7,6 +10,20 @@ const common = {
   metafile: true,
   charset: 'utf8',
   sourcemap: false,
+};
+
+const cspSafeForceGraph = {
+  name: 'csp-safe-force-graph',
+  setup(pluginBuild) {
+    pluginBuild.onResolve({ filter: /^float-tooltip$/ }, () => ({
+      path: resolve('src/webview/noop-tooltip.ts'),
+    }));
+    pluginBuild.onLoad({ filter: /force-graph[\\/]dist[\\/]force-graph\.mjs$/ }, async args => {
+      const src = await readFile(args.path, 'utf8');
+      assert.ok(src.includes('styleInject(css_248z);'), 'expected force-graph styleInject call');
+      return { contents: src.replace('styleInject(css_248z);', ''), loader: 'js' };
+    });
+  },
 };
 
 const host = await build({
@@ -30,11 +47,29 @@ const webview = await build({
   outfile: 'dist/webview.js',
 });
 
+const graph = await build({
+  ...common,
+  entryPoints: ['src/webview/graph-main.ts'],
+  platform: 'browser',
+  format: 'iife',
+  target: 'es2022',
+  minify: true,
+  plugins: [cspSafeForceGraph],
+  outfile: 'dist/graph.js',
+});
+
 await build({
   ...common,
   entryPoints: ['src/webview/sidebar.css'],
   minify: true,
   outfile: 'dist/webview.css',
+});
+
+await build({
+  ...common,
+  entryPoints: ['src/webview/graph.css'],
+  minify: true,
+  outfile: 'dist/graph.css',
 });
 
 await build({
@@ -54,3 +89,5 @@ const externals = result =>
 // The host may require only vscode and Node built-ins at runtime; everything else, the core included, is bundled.
 assert.deepEqual(externals(host).filter(path => !isBuiltin(path)), ['vscode']);
 assert.deepEqual(externals(webview), []);
+assert.deepEqual(externals(graph), []);
+assert.doesNotMatch(readFileSync('dist/graph.js', 'utf8'), /createElement\(["']style["']\)/);

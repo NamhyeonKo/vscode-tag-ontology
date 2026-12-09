@@ -16,7 +16,31 @@
  */
 import { el } from './dom.ts';
 
-export type IconName = 'arrow-left' | 'arrow-right' | 'home' | 'plus' | 'pencil' | 'x' | 'list-checks';
+export type IconName =
+  | 'arrow-left'
+  | 'arrow-right'
+  | 'home'
+  | 'plus'
+  | 'pencil'
+  | 'x'
+  | 'list-checks'
+  | 'share-2'
+  | 'network'
+  | 'list-tree'
+  | 'file-text'
+  | 'link'
+  | 'book-open-check'
+  | 'chevrons-down-up'
+  | 'chevrons-up-down'
+  | 'scan'
+  | 'locate-fixed'
+  | 'palette'
+  | 'bookmark-plus'
+  | 'settings'
+  | 'rotate-ccw'
+  | 'chevron-right'
+  | 'circle-small'
+  | 'circle-dot';
 
 const PATHS: Record<IconName, string[]> = {
   'arrow-left': ['m12 19-7-7 7-7', 'M19 12H5'],
@@ -32,16 +56,80 @@ const PATHS: Record<IconName, string[]> = {
   ],
   x: ['M18 6 6 18', 'm6 6 12 12'],
   'list-checks': ['m3 17 2 2 4-4', 'm3 7 2 2 4-4', 'M13 6h8', 'M13 12h8', 'M13 18h8'],
+  'share-2': [
+    'M21 5a3 3 0 1 1-6 0 3 3 0 0 1 6 0',
+    'M9 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0',
+    'M21 19a3 3 0 1 1-6 0 3 3 0 0 1 6 0',
+    'M8.59 13.51l6.83 3.98',
+    'M15.41 6.51l-6.82 3.98',
+  ],
+  network: [
+    'M10 2h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1z',
+    'M3 16h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1z',
+    'M17 16h4a1 1 0 0 1 1 1v4a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1v-4a1 1 0 0 1 1-1z',
+    'M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3',
+    'M12 12V8',
+  ],
+  'list-tree': [
+    'M21 12h-8',
+    'M21 6H8',
+    'M21 18h-8',
+    'M3 6v4c0 1.1.9 2 2 2h3',
+    'M3 10v6c0 1.1.9 2 2 2h3',
+  ],
+  'file-text': [
+    'M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z',
+    'M14 2v4a2 2 0 0 0 2 2h4',
+    'M10 9H8',
+    'M16 13H8',
+    'M16 17H8',
+  ],
+  link: [
+    'M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71',
+    'M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71',
+  ],
+  'book-open-check': [
+    'M12 21V7',
+    'm16 12 2 2 4-4',
+    'M22 6V4a1 1 0 0 0-1-1h-5a4 4 0 0 0-4 4 4 4 0 0 0-4-4H3a1 1 0 0 0-1 1v13a1 1 0 0 0 1 1h6a3 3 0 0 1 3 3 3 3 0 0 1 3-3h6a1 1 0 0 0 1-1v-1.3',
+  ],
+  'chevrons-down-up': ['m7 20 5-5 5 5', 'm7 4 5 5 5-5'],
+  'chevrons-up-down': ['m7 15 5 5 5-5', 'm7 9 5-5 5 5'],
+  scan: [
+    'M3 7V5a2 2 0 0 1 2-2h2',
+    'M17 3h2a2 2 0 0 1 2 2v2',
+    'M21 17v2a2 2 0 0 1-2 2h-2',
+    'M7 21H5a2 2 0 0 1-2-2v-2',
+  ],
+  'locate-fixed': [
+    'M2 12h3',
+    'M19 12h3',
+    'M12 2v3',
+    'M12 19v3',
+    'M19 12a7 7 0 1 1-14 0 7 7 0 0 1 14 0',
+    'M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0',
+  ],
+  palette: [
+    'M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z',
+    'M14.5 6.5a.5.5 0 1 1-1 0 .5.5 0 0 1 1 0',
+    'M18.5 10.5a.5.5 0 1 1-1 0 .5.5 0 0 1 1 0',
+    'M7.5 12.5a.5.5 0 1 1-1 0 .5.5 0 0 1 1 0',
+    'M9.5 7.5a.5.5 0 1 1-1 0 .5.5 0 0 1 1 0',
+  ],
+  'bookmark-plus': ['m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z', 'M12 7v6', 'M9 10h6'],
+  settings: [
+    'M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z',
+    'M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0',
+  ],
+  'rotate-ccw': ['M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8', 'M3 3v5h5'],
+  'chevron-right': ['m9 18 6-6-6-6'],
+  'circle-small': ['M18 12a6 6 0 1 1-12 0 6 6 0 0 1 12 0'],
+  'circle-dot': ['M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0', 'M13 12a1 1 0 1 1-2 0 1 1 0 0 1 2 0'],
 };
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
-/** A `button.clickable-icon` that draws the Lucide icon `name`, named for assistive tech and the tooltip by `label`. */
-export function iconButton(parent: Element, name: IconName, label: string, action: () => void): HTMLButtonElement {
-  const button = el(parent, 'button', {
-    cls: 'clickable-icon',
-    attrs: { type: 'button', 'aria-label': label, title: label },
-  });
+function buildSvg(name: IconName): SVGSVGElement {
   const svg = document.createElementNS(SVG_NS, 'svg');
   for (const [attr, value] of Object.entries({
     width: '16',
@@ -61,7 +149,21 @@ export function iconButton(parent: Element, name: IconName, label: string, actio
     path.setAttribute('d', d);
     svg.append(path);
   }
-  button.append(svg);
+  return svg;
+}
+
+/** Swap the SVG icon inside an existing button or icon container cleanly. */
+export function setButtonIcon(container: Element, name: IconName): void {
+  container.replaceChildren(buildSvg(name));
+}
+
+/** A `button.clickable-icon` that draws the Lucide icon `name`, named for assistive tech and the tooltip by `label`. */
+export function iconButton(parent: Element, name: IconName, label: string, action: () => void): HTMLButtonElement {
+  const button = el(parent, 'button', {
+    cls: 'clickable-icon',
+    attrs: { type: 'button', 'aria-label': label, title: label },
+  });
+  button.append(buildSvg(name));
   button.addEventListener('click', action);
   return button;
 }

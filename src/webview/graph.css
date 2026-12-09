@@ -1,0 +1,122 @@
+@import './theme.css';
+
+body.tag-ontology-graph-body { padding: 0; margin: 0; overflow: hidden; }
+.tag-ontology-2d { position: relative; width: 100vw; height: 100vh; overflow: hidden; background: var(--graph-bg); }
+.tag-ontology-2d-stage { position: absolute; inset: 0; }
+.tag-ontology-2d.is-pointing { cursor: pointer; }
+
+/* Rules replacing force-graph's injected <style> so CSP stays strict. */
+.force-graph-container canvas { display: block; user-select: none; outline: none; }
+.force-graph-container .clickable { cursor: pointer; }
+.force-graph-container .grabbable { cursor: grab; }
+.force-graph-container .grabbable:active { cursor: grabbing; }
+
+/* Overlay grid, copied from obsidian-tag-ontology/styles.css. */
+.tag-ontology-overlay {
+  position: absolute; inset: 16px 16px 12px; z-index: 2; pointer-events: none; overflow: hidden;
+  display: grid; grid-template: "tools tools tools" minmax(min-content, 1fr) "legend actions recenter" minmax(46px, auto) "status status status" auto / minmax(auto, 1fr) auto minmax(auto, 1fr); gap: 12px;
+}
+.tag-ontology-overlay > * { isolation: isolate; }
+.tag-ontology-tools { grid-area: tools; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.tag-ontology-tools > * { pointer-events: auto; }
+.tag-ontology-tools > *, .tag-ontology-layouts > *, .tag-ontology-actions > *, .tag-ontology-recenter > * { flex: none; }
+.tag-ontology-actions, .tag-ontology-recenter {
+  grid-area: actions; align-self: end; display: flex; gap: 8px; padding: 5px;
+  border: 1px solid var(--background-modifier-border); border-radius: 22px;
+  background: var(--vscode-editor-background); box-shadow: 0 4px 18px #0000001a; pointer-events: auto;
+}
+.tag-ontology-recenter { grid-area: recenter; justify-self: start; border-radius: 50%; }
+.tag-ontology-icon { width: 34px; height: 34px; padding: 0; border: 1px solid var(--vscode-contrastBorder, transparent); border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--background-secondary); box-shadow: none; color: var(--icon-color); }
+.tag-ontology-icon:hover { background: var(--background-modifier-hover); color: var(--icon-color-hover); }
+.tag-ontology-icon.is-active { color: var(--interactive-accent); box-shadow: inset 0 0 0 1.5px var(--interactive-accent); }
+.tag-ontology-icon.is-active:focus-visible { box-shadow: inset 0 0 0 1.5px var(--interactive-accent), 0 0 0 3px var(--background-modifier-border-focus); }
+.tag-ontology-icon.tag-ontology-toggle:not(.is-active) { color: var(--text-faint); }
+.tag-ontology-icon:disabled, .tag-ontology-icon:disabled:hover,
+.tag-ontology-icon[aria-disabled="true"], .tag-ontology-icon[aria-disabled="true"]:hover { background: var(--background-secondary); opacity: 0.45; cursor: default; }
+.tag-ontology-layouts { display: flex; flex-direction: column; gap: 8px; }
+.tag-ontology-separator { width: 20px; height: 1px; margin: 0 7px; background: var(--background-modifier-border); }
+.tag-ontology-overlay.is-compact > .tag-ontology-tools { flex-direction: row; flex-wrap: wrap; align-items: center; align-content: flex-start; margin-right: 48px; }
+.tag-ontology-overlay.is-compact > .tag-ontology-tools > .tag-ontology-layouts { flex: 0 1 auto; min-width: 34px; flex-direction: row; flex-wrap: wrap; }
+.tag-ontology-overlay.is-compact .tag-ontology-separator { width: 1px; height: 20px; margin: 0; }
+
+.tag-ontology-status { grid-area: status; font-size: var(--font-ui-smaller); color: var(--text-muted); }
+
+/* Depth color legend */
+.tag-ontology-legend {
+  grid-area: legend; justify-self: start; align-self: end; width: 42px; min-height: 0; max-height: 100%; overflow: hidden; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 4px 0;
+  border: 1px solid var(--background-modifier-border); border-radius: 12px;
+  background: var(--vscode-editor-background); box-shadow: 0 4px 18px #0000001a;
+  color: var(--text-normal); font-size: var(--font-ui-smaller); pointer-events: auto;
+}
+.tag-ontology-legend-action { flex: none; width: 30px; height: 30px; padding: 0; border-radius: var(--radius-s); }
+.tag-ontology-legend-palette { margin-bottom: 2px; }
+.tag-ontology-legend-save { position: relative; color: var(--interactive-accent); }
+.tag-ontology-legend-save::after { content: ''; position: absolute; top: 3px; right: 3px; width: 4px; height: 4px; border-radius: 50%; background: var(--interactive-accent); }
+.tag-ontology-legend-levels { flex: 0 1 auto; align-self: stretch; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; list-style: none; padding: 4px 0; margin: 0; scrollbar-width: none; }
+.tag-ontology-legend-levels li { position: relative; display: flex; align-items: center; gap: 5px; padding-left: 11px; white-space: nowrap; }
+.tag-ontology-legend-levels span { font-size: 10px; }
+.tag-ontology-sr { position: absolute; top: 0; left: 0; width: 1px; height: 1px; padding: 0; margin: 0; overflow: hidden; opacity: 0; white-space: nowrap; border: 0; pointer-events: none; }
+.tag-ontology-legend-swatch { --legend-color: var(--graph-node-tag); position: relative; flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--legend-color); box-shadow: 0 0 0 3px color-mix(in srgb, var(--legend-color) 15%, transparent); }
+.tag-ontology-legend-swatch .tag-ontology-legend-picker { position: absolute; inset: -4px; width: 17px; height: 17px; min-width: 0; min-height: 0; box-sizing: border-box; margin: 0; padding: 0; border: 0; opacity: 0; cursor: pointer; }
+.tag-ontology-legend-swatch:focus-within { outline: 2px solid var(--interactive-accent); outline-offset: 4px; }
+
+/* Legend palette popover menu */
+.tag-ontology-menu {
+  position: fixed; z-index: 20; min-width: 180px; max-width: 280px; max-height: 60vh; overflow-y: auto;
+  padding: 4px; border: 1px solid var(--background-modifier-border); border-radius: 6px;
+  background: var(--vscode-menu-background, var(--background-secondary));
+  color: var(--vscode-menu-foreground, var(--text-normal));
+  box-shadow: 0 4px 18px #00000033; font-size: var(--font-ui-small); pointer-events: auto;
+}
+.tag-ontology-menu-group { padding: 4px 8px 2px; font-size: var(--font-ui-smaller); font-weight: var(--font-semibold); color: var(--text-muted); }
+.tag-ontology-menu-sep { height: 1px; margin: 4px 0; background: var(--background-modifier-border); }
+.tag-ontology-menu-item {
+  display: flex; align-items: center; gap: 6px; width: 100%; text-align: left;
+  padding: 5px 8px; border: 0; border-radius: var(--radius-s); background: transparent;
+  color: inherit; font: inherit; cursor: pointer;
+}
+.tag-ontology-menu-item:hover, .tag-ontology-menu-item:focus-visible {
+  background: var(--vscode-menu-selectionBackground, var(--background-modifier-hover));
+  color: var(--vscode-menu-selectionForeground, var(--text-normal));
+  outline: none;
+}
+.tag-ontology-menu-check { width: 14px; text-align: center; color: var(--interactive-accent); flex: none; }
+
+/* Gear settings panel (right top) */
+.tag-ontology-graph-controls {
+  position: absolute; top: 16px; right: 16px; z-index: 3; width: 260px; max-height: calc(100vh - 76px);
+  display: flex; flex-direction: column; overflow-y: auto; padding: 10px 12px;
+  border: 1px solid var(--background-modifier-border); border-radius: 8px;
+  background: var(--vscode-editor-background); box-shadow: 0 4px 18px #00000024;
+  font-size: var(--font-ui-small); pointer-events: auto;
+}
+.tag-ontology-graph-controls.is-close {
+  width: auto; padding: 0; background: transparent; border-color: transparent; box-shadow: none; overflow: visible;
+}
+.tag-ontology-graph-controls-top { display: flex; justify-content: flex-end; gap: 4px; }
+.tag-ontology-graph-controls.is-close .tag-ontology-graph-controls-sections,
+.tag-ontology-graph-controls.is-close .tag-ontology-graph-controls-reset,
+.tag-ontology-graph-controls.is-close .tag-ontology-graph-controls-close { display: none; }
+.tag-ontology-graph-controls:not(.is-close) .tag-ontology-graph-controls-open { display: none; }
+.tag-ontology-graph-controls-open {
+  width: 34px; height: 34px; border-radius: 50%; background: var(--background-secondary);
+  border: 1px solid var(--background-modifier-border); box-shadow: 0 4px 18px #0000001a;
+}
+
+.tag-ontology-control-section { border-top: 1px solid var(--background-modifier-border); margin-top: 8px; padding-top: 6px; }
+.tag-ontology-control-heading {
+  display: flex; align-items: center; gap: 4px; width: 100%; padding: 4px 0; border: 0; background: transparent;
+  color: var(--text-normal); font-weight: var(--font-semibold); text-align: left;
+}
+.tag-ontology-control-heading:hover { background: transparent; color: var(--text-accent); }
+.tag-ontology-control-chevron { display: inline-flex; transition: transform 0.12s ease; transform: rotate(90deg); }
+.tag-ontology-control-section.is-collapsed .tag-ontology-control-chevron { transform: rotate(0deg); }
+.tag-ontology-control-section.is-collapsed .tag-ontology-control-body { display: none; }
+.tag-ontology-control-body { display: flex; flex-direction: column; gap: 8px; padding: 6px 0 4px; }
+.tag-ontology-control-search { width: 100%; }
+.tag-ontology-control-toggle { display: flex; align-items: center; justify-content: space-between; gap: 8px; cursor: pointer; }
+.tag-ontology-control-toggle input { accent-color: var(--interactive-accent); }
+.tag-ontology-control-slider { display: flex; flex-direction: column; gap: 2px; }
+.tag-ontology-control-slider-head { display: flex; justify-content: space-between; align-items: baseline; font-size: var(--font-ui-smaller); color: var(--text-muted); }
+.tag-ontology-control-slider input[type="range"] { width: 100%; padding: 0; border: 0; background: transparent; accent-color: var(--interactive-accent); }
+.tag-ontology-control-reset-section { width: 100%; margin-top: 2px; font-size: var(--font-ui-smaller); }

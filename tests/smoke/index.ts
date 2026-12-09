@@ -52,7 +52,7 @@ export async function run(): Promise<void> {
     { path: 'docs/guide.md', tags: ['retrieval'], links: ['README.md'] },
   ]);
   const commands = await vscode.commands.getCommands(true);
-  for (const id of ['tagOntology.reload', 'tagOntology.setUpProject', 'tagOntology.createDictionary']) {
+  for (const id of ['tagOntology.reload', 'tagOntology.setUpProject', 'tagOntology.createDictionary', 'tagOntology.openGraph']) {
     assert.ok(commands.includes(id), id);
   }
   // The webview bundle loads under the CSP and its 'ready' message reaches the host.
@@ -90,4 +90,23 @@ export async function run(): Promise<void> {
   );
   await api.receive({ type: 'show', source: 'project' });
   assert.equal(api.snapshot()?.source, 'project');
+
+  // The 2D graph panel loads dist/graph.js + dist/graph.css under strict CSP and persists workspace state.
+  await vscode.commands.executeCommand('tagOntology.openGraph');
+  await waitForWebviewReady(api.graphReady, 15_000, 'graph webview did not report ready');
+  await api.receiveGraph({ type: 'save-state', patch: { layout: 'tree', expanded: ['rag'] } });
+  assert.equal(api.graphState().layout, 'tree');
+  assert.deepEqual(api.graphState().expanded, ['rag']);
+  await api.receiveGraph({ type: 'open-document', source: 'project', path: 'README.md' });
+  assert.equal(vscode.window.activeTextEditor.document.uri.fsPath, join(projectRoot, 'README.md'));
+  await api.receive({ type: 'show', source: 'vault' });
+  await api.receiveGraph({ type: 'open-document', source: 'vault', path: 'notes/llm.md' });
+  assert.equal(vscode.window.activeTextEditor.document.uri.scheme, 'tag-ontology-vault');
+  assert.deepEqual(
+    [readFileSync(join(vaultRoot, 'tow/tag-dictionary.json')), readFileSync(join(projectRoot, '.tow/tag-dictionary.json'))],
+    before,
+  );
+  await api.receive({ type: 'show', source: 'project' });
+  await api.receiveGraph({ type: 'save-state', patch: { layout: 'force', expanded: [] } });
+  assert.equal(api.graphState().layout, 'force');
 }

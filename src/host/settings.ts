@@ -15,6 +15,11 @@ export function readSettings(get: (key: string) => unknown): ViewSettings {
       tagColor: get('colors.tagColor'),
       titleAccent: get('colors.titleAccent'),
       tagListStyle: get('sidebar.tagListStyle'),
+      focus: get('focus.enabled'),
+      focusDescendants: get('focus.descendants'),
+      focusNotes: get('focus.notes'),
+      enableTree: get('views.tree'),
+      enableTreeHorizontal: get('views.treeHorizontal'),
     },
     '.vscode',
   );
