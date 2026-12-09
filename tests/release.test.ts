@@ -80,7 +80,7 @@ test('release workflow defines tag trigger, checks, VSIX attestation, draft rele
     'gh release create',
     'publish-marketplace:',
     'publish-openvsx:',
-    'vsce publish --packagePath',
+    'vsce publish --oidc --packagePath',
     'ovsx publish',
     'id-token: write',
   ]) {

@@ -75,6 +75,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      id-token: write
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -84,12 +85,9 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: vsix
+      # Marketplace Trusted Publishing: the publisher's policy names this repository and release.yml.
       - name: Publish to Visual Studio Marketplace
-        env:
-          VSCE_PAT: ${{ secrets.VSCE_PAT }}
-        run: |
-          test -n "$VSCE_PAT" || { echo "Missing VSCE_PAT secret" >&2; exit 1; }
-          npx --no-install vsce publish --packagePath "tag-ontology-${GITHUB_REF_NAME}.vsix"
+        run: npx --no-install vsce publish --oidc --packagePath "tag-ontology-${GITHUB_REF_NAME}.vsix"
 
   publish-openvsx:
     needs: package
