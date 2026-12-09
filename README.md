@@ -45,3 +45,14 @@ The graph panel visualizes the tag hierarchy and document links across **Force**
 | `tagOntology.views.explorer` | Enable the ontology explorer mode button and command. |
 
 Depth color palette commands (Command Palette, category Tag Ontology): Choose Depth Color Palette, Add Depth Color Level, Remove Last Depth Color Level, Set Depth Level Color, Save Depth Color Palette As…, Manage Saved Palettes. They write the user settings above.
+
+## Packaging
+
+Build a local `.vsix` installer directly from source:
+
+```sh
+npm ci
+npm run package
+```
+
+See [`CONTRIBUTING.md`](CONTRIBUTING.md) for the release checklist and automated publishing workflow.
