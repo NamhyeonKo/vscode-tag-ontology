@@ -1,0 +1,10 @@
+{
+  "rag": {
+    "description": "Retrieval-augmented generation.",
+    "broader": []
+  },
+  "retrieval": {
+    "description": "Finding relevant context for generation.",
+    "broader": ["rag"]
+  }
+}

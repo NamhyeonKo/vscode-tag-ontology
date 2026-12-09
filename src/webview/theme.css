@@ -1,0 +1,58 @@
+/* Shared VS Code -> plugin CSS variable bridge and base element styling. */
+body {
+  --background-primary: var(--vscode-sideBar-background);
+  --background-secondary: var(--vscode-editorWidget-background);
+  --background-modifier-border: var(--vscode-widget-border, var(--vscode-panel-border));
+  --background-modifier-border-focus: var(--vscode-focusBorder);
+  --background-modifier-hover: var(--vscode-list-hoverBackground);
+  --text-normal: var(--vscode-foreground);
+  --text-muted: var(--vscode-descriptionForeground);
+  --text-faint: var(--vscode-disabledForeground);
+  --text-accent: var(--vscode-textLink-foreground);
+  --text-error: var(--vscode-errorForeground);
+  --interactive-accent: var(--vscode-button-background);
+  --color-accent: var(--vscode-button-background);
+  --icon-color: var(--vscode-icon-foreground);
+  --icon-color-hover: var(--vscode-foreground);
+  --graph-bg: var(--vscode-editor-background);
+  --graph-node: var(--vscode-descriptionForeground);
+  --graph-node-tag: var(--vscode-charts-green);
+  --graph-line: var(--vscode-editorWidget-border, var(--vscode-panel-border));
+  --graph-text: var(--vscode-foreground);
+  --font-ui-small: var(--vscode-font-size);
+  --font-ui-smaller: calc(var(--vscode-font-size) - 1px);
+  --font-semibold: 600;
+  --font-interface: var(--vscode-font-family);
+  --radius-s: 4px;
+  font-family: var(--vscode-font-family);
+  color: var(--text-normal);
+}
+
+button { background: var(--vscode-button-secondaryBackground); color: var(--vscode-button-secondaryForeground); border: 1px solid transparent; border-radius: var(--radius-s); padding: 4px 12px; font: inherit; cursor: pointer; }
+button.mod-cta { background: var(--vscode-button-background); color: var(--vscode-button-foreground); }
+button.mod-warning { background: transparent; color: var(--vscode-errorForeground); border-color: var(--vscode-errorForeground); }
+button:disabled { opacity: 0.5; cursor: default; }
+input, textarea { box-sizing: border-box; background: var(--vscode-input-background); color: var(--vscode-input-foreground); border: 1px solid var(--vscode-input-border, transparent); border-radius: var(--radius-s); padding: 4px 6px; font: inherit; }
+input:focus, textarea:focus { outline: 1px solid var(--background-modifier-border-focus); }
+.clickable-icon { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; padding: 0; border: none; background: transparent; color: var(--icon-color); }
+.clickable-icon:hover { background: var(--background-modifier-hover); color: var(--icon-color-hover); }
+.tag { color: var(--tag-color); background: var(--tag-background); border: 1px solid var(--tag-border-color); border-radius: 1em; padding: 0 0.6em; text-decoration: none; }
+.tag:hover { color: var(--tag-color-hover); background: var(--tag-background-hover); }
+.tag-ontology-tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 8px; }
+.tag-ontology-muted { color: var(--text-muted); }
+.tag-ontology-suggestion-tag { font-weight: var(--font-semibold); }
+.tag-ontology-suggestion-alias { color: var(--text-muted); font-size: var(--font-ui-smaller); }
+/* attachSuggest wraps its input in this, so the list below is placed against it. */
+.tag-ontology-suggest-anchor { position: relative; flex: none; }
+.tag-ontology-suggest { position: absolute; left: 0; right: 0; box-sizing: border-box; min-width: 12em; max-width: 100%; max-height: 50vh; overflow-y: auto; z-index: 20; margin: 2px 0 0; padding: 4px; list-style: none; background: var(--vscode-editorSuggestWidget-background); border: 1px solid var(--background-modifier-border); border-radius: var(--radius-s); text-align: left; }
+.tag-ontology-suggest li { padding: 4px 6px; border-radius: var(--radius-s); cursor: pointer; }
+.tag-ontology-suggest [aria-selected="true"], .tag-ontology-suggest li:hover { background: var(--vscode-list-activeSelectionBackground); color: var(--vscode-list-activeSelectionForeground); }
+hr { border: none; border-top: 1px solid var(--background-modifier-border); }
+/* Classes that set `display` would otherwise defeat the hidden attribute. */
+[hidden] { display: none !important; }
+
+body.vscode-high-contrast,
+body.vscode-high-contrast-light {
+  --interactive-accent: var(--vscode-focusBorder, var(--vscode-textLink-foreground));
+  --color-accent: var(--vscode-focusBorder, var(--vscode-textLink-foreground));
+}

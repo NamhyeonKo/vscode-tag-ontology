@@ -1,0 +1,115 @@
+name: Release
+
+on:
+  push:
+    tags: ['[0-9]*.[0-9]*.[0-9]*']
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [22.18.0, 24]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+      - run: npm ci
+      - run: node scripts/check-release.mjs
+      - run: npm run lint
+      - run: npm test
+      - run: npm run check:package
+
+  smoke:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        vscode: ['1.90.0', 'stable']
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: xvfb-run -a npm run test:host
+        env:
+          VSCODE_VERSION: ${{ matrix.vscode }}
+
+  package:
+    needs: [check, smoke]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: node scripts/check-release.mjs
+      - run: npx --no-install vsce package --no-dependencies --out "tag-ontology-${GITHUB_REF_NAME}.vsix"
+      - name: Attest VSIX provenance
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: tag-ontology-*.vsix
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vsix
+          path: tag-ontology-*.vsix
+          if-no-files-found: error
+      - name: Create draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "$GITHUB_REF_NAME" --generate-notes "tag-ontology-${GITHUB_REF_NAME}.vsix"
+
+  publish-marketplace:
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          name: vsix
+      # Marketplace Trusted Publishing: the publisher's policy names this repository and release.yml.
+      - name: Publish to Visual Studio Marketplace
+        run: npx --no-install vsce publish --oidc --packagePath "tag-ontology-${GITHUB_REF_NAME}.vsix"
+
+  publish-openvsx:
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          name: vsix
+      - name: Publish to Open VSX
+        env:
+          OVSX_PAT: ${{ secrets.OVSX_PAT }}
+        run: |
+          if [ -n "$OVSX_PAT" ]; then
+            npx --no-install ovsx publish "tag-ontology-${GITHUB_REF_NAME}.vsix"
+          else
+            npx --no-install ovsx publish --trusted-publishing "tag-ontology-${GITHUB_REF_NAME}.vsix"
+          fi

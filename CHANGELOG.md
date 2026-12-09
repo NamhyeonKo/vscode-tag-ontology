@@ -1,0 +1,15 @@
+# Changelog
+
+## Unreleased
+
+## 0.1.0 — 2026-12-09
+
+First release, built on `tag-ontology` 0.4.0.
+
+- Extension skeleton: project/vault dictionary discovery, document collection, save and import pipeline, Reload / Set Up Project / Create Dictionary commands.
+- Sidebar dictionary panel: search, home (root and all tags), tag details with back/forward history, edit form (add, edit, rename, delete preview, conflict detection), dictionary check. Settings for language, kebab-case names, colors and tag list style; UI in 11 languages. Open project documents; switch to a connected vault, open its notes read-only and import concepts into the project.
+- Depth color palettes: choose, resize, set a level's color, save and delete palettes (settings `colors.levelColors`, `colors.savedPalettes` and commands).
+- 2D graph panel (`Tag Ontology: Open Graph`): Force, Vertical tree, and Horizontal tree layouts; toolbar (Notes, Related, Check, Collapse/Expand all, Fit, Re-center), depth color legend, gear controls (Filters, Display, Forces), focus and tree view settings, `workspaceState` persistence, and bidirectional sidebar sync.
+- Mind map & Ontology explorer (beta): added Mind map branch view (`minZoom` fit/anchor, start screen, right-click open in new tab) and card-based Ontology explorer (`Tag Ontology: Open Ontology Explorer`, `views.explorer`, context menus, SVG tag/note/group cards, and sidebar note/group views).
+- 3D graph (beta): added Three.js / WebGL 3D force-directed graph mode (`Tag Ontology: Open 3D graph`, `views.graph3d`, instanced spheres and arrows, thick cylinder links, perspective-scaled `SpriteText` labels, depth fog, drag-tension spring-back, and camera flight).
+- Distribution & packaging: added GitHub Actions release workflow (Visual Studio Marketplace via `vsce` with Trusted Publishing (OIDC), Open VSX via `ovsx` with PAT or Trusted Publishing, SLSA VSIX provenance attestation, draft GitHub Release), `scripts/check-release.mjs`, bundled third-party license notices (`scripts/notices.mjs`), Marketplace metadata, and release documentation.

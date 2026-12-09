@@ -1,0 +1,324 @@
+{
+  "name": "tag-ontology",
+  "displayName": "Tag Ontology",
+  "publisher": "namhyeonko",
+  "description": "Link your tags the way you link notes, with parents, children, and related tags. Explore your tag hierarchy in interactive 2D and 3D graph views with tree layouts.",
+  "author": "NamhyeonKo",
+  "version": "0.1.0",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/NamhyeonKo/vscode-tag-ontology.git"
+  },
+  "bugs": {
+    "url": "https://github.com/NamhyeonKo/vscode-tag-ontology/issues"
+  },
+  "homepage": "https://github.com/NamhyeonKo/vscode-tag-ontology#readme",
+  "keywords": [
+    "markdown",
+    "tags",
+    "ontology",
+    "knowledge-graph",
+    "obsidian",
+    "tow"
+  ],
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Visualization",
+    "Other"
+  ],
+  "activationEvents": [],
+  "main": "./dist/extension.cjs",
+  "contributes": {
+    "commands": [
+      {
+        "command": "tagOntology.reload",
+        "title": "%command.reload%",
+        "category": "Tag Ontology"
+      },
+      {
+        "command": "tagOntology.openGraph",
+        "title": "%command.openGraph%",
+        "category": "Tag Ontology"
+      },
+      {
+        "command": "tagOntology.open3dGraph",
+        "title": "%command.open3dGraph%",
+        "category": "Tag Ontology"
+      },
+      {
+        "command": "tagOntology.openExplorer",
+        "title": "%command.openExplorer%",
+        "category": "Tag Ontology"
+      },
+      {
+        "command": "tagOntology.setUpProject",
+        "title": "%command.setUpProject%",
+        "category": "Tag Ontology"
+      },
+      {
+        "command": "tagOntology.createDictionary",
+        "title": "%command.createDictionary%",
+        "category": "Tag Ontology"
+      },
+      {
+        "command": "tagOntology.choosePalette",
+        "title": "%command.choosePalette%",
+        "category": "Tag Ontology"
+      },
+      {
+        "command": "tagOntology.addPaletteLevel",
+        "title": "%command.addPaletteLevel%",
+        "category": "Tag Ontology"
+      },
+      {
+        "command": "tagOntology.removePaletteLevel",
+        "title": "%command.removePaletteLevel%",
+        "category": "Tag Ontology"
+      },
+      {
+        "command": "tagOntology.setPaletteColor",
+        "title": "%command.setPaletteColor%",
+        "category": "Tag Ontology"
+      },
+      {
+        "command": "tagOntology.savePaletteAs",
+        "title": "%command.savePaletteAs%",
+        "category": "Tag Ontology"
+      },
+      {
+        "command": "tagOntology.managePalettes",
+        "title": "%command.managePalettes%",
+        "category": "Tag Ontology"
+      }
+    ],
+    "views": {
+      "tagOntology": [
+        {
+          "type": "webview",
+          "id": "tagOntology.sidebar",
+          "name": "%view.sidebar%"
+        }
+      ]
+    },
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "tagOntology",
+          "title": "%view.container%",
+          "icon": "media/tags.svg"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "%config.title%",
+      "properties": {
+        "tagOntology.language": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "en",
+            "ko",
+            "ja",
+            "zh",
+            "zh-TW",
+            "es",
+            "fr",
+            "de",
+            "pt-BR",
+            "ru",
+            "it"
+          ],
+          "enumDescriptions": [
+            "%config.language.auto%",
+            "English",
+            "한국어",
+            "日本語",
+            "简体中文",
+            "繁體中文",
+            "Español",
+            "Français",
+            "Deutsch",
+            "Português (Brasil)",
+            "Русский",
+            "Italiano"
+          ],
+          "default": "auto",
+          "description": "%config.language%"
+        },
+        "tagOntology.kebabNames": {
+          "type": "boolean",
+          "default": false,
+          "description": "%config.kebabNames%"
+        },
+        "tagOntology.colors.mode": {
+          "type": "string",
+          "enum": [
+            "default",
+            "single",
+            "depth"
+          ],
+          "enumDescriptions": [
+            "%config.colors.mode.default%",
+            "%config.colors.mode.single%",
+            "%config.colors.mode.depth%"
+          ],
+          "default": "default",
+          "description": "%config.colors.mode%"
+        },
+        "tagOntology.colors.palette": {
+          "type": "string",
+          "enum": [
+            "default",
+            "pastel",
+            "blue-gradient",
+            "purple-gradient",
+            "warm",
+            "rainbow"
+          ],
+          "default": "default",
+          "description": "%config.colors.palette%"
+        },
+        "tagOntology.colors.levelColors": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "format": "color-hex"
+          },
+          "default": [],
+          "description": "%config.colors.levelColors%"
+        },
+        "tagOntology.colors.savedPalettes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "colors": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^#[0-9a-fA-F]{6}$",
+                  "format": "color-hex"
+                }
+              }
+            },
+            "required": [
+              "name",
+              "colors"
+            ]
+          },
+          "default": [],
+          "description": "%config.colors.savedPalettes%"
+        },
+        "tagOntology.colors.tagColor": {
+          "type": "string",
+          "pattern": "^(#[0-9a-fA-F]{6})?$",
+          "default": "",
+          "description": "%config.colors.tagColor%"
+        },
+        "tagOntology.colors.titleAccent": {
+          "type": "boolean",
+          "default": true,
+          "description": "%config.colors.titleAccent%"
+        },
+        "tagOntology.sidebar.tagListStyle": {
+          "type": "string",
+          "enum": [
+            "chips",
+            "list"
+          ],
+          "enumDescriptions": [
+            "%config.sidebar.tagListStyle.chips%",
+            "%config.sidebar.tagListStyle.list%"
+          ],
+          "default": "chips",
+          "description": "%config.sidebar.tagListStyle%"
+        },
+        "tagOntology.focus.enabled": {
+          "type": "boolean",
+          "default": false,
+          "description": "%config.focus.enabled%"
+        },
+        "tagOntology.focus.descendants": {
+          "type": "boolean",
+          "default": true,
+          "description": "%config.focus.descendants%"
+        },
+        "tagOntology.focus.notes": {
+          "type": "boolean",
+          "default": true,
+          "description": "%config.focus.notes%"
+        },
+        "tagOntology.views.tree": {
+          "type": "boolean",
+          "default": true,
+          "description": "%config.views.tree%"
+        },
+        "tagOntology.views.treeHorizontal": {
+          "type": "boolean",
+          "default": true,
+          "description": "%config.views.treeHorizontal%"
+        },
+        "tagOntology.views.graph3d": {
+          "type": "boolean",
+          "default": true,
+          "description": "%config.views.graph3d%"
+        },
+        "tagOntology.views.explorer": {
+          "type": "boolean",
+          "default": true,
+          "description": "%config.views.explorer%"
+        }
+      }
+    },
+    "menus": {
+      "commandPalette": [
+        {
+          "command": "tagOntology.open3dGraph",
+          "when": "config.tagOntology.views.graph3d"
+        },
+        {
+          "command": "tagOntology.openExplorer",
+          "when": "config.tagOntology.views.explorer"
+        }
+      ]
+    }
+  },
+  "scripts": {
+    "build": "tsc --noEmit && node esbuild.config.mjs",
+    "test": "node --test tests/*.test.ts",
+    "test:host": "node esbuild.config.mjs && node scripts/smoke.mjs",
+    "lint": "eslint .",
+    "check:package": "npm run build && node scripts/check-package.mjs",
+    "vscode:prepublish": "npm run build",
+    "package": "vsce package --no-dependencies"
+  },
+  "devDependencies": {
+    "@types/node": "20.19.43",
+    "@types/three": "0.186.0",
+    "@types/vscode": "1.90.0",
+    "@vscode/test-electron": "3.1.0",
+    "@vscode/vsce": "4.1.1",
+    "esbuild": "0.25.5",
+    "eslint": "9.39.5",
+    "ovsx": "1.4.0",
+    "typescript": "5.8.3",
+    "typescript-eslint": "8.72.0"
+  },
+  "dependencies": {
+    "3d-force-graph": "1.80.1",
+    "cytoscape": "3.34.4",
+    "force-graph": "1.52.1",
+    "tag-ontology": "0.4.0",
+    "three": "0.186.1",
+    "three-spritetext": "1.10.0"
+  }
+}
