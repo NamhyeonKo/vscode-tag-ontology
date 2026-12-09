@@ -2,30 +2,37 @@ import { readFileSync, realpathSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { relative, sep } from 'node:path';
 import * as vscode from 'vscode';
-import { isWellFormed, type Change, type RawDictionary } from 'tag-ontology';
+import { Ontology, isWellFormed, type Change, type RawDictionary } from 'tag-ontology';
 import {
   choosePalette, deletePalette, editPalette, getLocale, paletteGroups, paletteSelection, PaletteValidationError,
   resizePalette, resolveLocale, savePalette, setLocale, t, tPlural, type ViewSettings,
 } from 'tag-ontology/view';
 import { createDictionary, importChanges, missingBroader, saveChanges } from './host/dictionary.ts';
+import { ancestorsToExpand, coerceLayout, pruneExpanded, toggleExpandedList } from './host/graph-sync.ts';
 import { paletteUpdates } from './host/palettes.ts';
 import { ConfigError } from './host/project.ts';
 import { readSettings } from './host/settings.ts';
 import { setUpProject } from './host/setup.ts';
 import { documentFile, isWatched, noteInRoot, readSnapshot, type Snapshot, type Source } from './host/snapshot.ts';
+import { mergeGraphState, sanitizeGraphState, type GraphState, type GraphStatePatch, type Layout2D } from './host/state.ts';
 import { vt } from './i18n.ts';
-import type { HostMessage, WebviewMessage } from './messages.ts';
+import type { GraphHostMessage, GraphWebviewMessage, HostMessage, WebviewMessage } from './messages.ts';
 
 /** URI scheme of the read-only virtual documents that show connected-vault notes. */
 const VAULT_SCHEME = 'tag-ontology-vault';
+const GRAPH_STATE_KEY = 'tagOntology.graphState';
 
 /** Extension public API exposed from `activate` for integration and smoke tests. */
 export interface Api {
   snapshot(): Snapshot | undefined;
   reload(): Promise<Snapshot | undefined>;
   webviewReady: Promise<void>;
-  /** Handle a raw webview message as the webview would send it. For smoke tests. */
+  /** Handle a raw sidebar webview message as the webview would send it. For smoke tests. */
   receive(raw: unknown): Promise<void>;
+  graphReady: Promise<void>;
+  graphState(): GraphState;
+  /** Handle a raw graph webview message as the graph webview would send it. For smoke tests. */
+  receiveGraph(raw: unknown): Promise<void>;
 }
 
 let activeDebounce: ReturnType<typeof setTimeout> | undefined;
@@ -65,6 +72,10 @@ function isChange(value: unknown): value is Change {
   return false;
 }
 
+function isLayout2D(value: unknown): value is Layout2D {
+  return value === 'force' || value === 'tree' || value === 'tree-horizontal';
+}
+
 function asWebviewMessage(raw: unknown): WebviewMessage | null {
   if (!isRecord(raw) || typeof raw.type !== 'string') {
     return null;
@@ -73,6 +84,7 @@ function asWebviewMessage(raw: unknown): WebviewMessage | null {
     case 'ready':
     case 'create-dictionary':
     case 'set-up-project':
+    case 'fit-graph':
       return { type: raw.type };
     case 'import-concept':
       return typeof raw.tag === 'string' ? { type: 'import-concept', tag: raw.tag } : null;
@@ -86,15 +98,128 @@ function asWebviewMessage(raw: unknown): WebviewMessage | null {
       return isChange(raw.change) && isRecord(raw.base)
         ? { type: 'save-change', change: raw.change, base: raw.base as RawDictionary }
         : null;
+    case 'open-graph':
+      return raw.tag === undefined || typeof raw.tag === 'string'
+        ? { type: 'open-graph', ...(raw.tag !== undefined && { tag: raw.tag }) }
+        : null;
+    case 'select-tag':
+      return raw.tag === null || typeof raw.tag === 'string'
+        ? { type: 'select-tag', tag: raw.tag }
+        : null;
+    case 'reveal-tag':
+    case 'toggle-expand':
+      return typeof raw.tag === 'string' ? { type: raw.type, tag: raw.tag } : null;
     default:
       return null;
   }
 }
 
-function webviewHtml(webview: vscode.Webview, extensionUri: vscode.Uri): string {
-  const scriptUri = webview.asWebviewUri(vscode.Uri.joinPath(extensionUri, 'dist', 'webview.js'));
-  const styleUri = webview.asWebviewUri(vscode.Uri.joinPath(extensionUri, 'dist', 'webview.css'));
+function asGraphStatePatch(raw: Record<string, unknown>): GraphStatePatch {
+  const patch: GraphStatePatch = {};
+  if (isLayout2D(raw.layout)) {
+    patch.layout = raw.layout;
+  }
+  if (Array.isArray(raw.expanded)) {
+    patch.expanded = raw.expanded.filter((tag): tag is string => typeof tag === 'string');
+  }
+  if (typeof raw.showNotes === 'boolean') {
+    patch.showNotes = raw.showNotes;
+  }
+  if (typeof raw.showRelated === 'boolean') {
+    patch.showRelated = raw.showRelated;
+  }
+  if (isRecord(raw.filters)) {
+    patch.filters = {
+      ...(typeof raw.filters.search === 'string' && { search: raw.filters.search }),
+      ...(typeof raw.filters.orphans === 'boolean' && { orphans: raw.filters.orphans }),
+    };
+  }
+  if (isRecord(raw.display)) {
+    patch.display = {
+      ...(typeof raw.display.arrows === 'boolean' && { arrows: raw.display.arrows }),
+      ...(typeof raw.display.textFadeThreshold === 'number' && { textFadeThreshold: raw.display.textFadeThreshold }),
+      ...(typeof raw.display.nodeSize === 'number' && { nodeSize: raw.display.nodeSize }),
+      ...(typeof raw.display.linkThickness === 'number' && { linkThickness: raw.display.linkThickness }),
+      ...(typeof raw.display.labelSize === 'number' && { labelSize: raw.display.labelSize }),
+    };
+  }
+  if (isRecord(raw.forces)) {
+    patch.forces = {
+      ...(typeof raw.forces.center === 'number' && { center: raw.forces.center }),
+      ...(typeof raw.forces.repel === 'number' && { repel: raw.forces.repel }),
+      ...(typeof raw.forces.link === 'number' && { link: raw.forces.link }),
+      ...(typeof raw.forces.distance === 'number' && { distance: raw.forces.distance }),
+      ...(typeof raw.forces.dragTension === 'boolean' && { dragTension: raw.forces.dragTension }),
+    };
+  }
+  return patch;
+}
+
+function asGraphWebviewMessage(raw: unknown): GraphWebviewMessage | null {
+  if (!isRecord(raw) || typeof raw.type !== 'string') {
+    return null;
+  }
+  switch (raw.type) {
+    case 'graph-ready':
+    case 'open-check':
+    case 'save-palette':
+      return { type: raw.type };
+    case 'save-state':
+      return isRecord(raw.patch) ? { type: 'save-state', patch: asGraphStatePatch(raw.patch) } : null;
+    case 'click-tag':
+      return typeof raw.tag === 'string' && typeof raw.double === 'boolean'
+        ? { type: 'click-tag', tag: raw.tag, double: raw.double }
+        : null;
+    case 'open-document':
+      return (raw.source === 'project' || raw.source === 'vault') && typeof raw.path === 'string'
+        ? { type: 'open-document', source: raw.source, path: raw.path }
+        : null;
+    case 'choose-palette':
+      return typeof raw.key === 'string' ? { type: 'choose-palette', key: raw.key } : null;
+    case 'set-palette-color':
+      return typeof raw.depth === 'number' && Number.isInteger(raw.depth) && typeof raw.color === 'string'
+        ? { type: 'set-palette-color', depth: raw.depth, color: raw.color }
+        : null;
+    case 'open-graph': {
+      if (raw.layout !== undefined && !isLayout2D(raw.layout)) {
+        return null;
+      }
+      if (raw.newTab !== undefined && typeof raw.newTab !== 'boolean') {
+        return null;
+      }
+      return {
+        type: 'open-graph',
+        ...(raw.layout !== undefined && { layout: raw.layout }),
+        ...(raw.newTab !== undefined && { newTab: raw.newTab }),
+      };
+    }
+    default:
+      return null;
+  }
+}
+
+function tryOntology(snapshot: Snapshot | undefined): Ontology | undefined {
+  if (!snapshot?.dictionary.exists || snapshot.raw === undefined) {
+    return undefined;
+  }
+  try {
+    return new Ontology(snapshot.raw, snapshot.documents);
+  } catch {
+    return undefined;
+  }
+}
+
+function webviewHtml(
+  webview: vscode.Webview,
+  extensionUri: vscode.Uri,
+  scriptFile = 'webview.js',
+  styleFile = 'webview.css',
+  bodyClass?: string,
+): string {
+  const scriptUri = webview.asWebviewUri(vscode.Uri.joinPath(extensionUri, 'dist', scriptFile));
+  const styleUri = webview.asWebviewUri(vscode.Uri.joinPath(extensionUri, 'dist', styleFile));
   const csp = `default-src 'none'; script-src ${webview.cspSource}; style-src ${webview.cspSource};`;
+  const bodyTag = bodyClass ? `<body class="${bodyClass}">` : '<body>';
   return [
     '<!DOCTYPE html>',
     '<html lang="en">',
@@ -105,12 +230,17 @@ function webviewHtml(webview: vscode.Webview, extensionUri: vscode.Uri): string 
     `  <link rel="stylesheet" href="${styleUri.toString()}">`,
     '  <title>Tag Ontology</title>',
     '</head>',
-    '<body>',
+    bodyTag,
     '  <div id="root"></div>',
     `  <script src="${scriptUri.toString()}"></script>`,
     '</body>',
     '</html>',
   ].join('\n');
+}
+
+interface GraphSession {
+  panel: vscode.WebviewPanel;
+  ready: boolean;
 }
 
 /** Activate the Tag Ontology extension for the first open workspace folder. */
@@ -123,6 +253,12 @@ export function activate(context: vscode.ExtensionContext): Api {
     setLocale(resolveLocale(settings.language, vscode.env.language));
   };
   applyLocale();
+
+  const initialGraphState = sanitizeGraphState(context.workspaceState.get(GRAPH_STATE_KEY));
+  let graphState: GraphState = {
+    ...initialGraphState,
+    layout: coerceLayout(initialGraphState.layout, settings),
+  };
 
   /** Write a core palette change to the user settings; the configuration listener then re-reads and reposts them. */
   const writePalette = async (change: Partial<ViewSettings> | undefined, failure?: 'notice.deletePaletteFailed'): Promise<void> => {
@@ -152,6 +288,7 @@ export function activate(context: vscode.ExtensionContext): Api {
   let vaultSnapshot: Snapshot | undefined;
   let shown: Source = 'project';
   let shownSnapshot: Snapshot | undefined;
+  let selectedTag: string | null = null;
 
   let currentView: vscode.WebviewView | undefined;
   let viewReady = false;
@@ -159,6 +296,16 @@ export function activate(context: vscode.ExtensionContext): Api {
   const webviewReady = new Promise<void>(resolve => {
     resolveWebviewReady = resolve;
   });
+
+  const graphPanels = new Set<GraphSession>();
+  let resolveGraphReady: (() => void) | undefined;
+  const graphReady = new Promise<void>(resolve => {
+    resolveGraphReady = resolve;
+  });
+
+  let pendingCenterTag: string | undefined;
+  let pendingSidebarTag: string | undefined;
+  let pendingSidebarCheck = false;
 
   // Counts saved replies, so a request that ends without one can still be answered.
   let savedPosts = 0;
@@ -171,14 +318,115 @@ export function activate(context: vscode.ExtensionContext): Api {
     }
   };
 
+  const postToGraph = (session: GraphSession, message: GraphHostMessage): void => {
+    if (session.ready) {
+      void Promise.resolve(session.panel.webview.postMessage(message)).catch(() => undefined);
+    }
+  };
+
+  const broadcastGraph = (message: GraphHostMessage): void => {
+    for (const session of graphPanels) {
+      postToGraph(session, message);
+    }
+  };
+
+  const postGraphStatus = (): void => {
+    postMessage({ type: 'graph-status', open: graphPanels.size > 0, expanded: graphState.expanded });
+  };
+
+  const updateGraphState = async (patch: GraphStatePatch): Promise<void> => {
+    const merged = mergeGraphState(graphState, patch);
+    graphState = { ...merged, layout: coerceLayout(merged.layout, settings) };
+    await context.workspaceState.update(GRAPH_STATE_KEY, graphState);
+    broadcastGraph({ type: 'state', state: graphState });
+    postGraphStatus();
+  };
+
   const postSettings = (): void => {
-    postMessage({ type: 'settings', settings, locale: getLocale() });
+    const locale = getLocale();
+    postMessage({ type: 'settings', settings, locale });
+    broadcastGraph({ type: 'settings', settings, locale });
   };
 
   const postSnapshot = (reply = false): void => {
     if (shownSnapshot) {
       postMessage({ type: 'snapshot', snapshot: shownSnapshot, vault: project?.vault ?? null, ...reply && { reply } });
+      broadcastGraph({ type: 'snapshot', snapshot: shownSnapshot, vault: project?.vault ?? null });
     }
+  };
+
+  const openDocument = async (source: Source, path: string): Promise<void> => {
+    // Only paths listed in the visible snapshot open; anything else (../x.md, absolute, excluded) is refused.
+    const visible = shownSnapshot?.source === source ? shownSnapshot : undefined;
+    const file = visible ? documentFile(visible, path) : null;
+    if (!file) {
+      void vscode.window.showWarningMessage(t('notice.noteMissing'));
+      return;
+    }
+    const uri = vscode.Uri.file(file);
+    try {
+      await vscode.window.showTextDocument(source === 'vault' ? uri.with({ scheme: VAULT_SCHEME }) : uri, {
+        preview: true,
+      });
+    } catch (error) {
+      void vscode.window.showErrorMessage(t('notice.openNoteFailed', { error: errorMessage(error) }));
+    }
+  };
+
+  const revealSidebar = async (): Promise<void> => {
+    if (!currentView || !currentView.visible) {
+      await vscode.commands.executeCommand('tagOntology.sidebar.focus');
+    }
+  };
+
+  const openGraphPanel = async (options?: { layout?: Layout2D; newTab?: boolean; revealTag?: string }): Promise<void> => {
+    if (options?.layout) {
+      await updateGraphState({ layout: options.layout });
+    }
+    if (options?.revealTag) {
+      selectedTag = options.revealTag;
+      const model = tryOntology(shownSnapshot);
+      if (model && model.entries.has(options.revealTag)) {
+        const expanded = ancestorsToExpand(model, graphState.expanded, options.revealTag);
+        if (expanded.length !== graphState.expanded.length || expanded.some((tag, i) => tag !== graphState.expanded[i])) {
+          await updateGraphState({ expanded });
+        }
+      }
+      pendingCenterTag = options.revealTag;
+    }
+    if (!options?.newTab && graphPanels.size > 0) {
+      const existing = [...graphPanels].at(-1)!;
+      existing.panel.reveal();
+      if (existing.ready && options?.revealTag) {
+        postToGraph(existing, { type: 'selection', tag: selectedTag });
+        postToGraph(existing, { type: 'center-tag', tag: options.revealTag });
+        pendingCenterTag = undefined;
+      }
+      return;
+    }
+    const panel = vscode.window.createWebviewPanel(
+      'tagOntology.graph',
+      t('commands.openGraph'),
+      vscode.ViewColumn.Active,
+      {
+        enableScripts: true,
+        retainContextWhenHidden: true,
+        localResourceRoots: [vscode.Uri.joinPath(context.extensionUri, 'dist')],
+      },
+    );
+    panel.iconPath = vscode.Uri.joinPath(context.extensionUri, 'media', 'tags.svg');
+    const session: GraphSession = { panel, ready: false };
+    graphPanels.add(session);
+    panel.webview.html = webviewHtml(panel.webview, context.extensionUri, 'graph.js', 'graph.css', 'tag-ontology-graph-body');
+    const listener = panel.webview.onDidReceiveMessage((raw: unknown) => {
+      void handleGraphMessage(session, raw).catch(showError);
+    });
+    panel.onDidDispose(() => {
+      listener.dispose();
+      graphPanels.delete(session);
+      postGraphStatus();
+    });
+    postGraphStatus();
   };
 
   const reload = async (): Promise<Snapshot | undefined> => {
@@ -190,7 +438,7 @@ export function activate(context: vscode.ExtensionContext): Api {
     }
     return vscode.window.withProgress(
       { location: vscode.ProgressLocation.Window, title: vt('vscode.scanning') },
-      () => {
+      async () => {
         const nextProject = readSnapshot(folder.uri.fsPath, 'project');
         let nextVault: Snapshot | undefined;
         if (shown === 'vault' && nextProject.vault) {
@@ -201,8 +449,17 @@ export function activate(context: vscode.ExtensionContext): Api {
         project = nextProject;
         vaultSnapshot = nextVault;
         shownSnapshot = nextVault ?? nextProject;
+        if (shown === 'project') {
+          const model = tryOntology(nextProject);
+          if (model) {
+            const pruned = pruneExpanded(model, graphState.expanded);
+            if (pruned.length !== graphState.expanded.length) {
+              await updateGraphState({ expanded: pruned });
+            }
+          }
+        }
         postSnapshot();
-        return Promise.resolve(shownSnapshot);
+        return shownSnapshot;
       },
     );
   };
@@ -276,6 +533,15 @@ export function activate(context: vscode.ExtensionContext): Api {
         resolveWebviewReady = undefined;
         postSettings();
         postSnapshot();
+        postGraphStatus();
+        if (pendingSidebarCheck) {
+          pendingSidebarCheck = false;
+          postMessage({ type: 'open-check' });
+        } else if (pendingSidebarTag !== undefined) {
+          const tag = pendingSidebarTag;
+          pendingSidebarTag = undefined;
+          postMessage({ type: 'select-tag', tag });
+        }
         return;
       case 'save-change': {
         if (!project) {
@@ -331,24 +597,110 @@ export function activate(context: vscode.ExtensionContext): Api {
         }
         return;
       }
-      case 'open-document': {
-        // Only paths listed in the visible snapshot open; anything else (../x.md, absolute, excluded) is refused.
-        const visible = shownSnapshot?.source === message.source ? shownSnapshot : undefined;
-        const file = visible ? documentFile(visible, message.path) : null;
-        if (!file) {
-          void vscode.window.showWarningMessage(t('notice.noteMissing'));
-          return;
+      case 'open-document':
+        await openDocument(message.source, message.path);
+        return;
+      case 'open-graph':
+        await openGraphPanel({ ...(message.tag !== undefined && { revealTag: message.tag }) });
+        return;
+      case 'select-tag':
+        selectedTag = message.tag;
+        broadcastGraph({ type: 'selection', tag: selectedTag });
+        return;
+      case 'reveal-tag': {
+        selectedTag = message.tag;
+        const model = tryOntology(shownSnapshot);
+        if (model && model.entries.has(message.tag)) {
+          const expanded = ancestorsToExpand(model, graphState.expanded, message.tag);
+          if (expanded.length !== graphState.expanded.length || expanded.some((tag, i) => tag !== graphState.expanded[i])) {
+            await updateGraphState({ expanded });
+          }
         }
-        const uri = vscode.Uri.file(file);
-        try {
-          await vscode.window.showTextDocument(message.source === 'vault' ? uri.with({ scheme: VAULT_SCHEME }) : uri, {
-            preview: true,
-          });
-        } catch (error) {
-          void vscode.window.showErrorMessage(t('notice.openNoteFailed', { error: errorMessage(error) }));
+        broadcastGraph({ type: 'selection', tag: selectedTag });
+        broadcastGraph({ type: 'center-tag', tag: message.tag });
+        return;
+      }
+      case 'toggle-expand':
+        await updateGraphState({ expanded: toggleExpandedList(graphState.expanded, message.tag) });
+        return;
+      case 'fit-graph':
+        broadcastGraph({ type: 'fit' });
+        return;
+    }
+  };
+
+  const handleGraphMessage = async (session: GraphSession | undefined, raw: unknown): Promise<void> => {
+    const message = asGraphWebviewMessage(raw);
+    if (!message) {
+      return;
+    }
+    switch (message.type) {
+      case 'graph-ready':
+        if (session) {
+          session.ready = true;
+          resolveGraphReady?.();
+          resolveGraphReady = undefined;
+          postToGraph(session, { type: 'settings', settings, locale: getLocale() });
+          if (shownSnapshot) {
+            postToGraph(session, { type: 'snapshot', snapshot: shownSnapshot, vault: project?.vault ?? null });
+          }
+          postToGraph(session, { type: 'state', state: graphState });
+          postToGraph(session, { type: 'selection', tag: selectedTag });
+          if (pendingCenterTag !== undefined) {
+            const tag = pendingCenterTag;
+            pendingCenterTag = undefined;
+            postToGraph(session, { type: 'center-tag', tag });
+          }
+        }
+        return;
+      case 'save-state':
+        await updateGraphState(message.patch);
+        return;
+      case 'click-tag':
+        selectedTag = message.tag;
+        if (message.double) {
+          await updateGraphState({ expanded: toggleExpandedList(graphState.expanded, message.tag) });
+        }
+        broadcastGraph({ type: 'selection', tag: selectedTag });
+        if (viewReady) {
+          postMessage({ type: 'select-tag', tag: message.tag });
+        } else {
+          pendingSidebarTag = message.tag;
+        }
+        await revealSidebar();
+        return;
+      case 'open-document':
+        await openDocument(message.source, message.path);
+        return;
+      case 'open-check':
+        if (viewReady) {
+          postMessage({ type: 'open-check' });
+        } else {
+          pendingSidebarCheck = true;
+        }
+        await revealSidebar();
+        return;
+      case 'choose-palette':
+        await writePalette(choosePalette(settings, message.key));
+        return;
+      case 'set-palette-color': {
+        const trimmed = message.color.trim();
+        const next = [...settings.hierarchyPalette];
+        if (/^#[0-9a-f]{6}$/i.test(trimmed) && message.depth >= 0 && message.depth < next.length && next[message.depth] !== trimmed) {
+          next[message.depth] = trimmed;
+          await writePalette(editPalette(settings, next));
         }
         return;
       }
+      case 'save-palette':
+        await vscode.commands.executeCommand('tagOntology.savePaletteAs');
+        return;
+      case 'open-graph':
+        await openGraphPanel({
+          ...(message.layout !== undefined && { layout: message.layout }),
+          ...(message.newTab !== undefined && { newTab: message.newTab }),
+        });
+        return;
     }
   };
 
@@ -412,7 +764,18 @@ export function activate(context: vscode.ExtensionContext): Api {
       }
       settings = readConfig();
       applyLocale();
+      const title = t('commands.openGraph');
+      for (const session of graphPanels) {
+        session.panel.title = title;
+      }
+      const nextLayout = coerceLayout(graphState.layout, settings);
+      if (nextLayout !== graphState.layout) {
+        void updateGraphState({ layout: nextLayout });
+      }
       postSettings();
+    }),
+    vscode.commands.registerCommand('tagOntology.openGraph', async () => {
+      await openGraphPanel();
     }),
     vscode.commands.registerCommand('tagOntology.choosePalette', async () => {
       const current = paletteSelection(settings);
@@ -536,6 +899,14 @@ export function activate(context: vscode.ExtensionContext): Api {
       await reload();
     }),
     { dispose: clearDebounce },
+    {
+      dispose() {
+        for (const session of graphPanels) {
+          session.panel.dispose();
+        }
+        graphPanels.clear();
+      },
+    },
   );
 
   if (folder) {
@@ -570,6 +941,9 @@ export function activate(context: vscode.ExtensionContext): Api {
     reload,
     webviewReady,
     receive: raw => handleWebviewMessage(raw),
+    graphReady,
+    graphState: () => graphState,
+    receiveGraph: raw => handleGraphMessage([...graphPanels][0], raw),
   };
 }
 

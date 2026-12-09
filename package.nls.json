@@ -1,5 +1,6 @@
 {
   "command.reload": "Reload",
+  "command.openGraph": "Open Graph",
   "command.setUpProject": "Set Up Project",
   "command.createDictionary": "Create Dictionary",
   "command.choosePalette": "Choose Depth Color Palette",
@@ -25,5 +26,10 @@
   "config.colors.titleAccent": "Use the selected tag’s color for its title.",
   "config.sidebar.tagListStyle": "Show tags in the sidebar as chips or one per line.",
   "config.sidebar.tagListStyle.chips": "Chips",
-  "config.sidebar.tagListStyle.list": "List"
+  "config.sidebar.tagListStyle.list": "List",
+  "config.focus.enabled": "Keep the selected tag and the tags next to it (its parents, children and related tags) bright and fade the rest.",
+  "config.focus.descendants": "When focus is enabled, also keep every tag under the selected tag bright, as far as they are expanded.",
+  "config.focus.notes": "When focus is enabled, also keep the notes on the selected tag bright, and on its descendants when those are on.",
+  "config.views.tree": "Show the vertical tree mode button in graph tabs. A tab in this mode goes back to force when it is turned off.",
+  "config.views.treeHorizontal": "Show the horizontal tree mode button in graph tabs. A tab in this mode goes back to force when it is turned off."
 }

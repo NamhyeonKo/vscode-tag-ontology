@@ -1,5 +1,6 @@
 {
   "command.reload": "다시 불러오기",
+  "command.openGraph": "그래프 열기",
   "command.setUpProject": "프로젝트 설정",
   "command.createDictionary": "사전 만들기",
   "command.choosePalette": "계층 색상 팔레트 선택",
@@ -25,5 +26,10 @@
   "config.colors.titleAccent": "선택한 태그의 색상을 사이드바 제목에도 적용합니다.",
   "config.sidebar.tagListStyle": "사이드바에서 태그 목록을 칩 형태 또는 한 줄에 하나씩 표시합니다.",
   "config.sidebar.tagListStyle.chips": "칩",
-  "config.sidebar.tagListStyle.list": "목록"
+  "config.sidebar.tagListStyle.list": "목록",
+  "config.focus.enabled": "선택한 태그와 인접 태그(상위·하위·연관 태그)만 밝게 남기고 나머지는 흐리게 표시합니다.",
+  "config.focus.descendants": "포커스가 켜져 있을 때 펼쳐진 모든 하위 태그도 함께 밝게 유지합니다.",
+  "config.focus.notes": "포커스가 켜져 있을 때 선택한 태그와 (하위 태그 포함 시) 하위 태그에 연결된 노트도 함께 밝게 유지합니다.",
+  "config.views.tree": "그래프 탭에 세로 트리 모드 버튼을 표시합니다. 끄면 해당 모드의 탭은 Force 배치로 돌아갑니다.",
+  "config.views.treeHorizontal": "그래프 탭에 가로 트리 모드 버튼을 표시합니다. 끄면 해당 모드의 탭은 Force 배치로 돌아갑니다."
 }

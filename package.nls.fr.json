@@ -1,5 +1,6 @@
 {
   "command.reload": "Recharger",
+  "command.openGraph": "Ouvrir le graphique",
   "command.setUpProject": "Configurer le projet",
   "command.createDictionary": "Créer un dictionnaire",
   "command.choosePalette": "Choisir la palette de couleurs par profondeur",
@@ -25,5 +26,10 @@
   "config.colors.titleAccent": "Utilise la couleur de l’étiquette sélectionnée pour son titre.",
   "config.sidebar.tagListStyle": "Affiche les étiquettes dans la barre latérale sous forme de pastilles ou une par ligne.",
   "config.sidebar.tagListStyle.chips": "Pastilles",
-  "config.sidebar.tagListStyle.list": "Liste"
+  "config.sidebar.tagListStyle.list": "Liste",
+  "config.focus.enabled": "Maintient l’étiquette sélectionnée et ses voisines (parents, enfants et associées) lumineuses et estompe le reste.",
+  "config.focus.descendants": "Maintient également lumineuses toutes les sous-étiquettes actuellement dépliées lorsque le focus est activé.",
+  "config.focus.notes": "Maintient aussi lumineuses les notes liées à l’étiquette sélectionnée et à ses descendants si activés.",
+  "config.views.tree": "Affiche le bouton d’arbre vertical dans les onglets de graphique. Si désactivé, les onglets ouverts repassent en mode Force.",
+  "config.views.treeHorizontal": "Affiche le bouton d’arbre horizontal dans les onglets de graphique. Si désactivé, les onglets ouverts repassent en mode Force."
 }

@@ -17,6 +17,8 @@ assert.deepEqual(files, [
   'LICENSE',
   'README.md',
   'dist/extension.cjs',
+  'dist/graph.css',
+  'dist/graph.js',
   'dist/webview.css',
   'dist/webview.js',
   'media/tags.svg',

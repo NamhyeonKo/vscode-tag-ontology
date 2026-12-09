@@ -1,5 +1,6 @@
 {
   "command.reload": "Recargar",
+  "command.openGraph": "Abrir gráfico",
   "command.setUpProject": "Configurar proyecto",
   "command.createDictionary": "Crear diccionario",
   "command.choosePalette": "Elegir paleta de colores por profundidad",
@@ -25,5 +26,10 @@
   "config.colors.titleAccent": "Usa el color de la etiqueta seleccionada para su título.",
   "config.sidebar.tagListStyle": "Muestra las etiquetas en la barra lateral como fichas o una por línea.",
   "config.sidebar.tagListStyle.chips": "Fichas",
-  "config.sidebar.tagListStyle.list": "Lista"
+  "config.sidebar.tagListStyle.list": "Lista",
+  "config.focus.enabled": "Mantiene iluminadas la etiqueta seleccionada y sus vecinas (padres, hijas y relacionadas), atenuando el resto.",
+  "config.focus.descendants": "Mantiene también iluminadas todas las etiquetas por debajo que estén expandidas cuando el enfoque está activado.",
+  "config.focus.notes": "Mantiene también iluminadas las notas de la etiqueta seleccionada y de sus descendientes si están activos.",
+  "config.views.tree": "Muestra el botón de árbol vertical en las pestañas de gráfico. Al desactivarlo, las pestañas en este modo vuelven a Force.",
+  "config.views.treeHorizontal": "Muestra el botón de árbol horizontal en las pestañas de gráfico. Al desactivarlo, las pestañas en este modo vuelven a Force."
 }

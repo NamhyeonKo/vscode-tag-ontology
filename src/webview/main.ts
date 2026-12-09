@@ -21,6 +21,15 @@ window.addEventListener('message', (event: MessageEvent<HostMessage>) => {
     case 'saved':
       sidebar.saved(message.result, message.imported);
       break;
+    case 'graph-status':
+      sidebar.setGraphStatus(message.open, message.expanded);
+      break;
+    case 'select-tag':
+      sidebar.selectFromGraph(message.tag);
+      break;
+    case 'open-check':
+      sidebar.openCheckFromGraph();
+      break;
   }
 });
 

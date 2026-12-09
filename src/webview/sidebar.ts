@@ -6,8 +6,8 @@ import { el } from './dom.ts';
 import { deleteLines, nameProblem, savedOutcome, toChange, typed, type Mode } from './draft.ts';
 import { drawConfirm, drawForm } from './form.ts';
 import { START, current, dropTag, go, renameTag, step, type History, type PanelView } from './history.ts';
-import { iconButton, type IconName } from './icons.ts';
-import { checkSections, letterGroups, loadModel, navState, searchSuggestions, tagColor, type Button, type Loaded } from './model.ts';
+import { iconButton, setButtonIcon, type IconName } from './icons.ts';
+import { checkSections, letterGroups, loadModel, navState, searchSuggestions, tagColor, type Button, type GraphButtonMode, type Loaded } from './model.ts';
 import { attachSuggest, isSubmitKey } from './suggest.ts';
 
 /** `file` relative to `root` when it lies inside it. */
@@ -27,6 +27,9 @@ export class Sidebar {
   // Off until the host answers: a snapshot for creating; a saved import or a reply snapshot for importing.
   private creating = false;
   private importing = false;
+  private graphOpen = false;
+  private expanded = new Set<string>();
+  private lastGraphIcon?: IconName;
   private mode?: Mode | undefined;
   // A save or delete the host has not answered yet.
   private pending?: { kind: 'save'; from: string; to: string; then?: () => void } | { kind: 'delete'; tag: string; parent?: string } | undefined;
@@ -36,7 +39,7 @@ export class Sidebar {
   private afterReload?: (() => void) | undefined;
   private readonly switcher: HTMLElement;
   private readonly readOnly: HTMLElement;
-  private readonly nav: Record<'back' | 'forward' | 'home' | 'check' | 'add' | 'edit', HTMLButtonElement>;
+  private readonly nav: Record<'back' | 'forward' | 'home' | 'check' | 'add' | 'edit' | 'graph', HTMLButtonElement>;
   private readonly labels: [HTMLElement, StringMessageKey][] = [];
   private readonly search: HTMLInputElement;
   private readonly notice: HTMLElement;
@@ -54,14 +57,20 @@ export class Sidebar {
     };
     const back = button('arrow-left', 'sidebar.back', () => { this.navigate(h => step(h, -1)); });
     const forward = button('arrow-right', 'sidebar.forward', () => { this.navigate(h => step(h, 1)); });
-    const home = button('home', 'sidebar.home', () => { this.navigate(h => go(h, { kind: 'home' })); });
+    const home = button('home', 'sidebar.home', () => {
+      this.navigate(h => go(h, { kind: 'home' }), () => {
+        this.post({ type: 'select-tag', tag: null });
+        this.post({ type: 'fit-graph' });
+      });
+    });
     el(bar, 'div', { cls: 'tag-ontology-spacer' });
     const check = button('list-checks', 'graph.dictionaryCheck', () => {
       this.navigate(h => current(h).kind === 'check' ? step(h, -1) : go(h, { kind: 'check' }));
     });
     const add = button('plus', 'sidebar.newTag', () => { if (this.mode?.kind === 'new') this.cancel(); else this.leave(() => { this.startNew(); }); });
     const edit = button('pencil', 'sidebar.editTag', () => { if (this.mode?.kind === 'edit') this.cancel(); else this.leave(() => { this.startEdit(); }); });
-    this.nav = { back, forward, home, check, add, edit };
+    const graph = iconButton(bar, 'share-2', t('sidebar.openGraph'), () => { if (!graph.disabled) this.clickGraphButton(); });
+    this.nav = { back, forward, home, check, add, edit, graph };
 
     this.search = el(root, 'input', { attrs: { type: 'search' } });
     attachSuggest(this.search, query => this.loaded?.model ? searchSuggestions(this.loaded.model, query) : [], tag => { this.reveal(tag); });
@@ -104,6 +113,31 @@ export class Sidebar {
     then?.();
   }
 
+  setGraphStatus(open: boolean, expanded: string[]): void {
+    this.graphOpen = open;
+    this.expanded = new Set(expanded);
+    if (this.snapshot && this.loaded) this.syncNav(this.snapshot.source, this.loaded);
+  }
+
+  selectFromGraph(tag: string): void {
+    this.leave(() => {
+      if (!this.loaded?.model?.entries.has(tag)) return;
+      this.history = go(this.history, { kind: 'tag', tag });
+      this.closedDetails.clear();
+      this.setNotice();
+      this.render();
+    });
+  }
+
+  openCheckFromGraph(): void {
+    this.leave(() => {
+      this.history = go(this.history, { kind: 'check' });
+      this.closedDetails.clear();
+      this.setNotice();
+      this.render();
+    });
+  }
+
   saved(result: SaveResult, imported?: string): void {
     const file = this.snapshot?.dictionary.file ?? '';
     // An import answers its own button and has nothing to do with a form's save.
@@ -132,6 +166,8 @@ export class Sidebar {
     }
     this.closedDetails.clear();
     this.render();
+    const view = current(this.history);
+    this.post({ type: 'select-tag', tag: view.kind === 'tag' ? view.tag : null });
     if (pending.kind === 'save') this.afterReload = pending.then;
   }
 
@@ -241,7 +277,19 @@ export class Sidebar {
     });
   }
 
-  private navigate(update: (history: History) => History) {
+  private clickGraphButton() {
+    const view = current(this.history);
+    const tag = view.kind === 'tag' && this.loaded?.model?.entries.has(view.tag) ? view.tag : undefined;
+    if (!this.graphOpen) {
+      this.post({ type: 'open-graph', ...tag !== undefined && { tag } });
+      return;
+    }
+    if (tag !== undefined && (this.loaded?.model?.children.get(tag)?.length ?? 0) > 0) {
+      this.post({ type: 'toggle-expand', tag });
+    }
+  }
+
+  private navigate(update: (history: History) => History, onDone?: (view: PanelView) => void) {
     this.leave(() => {
       const next = update(this.history);
       if (next !== this.history) {
@@ -250,6 +298,9 @@ export class Sidebar {
         this.setNotice();
       }
       this.render();
+      const view = current(this.history);
+      if (onDone) onDone(view);
+      else this.post({ type: 'select-tag', tag: view.kind === 'tag' ? view.tag : null });
     });
   }
 
@@ -257,7 +308,9 @@ export class Sidebar {
     if (this.mode) { this.leave(() => { this.reveal(tag); }); return; }
     // Issue and broader links can name a tag the dictionary does not have.
     if (!this.loaded?.model?.entries.has(tag)) { this.setNotice(t('notice.tagGone')); return; }
-    this.navigate(h => go(h, { kind: 'tag', tag }));
+    this.navigate(h => go(h, { kind: 'tag', tag }), () => {
+      this.post({ type: 'reveal-tag', tag });
+    });
   }
 
   private setNotice(text?: string) {
@@ -304,7 +357,14 @@ export class Sidebar {
     const placeholder = t('sidebar.searchPlaceholder');
     this.search.placeholder = placeholder;
     this.search.setAttribute('aria-label', placeholder);
-    const state = navState({ history: this.history, source, loaded, ...this.mode && { form: this.mode.kind } });
+    const state = navState({
+      history: this.history,
+      source,
+      loaded,
+      ...this.mode && { form: this.mode.kind },
+      graphOpen: this.graphOpen,
+      expanded: this.expanded,
+    });
     const sync = (button: HTMLButtonElement, { shown, enabled, active }: Button) => {
       button.hidden = !shown;
       button.disabled = !enabled;
@@ -316,6 +376,20 @@ export class Sidebar {
     sync(this.nav.check, state.check);
     sync(this.nav.add, state.add);
     sync(this.nav.edit, state.edit);
+    sync(this.nav.graph, state.graph);
+    const graphMeta: Record<GraphButtonMode, [IconName, StringMessageKey]> = {
+      open: ['share-2', 'sidebar.openGraph'],
+      collapse: ['circle-dot', 'sidebar.collapseInGraph'],
+      expand: ['circle-small', 'sidebar.expandInGraph'],
+      leaf: ['circle-small', 'sidebar.noChildTags'],
+    };
+    const [graphIcon, graphLabel] = graphMeta[state.graph.mode];
+    if (this.lastGraphIcon !== graphIcon) {
+      this.lastGraphIcon = graphIcon;
+      setButtonIcon(this.nav.graph, graphIcon);
+    }
+    this.nav.graph.setAttribute('aria-label', t(graphLabel));
+    this.nav.graph.title = t(graphLabel);
     this.search.hidden = !state.search;
   }
 

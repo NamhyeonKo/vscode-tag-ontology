@@ -34,8 +34,17 @@ test('the manifest defaults give the view defaults', () => {
   const pkg = JSON.parse(readFileSync('package.json', 'utf8')) as { contributes: { configuration: { properties: Record<string, { default: unknown }> } } };
   const props = pkg.contributes.configuration.properties;
   const s = from(Object.fromEntries(Object.entries(props).map(([k, v]) => [k.replace(/^tagOntology\./, ''), v.default])));
-  for (const key of ['language', 'kebabNames', 'customColors', 'hierarchyColors', 'hierarchyPalette', 'tagColor', 'titleAccent', 'tagListStyle'] as const)
+  for (const key of ['language', 'kebabNames', 'customColors', 'hierarchyColors', 'hierarchyPalette', 'tagColor', 'titleAccent', 'tagListStyle', 'focus', 'focusDescendants', 'focusNotes', 'enableTree', 'enableTreeHorizontal'] as const)
     assert.deepEqual(s[key], DEFAULT_VIEW_SETTINGS[key], key);
+});
+
+test('readSettings maps focus and 2D tree view toggles', () => {
+  const s = from({ 'focus.enabled': true, 'focus.descendants': false, 'focus.notes': false, 'views.tree': false, 'views.treeHorizontal': false });
+  assert.equal(s.focus, true);
+  assert.equal(s.focusDescendants, false);
+  assert.equal(s.focusNotes, false);
+  assert.equal(s.enableTree, false);
+  assert.equal(s.enableTreeHorizontal, false);
 });
 
 test('readSettings: level colors that differ from the preset become the working copy', () => {
@@ -56,11 +65,28 @@ test('readSettings: saved palettes are read', () => {
 });
 
 test('the manifest declares the palette settings', () => {
-  const pkg = JSON.parse(readFileSync('package.json', 'utf8')) as { contributes: { configuration: { properties: Record<string, { type: string; default: unknown; items: { type: string; pattern?: string } }> } } };
+  type StringItemSchema = { type: string; pattern?: string; format?: string };
+  type PropSchema = {
+    type: string;
+    default: unknown;
+    format?: string;
+    items?: StringItemSchema & { properties?: { colors?: { items?: StringItemSchema } } };
+  };
+  const pkg = JSON.parse(readFileSync('package.json', 'utf8')) as { contributes: { configuration: { properties: Record<string, PropSchema> } } };
   const props = pkg.contributes.configuration.properties;
   const level = props['tagOntology.colors.levelColors']!;
   assert.equal(level.type, 'array'); assert.deepEqual(level.default, []);
+  assert.ok(level.items);
   assert.equal(level.items.type, 'string'); assert.equal(level.items.pattern, '^#[0-9a-fA-F]{6}$');
+  assert.equal(level.items.format, 'color-hex');
   const saved = props['tagOntology.colors.savedPalettes']!;
-  assert.equal(saved.type, 'array'); assert.deepEqual(saved.default, []); assert.equal(saved.items.type, 'object');
+  assert.equal(saved.type, 'array'); assert.deepEqual(saved.default, []);
+  assert.ok(saved.items);
+  assert.equal(saved.items.type, 'object');
+  const savedColors = saved.items.properties?.colors?.items;
+  assert.ok(savedColors);
+  assert.equal(savedColors.type, 'string'); assert.equal(savedColors.pattern, '^#[0-9a-fA-F]{6}$');
+  assert.equal(savedColors.format, 'color-hex');
+  const tagColor = props['tagOntology.colors.tagColor']!;
+  assert.equal(tagColor.format, undefined);
 });

@@ -80,18 +80,51 @@ export function checkSections(model: Ontology, snapshot: Snapshot): CheckSection
 }
 
 export interface Button { shown: boolean; enabled: boolean; active: boolean }
-export interface NavState { back: boolean; forward: boolean; add: Button; edit: Button; check: Button; search: boolean }
+export type GraphButtonMode = 'open' | 'expand' | 'collapse' | 'leaf';
+export interface NavState {
+  back: boolean;
+  forward: boolean;
+  add: Button;
+  edit: Button;
+  check: Button;
+  graph: Button & { mode: GraphButtonMode };
+  search: boolean;
+}
 
-export function navState({ history, source, loaded, form }: { history: History; source: Source; loaded: Loaded | undefined; form?: 'new' | 'edit' }): NavState {
+export function navState({
+  history,
+  source,
+  loaded,
+  form,
+  graphOpen,
+  expanded,
+}: {
+  history: History;
+  source: Source;
+  loaded: Loaded | undefined;
+  form?: 'new' | 'edit';
+  graphOpen?: boolean;
+  expanded?: ReadonlySet<string>;
+}): NavState {
   const view = current(history), model = loaded?.model;
   // Forms start from the last dictionary that loaded, so they wait while the file is missing or broken.
   const ready = !!model && !loaded.missing && loaded.error === undefined, writable = source === 'project';
+  let graph: NavState['graph'];
+  if (!graphOpen) {
+    graph = { shown: true, enabled: !!model, active: false, mode: 'open' };
+  } else if (view.kind === 'tag' && model && (model.children.get(view.tag)?.length ?? 0) > 0) {
+    const active = expanded?.has(view.tag) ?? false;
+    graph = { shown: true, enabled: true, active, mode: active ? 'collapse' : 'expand' };
+  } else {
+    graph = { shown: true, enabled: false, active: false, mode: 'leaf' };
+  }
   return {
     back: history.at > 0,
     forward: history.at < history.views.length - 1,
     add: { shown: writable, enabled: ready, active: form === 'new' },
     edit: { shown: writable, enabled: ready && view.kind === 'tag' && model.entries.has(view.tag), active: form === 'edit' },
     check: { shown: true, enabled: !!model, active: view.kind === 'check' },
+    graph,
     // Searching would only leave the form, so the box steps aside while one is open.
     search: form === undefined,
   };
