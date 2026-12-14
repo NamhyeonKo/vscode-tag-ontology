@@ -21,6 +21,7 @@ assert.deepEqual(files, [
   'dist/graph.js',
   'dist/webview.css',
   'dist/webview.js',
+  'media/icon.png',
   'media/tags.svg',
   'package.json',
   'package.nls.de.json',
