@@ -168,6 +168,7 @@ export class GraphView {
   private theme: GraphThemeColors = FALLBACK_THEME;
   private font = 'sans-serif';
   private nodesById = new Map<string, GraphNode2D>();
+  private nodeColors = new Map<string, { fill: string; alpha: number }>();
   private links: GraphLink2D[] = [];
   private resolved: ReturnType<typeof buildGraph2D>['resolved'] | undefined;
   private base: ReturnType<typeof buildGraph2D>['base'] | undefined;
@@ -676,6 +677,7 @@ export class GraphView {
     const { colors, font } = readTheme();
     this.theme = colors;
     this.font = font;
+    this.nodeColors.clear();
   }
 
   private onHomeAction(): void {
@@ -1047,6 +1049,7 @@ export class GraphView {
     }
     if (!this.loaded?.model || !this.settings || !this.resolved || !this.data) {
       this.highlight = { hovered: false };
+      this.nodeColors.clear();
       this.requestRedraw();
       return;
     }
@@ -1060,6 +1063,7 @@ export class GraphView {
       model: this.loaded.model,
       settings: this.settings,
     });
+    this.nodeColors.clear();
     this.requestRedraw();
   }
 
@@ -1072,6 +1076,7 @@ export class GraphView {
 
     if (!loaded.model) {
       this.nodesById.clear();
+      this.nodeColors.clear();
       this.links = [];
       this.resolved = undefined;
       this.base = undefined;
@@ -1313,7 +1318,12 @@ export class GraphView {
 
   private drawNode(node: GraphNode2D, ctx: CanvasRenderingContext2D, globalScale: number): void {
     if (node.x === undefined || node.y === undefined || !this.loaded?.model || !this.settings || !this.state) return;
-    const { fill, alpha } = nodeColor2D(node, this.highlight, this.loaded.model, this.settings, this.theme);
+    let paint = this.nodeColors.get(node.id);
+    if (!paint) {
+      paint = nodeColor2D(node, this.highlight, this.loaded.model, this.settings, this.theme);
+      this.nodeColors.set(node.id, paint);
+    }
+    const { fill, alpha } = paint;
     ctx.save();
     ctx.globalAlpha = alpha;
     ctx.fillStyle = fill;
