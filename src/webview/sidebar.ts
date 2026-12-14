@@ -93,15 +93,13 @@ export class Sidebar {
     this.graphBar = el(root, 'div', { cls: 'tag-ontology-graph-bar' });
     this.graphBar.hidden = true;
     const openGraphBtn = el(this.graphBar, 'button', {
-      cls: 'mod-cta tag-ontology-open-graph',
+      cls: 'tag-ontology-open-graph',
       attrs: { type: 'button' },
     });
     openGraphBtn.append(buildIconSvg('share-2'));
     this.openGraphLabel = el(openGraphBtn, 'span', { text: t('sidebar.openGraph') });
     openGraphBtn.addEventListener('click', () => {
-      const view = current(this.history);
-      const tag = view.kind === 'tag' && this.loaded?.model?.entries.has(view.tag) ? view.tag : undefined;
-      this.post({ type: 'open-graph', ...tag !== undefined && { tag } });
+      this.post({ type: 'open-graph' });
     });
   }
 
@@ -441,7 +439,7 @@ export class Sidebar {
     this.nav.graph.title = t(graphLabel);
     this.search.hidden = !state.search;
     this.openGraphLabel.textContent = t('sidebar.openGraph');
-    this.graphBar.hidden = !loaded.model || !!this.mode;
+    this.graphBar.hidden = this.graphOpen || !loaded.model || !!this.mode;
   }
 
   private drawPanel(snapshot: Snapshot, settings: ViewSettings, loaded: Loaded) {
