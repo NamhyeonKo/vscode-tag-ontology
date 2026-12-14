@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 0.1.2 — 2026-12-14
+
+- Built on `tag-ontology` 0.5.0: added tag node sizing modes (`visible`, `cumulative`, `expanded`), sizing basis (`tag`, `link`, `tag+link`), note link-scaling toggle (`noteLinkSize`), and unified 6-option Focus mode (`focusMode`) across 2D, 3D, Mind map, graph Display controls, and VS Code settings in all 11 languages.
+- Fixed Focus edge highlighting for unfocused links touching the focused tag and prevented collapsed direct-note rollup leaks; added 3D behind-camera label culling and zero-allocation shape checks.
+
 ## 0.1.1 — 2026-12-09
 
 - No TOW needed to start: a folder without a dictionary shows Create empty dictionary, as in the Obsidian plugin, and the button sets up `.tow/` (config, documents and dictionary, kept out of Git) as `tow project init` does in local mode; a folder already set up gets only the dictionary. An empty dictionary offers Add the first tag, Review tags found in notes and Import tags from the vault. The "Not a TOW project yet" notice and its Set up project button are gone; the Set Up Project command remains.
