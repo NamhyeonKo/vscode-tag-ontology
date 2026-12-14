@@ -180,6 +180,16 @@ body.tag-ontology-graph-body { padding: 0; margin: 0; overflow: hidden; }
 .tag-ontology-control-search { width: 100%; }
 .tag-ontology-control-toggle { display: flex; align-items: center; justify-content: space-between; gap: 8px; cursor: pointer; }
 .tag-ontology-control-toggle input { accent-color: var(--interactive-accent); }
+.tag-ontology-control-select { display: flex; flex-direction: column; gap: 3px; }
+.tag-ontology-control-select > span { font-size: var(--font-ui-smaller); color: var(--text-muted); }
+.tag-ontology-control-select select {
+  width: 100%; box-sizing: border-box; padding: 4px 6px; font: inherit; font-size: var(--font-ui-smaller);
+  background: var(--vscode-dropdown-background, var(--vscode-input-background));
+  color: var(--vscode-dropdown-foreground, var(--text-normal));
+  border: 1px solid var(--vscode-dropdown-border, var(--background-modifier-border));
+  border-radius: var(--radius-s);
+}
+.tag-ontology-control-select select:focus { outline: 1px solid var(--background-modifier-border-focus); }
 .tag-ontology-control-slider { display: flex; flex-direction: column; gap: 2px; }
 .tag-ontology-control-slider-head { display: flex; justify-content: space-between; align-items: baseline; font-size: var(--font-ui-smaller); color: var(--text-muted); }
 .tag-ontology-control-slider input[type="range"] { width: 100%; padding: 0; border: 0; background: transparent; accent-color: var(--interactive-accent); }

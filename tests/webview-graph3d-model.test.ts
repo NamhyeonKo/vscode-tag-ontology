@@ -9,9 +9,11 @@ import {
   computeFlyDestination,
   computeHighlight3D,
   computeLabelOpacity3D,
+  computeLabelScale3D,
   linkColor3D,
   nodeColor3D,
   radiusOf3D,
+  sameShape3D,
   type GraphNode3D,
 } from '../src/webview/graph3d-model.ts';
 import type { Snapshot } from '../src/messages.ts';
@@ -76,6 +78,7 @@ test('buildGraph3D preserves existing positions, anchors newly expanded nodes ne
   const built = buildGraph3D({
     model,
     snapshot,
+    settings: DEFAULT_VIEW_SETTINGS,
     state: stateWith({ expanded: ['ai', 'rag'], filters: { search: '', orphans: false } }),
     previous,
     random: () => 0.75,
@@ -95,21 +98,27 @@ test('buildGraph3D preserves existing positions, anchors newly expanded nodes ne
   assert.equal(retrieval.z, 61.5);
   assert.ok(built.visibleNoteCount >= 1);
   assert.ok(built.statusText.length > 0);
-  assert.ok(built.shapeKey.length > 0);
+  assert.equal(built.resized, true);
+
+  const nextMap = new Map(built.nodes.map(n => [n.id, n]));
+  assert.equal(sameShape3D(nextMap, built.links, nextMap, built.links), true);
+  assert.equal(sameShape3D(previous, built.links, nextMap, built.links), false);
 });
 
 test('computeHighlight3D prioritizes hover over Focus and nodeColor3D/linkColor3D reflect depth & fade tones', () => {
   const built = buildGraph3D({
     model,
     snapshot,
+    settings: DEFAULT_VIEW_SETTINGS,
     state: stateWith({ expanded: ['ai', 'rag'], showRelated: true }),
   });
 
-  const focusSettings = { ...DEFAULT_VIEW_SETTINGS, focus: true, customColors: true, hierarchyColors: true };
+  const focusSettings = { ...DEFAULT_VIEW_SETTINGS, focusMode: 'branch+notes' as const, customColors: true, hierarchyColors: true };
   const byHover = computeHighlight3D({
     hoverId: '#rag',
     selectedTag: 'prompting',
     links: built.links,
+    base: built.base,
     data: built.data,
     resolved: built.resolved,
     model,
@@ -122,6 +131,7 @@ test('computeHighlight3D prioritizes hover over Focus and nodeColor3D/linkColor3
   const byFocus = computeHighlight3D({
     selectedTag: 'rag',
     links: built.links,
+    base: built.base,
     data: built.data,
     resolved: built.resolved,
     model,
@@ -130,11 +140,18 @@ test('computeHighlight3D prioritizes hover over Focus and nodeColor3D/linkColor3
   assert.equal(byFocus.hovered, false);
   assert.equal(byFocus.center, '#rag');
 
+  const collapsedBuilt = buildGraph3D({
+    model,
+    snapshot,
+    settings: DEFAULT_VIEW_SETTINGS,
+    state: stateWith({ expanded: [] }),
+  });
   const hiddenFocus = computeHighlight3D({
     selectedTag: 'retrieval',
     links: built.links,
-    data: buildGraph3D({ model, snapshot, state: stateWith({ expanded: [] }) }).data,
-    resolved: buildGraph3D({ model, snapshot, state: stateWith({ expanded: [] }) }).resolved,
+    base: collapsedBuilt.base,
+    data: collapsedBuilt.data,
+    resolved: collapsedBuilt.resolved,
     model,
     settings: focusSettings,
   });
@@ -165,4 +182,74 @@ test('computeLabelOpacity3D and computeFlyDestination compute camera-based opaci
   // Zero-distance camera falls back safely along +x.
   const same = computeFlyDestination({ x: 5, y: 5, z: 5 }, { x: 5, y: 5, z: 5 }, 90);
   assert.deepEqual(same, { x: 5, y: 5, z: 5 });
+});
+
+test('buildGraph3D supports sizing modes, noteLinkSize, focus modes, and behind-camera label skip', () => {
+  const collapsed = buildGraph3D({
+    model,
+    snapshot,
+    settings: { ...DEFAULT_VIEW_SETTINGS, tagSizeMode: 'cumulative', tagSizeBasis: 'tag', noteLinkSize: false },
+    state: stateWith({ expanded: [] }),
+  });
+  // ai has descendants rag, retrieval, prompting -> weight 3
+  assert.equal(collapsed.nodes.find(n => n.id === '#ai')!.weight, 3);
+  const noteNode = collapsed.nodes.find(n => n.id === 'notes/rag.md')!;
+  assert.equal(noteNode.weight, 0);
+  assert.equal(noteNode.radius, radiusOf3D(0, DEFAULT_GRAPH_STATE.display.nodeSize));
+
+  const prev = new Map(collapsed.nodes.map(n => [n.id, n]));
+  const resized = buildGraph3D({
+    model,
+    snapshot,
+    settings: { ...DEFAULT_VIEW_SETTINGS, tagSizeMode: 'visible', tagSizeBasis: 'tag+link', noteLinkSize: true },
+    state: stateWith({ expanded: [] }),
+    previous: prev,
+  });
+  assert.equal(resized.resized, true);
+
+  // Collapsed #ai with direct+notes must not leak notes from #rag/#retrieval/#prompting
+  const collapsedDirect = computeHighlight3D({
+    selectedTag: 'ai',
+    links: collapsed.links,
+    base: collapsed.base,
+    data: collapsed.data,
+    resolved: collapsed.resolved,
+    model,
+    settings: { ...DEFAULT_VIEW_SETTINGS, focusMode: 'direct+notes' },
+  });
+  assert.deepEqual([...collapsedDirect.lit!].sort(), ['#ai']);
+
+  // Unfocused note link touching center #ai must fade in 3D
+  assert.equal(linkColor3D({ source: 'notes/rag.md', target: '#ai', kind: 'note' }, collapsedDirect, theme, false), '#303030');
+
+  // Behind-camera nodes return undefined scale so SpriteText creation is skipped
+  const behind = computeLabelScale3D({
+    camera: { x: 0, y: 0, z: 100 },
+    forward: { x: 0, y: 0, z: -1 },
+    point: { x: 0, y: 0, z: 120 },
+    distance: 20,
+    pixels: 400,
+    bounds: { min: 12, max: 24 },
+  });
+  assert.equal(behind, undefined);
+
+  const onPlane = computeLabelScale3D({
+    camera: { x: 0, y: 0, z: 100 },
+    forward: { x: 0, y: 0, z: -1 },
+    point: { x: 10, y: 0, z: 100 },
+    distance: 10,
+    pixels: 400,
+    bounds: { min: 12, max: 24 },
+  });
+  assert.equal(onPlane, undefined);
+
+  const inFront = computeLabelScale3D({
+    camera: { x: 0, y: 0, z: 100 },
+    forward: { x: 0, y: 0, z: -1 },
+    point: { x: 0, y: 0, z: 50 },
+    distance: 50,
+    pixels: 400,
+    bounds: { min: 12, max: 24 },
+  });
+  assert.ok(inFront !== undefined && inFront > 0);
 });

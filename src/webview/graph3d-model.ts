@@ -2,7 +2,11 @@ import type { Ontology } from 'tag-ontology';
 import {
   applySearchFilter,
   buildLayer,
+  cameraDepth,
+  computeTagWeights,
   edgeKey,
+  isDefaultTagSizing,
+  labelScale,
   linkTone,
   removeOrphans,
   t,
@@ -30,6 +34,7 @@ export interface GraphNode3D {
   tag?: string;
   name: string;
   degree: number;
+  weight?: number;
   radius: number;
   x?: number;
   y?: number;
@@ -51,10 +56,11 @@ export interface Graph3DData {
   nodes: GraphNode3D[];
   links: GraphLink3D[];
   resolved: Resolved;
+  base: NativeData;
   data: NativeData;
   statusText: string;
-  shapeKey: string;
   visibleNoteCount: number;
+  resized: boolean;
 }
 
 const LABEL_NEAR = 300;
@@ -69,15 +75,40 @@ export const radiusOf3D = (degree: number, nodeSize: number): number =>
 export const linkEndId = (end: string | Pick<GraphNode3D, 'id'>): string =>
   typeof end === 'string' ? end : end.id;
 
+/** Compare 3D node insertion order and link endpoints/kinds without stringifying. */
+export function sameShape3D(
+  prevNodes: ReadonlyMap<string, GraphNode3D>,
+  prevLinks: readonly GraphLink3D[],
+  nextNodes: ReadonlyMap<string, GraphNode3D>,
+  nextLinks: readonly GraphLink3D[],
+): boolean {
+  if (prevNodes.size !== nextNodes.size || prevLinks.length !== nextLinks.length) {
+    return false;
+  }
+  const prevKeys = prevNodes.keys();
+  for (const id of nextNodes.keys()) {
+    if (prevKeys.next().value !== id) return false;
+  }
+  for (let i = 0; i < nextLinks.length; i++) {
+    const a = nextLinks[i]!;
+    const b = prevLinks[i]!;
+    if (a.kind !== b.kind || linkEndId(a.source) !== linkEndId(b.source) || linkEndId(a.target) !== linkEndId(b.target)) {
+      return false;
+    }
+  }
+  return true;
+}
+
 /** Build 3D graph nodes and links, preserving existing node positions and seeding new nodes beside neighbors. */
 export function buildGraph3D(input: {
   model: Ontology;
   snapshot: Snapshot;
+  settings: ViewSettings;
   state: GraphState;
   previous?: ReadonlyMap<string, GraphNode3D>;
   random?: () => number;
 }): Graph3DData {
-  const { model, snapshot, state, previous, random = Math.random } = input;
+  const { model, snapshot, settings, state, previous, random = Math.random } = input;
   const base = vaultData(snapshot.documents);
   const searched = applySearchFilter(base, state.filters.search);
   const layer = buildLayer(searched, model, {
@@ -99,14 +130,33 @@ export function buildGraph3D(input: {
     }
   }
 
+  const weights = isDefaultTagSizing(settings.tagSizeMode, settings.tagSizeBasis)
+    ? undefined
+    : computeTagWeights({
+        model,
+        base: searched,
+        layered: filtered,
+        resolved: layer.resolved,
+        expanded: new Set(state.expanded),
+        mode: settings.tagSizeMode,
+        basis: settings.tagSizeBasis,
+      });
+
   const nodes: GraphNode3D[] = [];
   const fresh: GraphNode3D[] = [];
+  let resized = false;
   for (const [id, rawNode] of Object.entries(dataNodes)) {
     const tag = layer.resolved.tagOf.get(id);
     const deg = degree.get(id) ?? 0;
-    const radius = radiusOf3D(deg, state.display.nodeSize);
+    const weight = rawNode.type === 'tag'
+      ? (weights?.get(id) ?? deg)
+      : (settings.noteLinkSize ? deg : 0);
+    const radius = radiusOf3D(weight, state.display.nodeSize);
     const name = rawNode.type === 'tag' ? id : basenameWithoutMd(id);
     const kept = previous?.get(id);
+    if (kept && kept.radius !== radius) {
+      resized = true;
+    }
     const item: GraphNode3D = kept ?? { id, type: rawNode.type, name, degree: deg, radius };
     if (!kept) {
       fresh.push(item);
@@ -114,6 +164,7 @@ export function buildGraph3D(input: {
     item.type = rawNode.type;
     item.name = name;
     item.degree = deg;
+    item.weight = weight;
     item.radius = radius;
     if (tag !== undefined) item.tag = tag;
     else delete item.tag;
@@ -151,12 +202,7 @@ export function buildGraph3D(input: {
     notes: tPlural('sidebar.suggestionNotes', visibleNoteCount),
     roots: tPlural('graph.countRoots', model.roots.length),
   });
-  const shapeKey = JSON.stringify([
-    nodes.map(n => n.id),
-    links.map(l => [linkEndId(l.source), linkEndId(l.target), l.kind]),
-  ]);
-
-  return { nodes, links, resolved: layer.resolved, data: filtered, statusText, shapeKey, visibleNoteCount };
+  return { nodes, links, resolved: layer.resolved, base: searched, data: filtered, statusText, visibleNoteCount, resized };
 }
 
 /** Determine active center and bright node IDs in 3D, prioritizing hover over Focus selection. */
@@ -164,6 +210,7 @@ export function computeHighlight3D(input: {
   hoverId?: string;
   selectedTag?: string | null;
   links: readonly GraphLink3D[];
+  base?: NativeData;
   data: NativeData;
   resolved: Resolved;
   model: Ontology;
@@ -213,6 +260,20 @@ export function computeLabelOpacity3D(input: {
   const far = farBand > near ? Math.min(1, Math.max(0, (farBand - input.distance) / (farBand - near))) : 0;
   if (!input.lit) return FADED_LABEL * far;
   return input.hasHighlight ? 1 : far;
+}
+
+/** Compute 3D label scale, returning `undefined` when the node sits behind the camera (`depth <= 0`). */
+export function computeLabelScale3D(input: {
+  camera: Point3D;
+  forward?: Point3D | undefined;
+  point: Point3D;
+  distance: number;
+  pixels: number;
+  bounds: { min: number; max: number };
+}): number | undefined {
+  const depth = input.forward ? cameraDepth(input.camera, input.forward, input.point) : input.distance;
+  if (input.forward && depth <= 0) return undefined;
+  return labelScale(input.pixels / Math.max(0.001, depth), input.bounds.min, input.bounds.max);
 }
 
 /** Place camera `flyDistance` away from `target` along the current camera viewing ray. */

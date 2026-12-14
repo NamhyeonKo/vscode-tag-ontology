@@ -1,18 +1,16 @@
 import type { Ontology } from 'tag-ontology';
 import {
   arrowAt,
-  cameraDepth,
   fitView,
   fogRange,
   labelBounds,
-  labelScale,
   springBack,
   t,
   type Point3D,
   type Resolved,
   type ViewSettings,
 } from 'tag-ontology/view';
-import type { GraphState, Snapshot } from '../messages.ts';
+import type { GraphForces2D, GraphState, Snapshot } from '../messages.ts';
 import { el } from './dom.ts';
 import type { GraphThemeColors } from './graph-model.ts';
 import {
@@ -20,8 +18,10 @@ import {
   computeFlyDestination,
   computeHighlight3D,
   computeLabelOpacity3D,
+  computeLabelScale3D,
   linkColor3D,
   nodeColor3D,
+  sameShape3D,
   type GraphLink3D,
   type GraphNode3D,
   type Highlight3D,
@@ -179,18 +179,18 @@ export class Graph3DView {
   private solid: ThreeLink[] = [];
   private related: ThreeLink[] = [];
   private pointed: ThreeLink[] = [];
+  private base: ReturnType<typeof buildGraph3D>['base'] | undefined;
   private data: ReturnType<typeof buildGraph3D>['data'] | undefined;
   private resolved: Resolved | undefined;
-  private shapeKey = '';
+  private hasShape = false;
   private buildStatusText = '';
-  private lastForcesKey = '';
+  private lastForces: Pick<GraphForces2D, 'center' | 'repel' | 'link' | 'distance'> | undefined;
   private lastDragTension: boolean | undefined;
   private lastArrows: boolean | undefined;
   private lastLinkThickness: number | undefined;
   private lastFadeThreshold: number | undefined;
   private lastLabelSize: number | undefined;
   private lastPerspectiveLabels: boolean | undefined;
-  private lastNodeSize: number | undefined;
 
   private hoverId: string | undefined;
   private highlight: Highlight3D = { hovered: false };
@@ -285,12 +285,13 @@ export class Graph3DView {
 
   /** Reset cached graph structure when switching between project and vault dictionaries. */
   resetData(): void {
-    this.shapeKey = '';
+    this.hasShape = false;
     this.clearTimers();
     this.clearNodeVisuals();
     this.nodesById.clear();
     this.links = [];
     this.resolved = undefined;
+    this.base = undefined;
     this.data = undefined;
     this.lastFrame = undefined;
     this.hoverId = undefined;
@@ -350,21 +351,19 @@ export class Graph3DView {
       this.refreshTheme(input.theme, input.font);
     }
 
-    const firstShape = this.shapeKey === '';
+    const firstShape = !this.hasShape;
     const built = buildGraph3D({
       model: input.model,
       snapshot: input.snapshot,
+      settings: input.settings,
       state: input.state,
       previous: this.nodesById,
     });
 
     this.resolved = built.resolved;
+    this.base = built.base;
     this.data = built.data;
     this.buildStatusText = built.statusText;
-
-    const reshaped = built.shapeKey !== this.shapeKey;
-    const nodeSizeChanged = this.lastNodeSize !== undefined && this.lastNodeSize !== input.state.display.nodeSize;
-    this.lastNodeSize = input.state.display.nodeSize;
 
     for (const node of built.nodes) {
       this.syncNodeVisualSize(node);
@@ -374,6 +373,7 @@ export class Graph3DView {
     for (const node of built.nodes) {
       nextById.set(node.id, node);
     }
+    const reshaped = !this.hasShape || !sameShape3D(this.nodesById, this.links, nextById, built.links);
     for (const [id, old] of this.nodesById) {
       if (nextById.has(id)) continue;
       this.homes.delete(old);
@@ -383,9 +383,19 @@ export class Graph3DView {
     this.nodesById = nextById;
 
     const { forces, display } = input.state;
-    const forcesKey = JSON.stringify([forces.center, forces.repel, forces.link, forces.distance]);
-    const forcesChanged = this.lastForcesKey !== '' && this.lastForcesKey !== forcesKey;
-    this.lastForcesKey = forcesKey;
+    const prevForces = this.lastForces;
+    const forcesChanged =
+      prevForces !== undefined &&
+      (prevForces.center !== forces.center ||
+        prevForces.repel !== forces.repel ||
+        prevForces.link !== forces.link ||
+        prevForces.distance !== forces.distance);
+    this.lastForces = {
+      center: forces.center,
+      repel: forces.repel,
+      link: forces.link,
+      distance: forces.distance,
+    };
 
     if (this.lastDragTension !== forces.dragTension) {
       this.lastDragTension = forces.dragTension;
@@ -412,7 +422,7 @@ export class Graph3DView {
     this.applyForces();
 
     if (reshaped) {
-      this.shapeKey = built.shapeKey;
+      this.hasShape = true;
       this.links = built.links;
       if (this.graph) {
         this.graph.graphData({ nodes: built.nodes, links: built.links });
@@ -445,9 +455,10 @@ export class Graph3DView {
           this.colorLinks();
         }
       }
-      if (nodeSizeChanged) {
+      if (built.resized) {
         this.dotsDirty = true;
         this.linksDirty = true;
+        this.labelsDirty = true;
         this.placeDots(true);
         this.placeLinks();
       }
@@ -810,6 +821,7 @@ export class Graph3DView {
         ...(this.hoverId !== undefined && { hoverId: this.hoverId }),
         selectedTag: this.selectedTag,
         links: this.links,
+        ...(this.base !== undefined && { base: this.base }),
         data: this.data,
         resolved: this.resolved,
         model,
@@ -1320,16 +1332,25 @@ export class Graph3DView {
         if (existing) existing.visible = false;
         continue;
       }
+      const scale = computeLabelScale3D({
+        camera,
+        forward,
+        point: { x: item.x, y: item.y ?? 0, z: item.z ?? 0 },
+        distance,
+        pixels,
+        bounds,
+      });
+      if (scale === undefined) {
+        const existing = this.visuals.get(item.id)?.label;
+        if (existing) existing.visible = false;
+        continue;
+      }
       const label = this.ensureLabel(item);
       if (!label) continue;
       label.material.opacity = opacity;
       label.visible = true;
-      const depth = forward
-        ? Math.max(0.001, cameraDepth(camera, forward, { x: item.x, y: item.y ?? 0, z: item.z ?? 0 }))
-        : distance;
       const base = this.labelBase.get(label);
       if (!base) continue;
-      const scale = labelScale(pixels / depth, bounds.min, bounds.max);
       label.scale.set(base.x * scale, base.y * scale, 1);
     }
 
