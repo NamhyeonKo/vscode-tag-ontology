@@ -5,6 +5,7 @@
 !dist/webview.css
 !dist/webview.js
 !media/tags.svg
+!media/icon.png
 !package.nls*.json
 !LICENSE
 !README.md
