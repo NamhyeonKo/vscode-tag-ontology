@@ -3,7 +3,7 @@ import {
   applySearchFilter,
   buildLayer,
   edgeKey,
-  focusIds,
+  focusIdsForMode,
   mindmapPositions,
   t,
   tPlural,
@@ -156,12 +156,15 @@ export function computeMindMapBright(input: {
   selectedTag?: string | null | undefined;
 }): ReadonlySet<string> | undefined {
   const { model, data, resolved, settings, selectedTag } = input;
-  if (!settings.focus || !data || !resolved || !selectedTag || !resolved.visible.has(selectedTag)) {
+  if (settings.focusMode === 'off' || !data || !resolved || !selectedTag || !resolved.visible.has(selectedTag)) {
     return undefined;
   }
-  return focusIds(data, resolved, model, selectedTag, {
-    descendants: settings.focusDescendants,
-    notes: settings.focusNotes,
+  return focusIdsForMode({
+    model,
+    layered: data,
+    resolved,
+    tag: selectedTag,
+    mode: settings.focusMode,
   });
 }
 

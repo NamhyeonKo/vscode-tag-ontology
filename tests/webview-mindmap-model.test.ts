@@ -123,7 +123,7 @@ test('computeMindMapBright dims outside nodes when focus is enabled', () => {
     model,
     data: built.data,
     resolved: built.resolved,
-    settings: makeSettings({ focus: false }),
+    settings: makeSettings({ focusMode: 'off' }),
     selectedTag: 'retrieval',
   });
   assert.equal(off, undefined);
@@ -132,7 +132,7 @@ test('computeMindMapBright dims outside nodes when focus is enabled', () => {
     model,
     data: built.data,
     resolved: built.resolved,
-    settings: makeSettings({ focus: true }),
+    settings: makeSettings({ focusMode: 'branch+notes' }),
     selectedTag: 'retrieval',
   });
   assert.ok(on);
