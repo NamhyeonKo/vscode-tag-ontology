@@ -2,9 +2,11 @@ import type { Ontology } from 'tag-ontology';
 import {
   applySearchFilter,
   buildLayer,
+  computeTagWeights,
   edgeKey,
-  focusIds,
+  focusIdsForMode,
   hierarchyColor,
+  isDefaultTagSizing,
   linkTone,
   removeOrphans,
   t,
@@ -16,7 +18,7 @@ import {
   type Resolved,
   type ViewSettings,
 } from 'tag-ontology/view';
-import type { GraphState, Snapshot } from '../messages.ts';
+import type { GraphMode, GraphState, Snapshot } from '../messages.ts';
 
 export interface GraphNode2D {
   id: string;
@@ -24,6 +26,7 @@ export interface GraphNode2D {
   tag?: string;
   name: string;
   degree: number;
+  weight?: number;
   radius: number;
   x?: number;
   y?: number;
@@ -50,10 +53,10 @@ export interface GraphBuildResult {
   nodes: GraphNode2D[];
   links: GraphLink2D[];
   resolved: Resolved;
+  base: NativeData;
   data: NativeData;
   treeHome: Map<string, { x: number; y: number }>;
   statusText: string;
-  shapeKey: string;
 }
 
 export interface HighlightState {
@@ -219,6 +222,32 @@ export function mixHex(from: string, to: string, share: number): string {
   );
 }
 
+/** Compare 2D layout, node insertion order, and link endpoints/kinds without stringifying. */
+export function sameShape2D(
+  prevLayout: GraphMode | undefined,
+  prevNodes: ReadonlyMap<string, GraphNode2D>,
+  prevLinks: readonly GraphLink2D[],
+  nextLayout: GraphMode,
+  nextNodes: ReadonlyMap<string, GraphNode2D>,
+  nextLinks: readonly GraphLink2D[],
+): boolean {
+  if (prevLayout !== nextLayout || prevNodes.size !== nextNodes.size || prevLinks.length !== nextLinks.length) {
+    return false;
+  }
+  const prevKeys = prevNodes.keys();
+  for (const id of nextNodes.keys()) {
+    if (prevKeys.next().value !== id) return false;
+  }
+  for (let i = 0; i < nextLinks.length; i++) {
+    const a = nextLinks[i]!;
+    const b = prevLinks[i]!;
+    if (a.kind !== b.kind || endId(a.source) !== endId(b.source) || endId(a.target) !== endId(b.target)) {
+      return false;
+    }
+  }
+  return true;
+}
+
 /** Build 2D graph nodes, links, optional pinned tree coordinates, and the status line. */
 export function buildGraph2D(input: {
   model: Ontology;
@@ -227,7 +256,7 @@ export function buildGraph2D(input: {
   state: GraphState;
   previous?: ReadonlyMap<string, GraphNode2D>;
 }): GraphBuildResult {
-  const { model, snapshot, state, previous } = input;
+  const { model, snapshot, settings, state, previous } = input;
   const base = vaultData(snapshot.documents);
   const searched = applySearchFilter(base, state.filters.search);
   const showNotes = state.showNotes && state.layout === 'force';
@@ -250,17 +279,33 @@ export function buildGraph2D(input: {
     }
   }
 
+  const weights = isDefaultTagSizing(settings.tagSizeMode, settings.tagSizeBasis)
+    ? undefined
+    : computeTagWeights({
+        model,
+        base: searched,
+        layered: filtered,
+        resolved: layer.resolved,
+        expanded: new Set(state.expanded),
+        mode: settings.tagSizeMode,
+        basis: settings.tagSizeBasis,
+      });
+
   const nodes: GraphNode2D[] = [];
   for (const [id, rawNode] of Object.entries(dataNodes)) {
     const tag = layer.resolved.tagOf.get(id);
     const deg = degree.get(id) ?? 0;
-    const radius = (5.5 + Math.sqrt(deg) * 1.4) * state.display.nodeSize;
+    const weight = rawNode.type === 'tag'
+      ? (weights?.get(id) ?? deg)
+      : (settings.noteLinkSize ? deg : 0);
+    const radius = (5.5 + Math.sqrt(weight) * 1.4) * state.display.nodeSize;
     const name = rawNode.type === 'tag' ? id : basenameWithoutMd(id);
     const kept = previous?.get(id);
     const item: GraphNode2D = kept ?? { id, type: rawNode.type, name, degree: deg, radius };
     item.type = rawNode.type;
     item.name = name;
     item.degree = deg;
+    item.weight = weight;
     item.radius = radius;
     if (tag !== undefined) item.tag = tag;
     else delete item.tag;
@@ -309,13 +354,7 @@ export function buildGraph2D(input: {
     notes: tPlural('sidebar.suggestionNotes', noteCount),
     roots: tPlural('graph.countRoots', model.roots.length),
   });
-  const shapeKey = JSON.stringify([
-    state.layout,
-    nodes.map(n => n.id),
-    links.map(l => [endId(l.source), endId(l.target), l.kind]),
-  ]);
-
-  return { nodes, links, resolved: layer.resolved, data: filtered, treeHome, statusText, shapeKey };
+  return { nodes, links, resolved: layer.resolved, base: searched, data: filtered, treeHome, statusText };
 }
 
 /** Determine active center and bright nodes: hover takes priority over Focus on selected tag. */
@@ -323,12 +362,13 @@ export function computeHighlight(input: {
   hoverId?: string;
   selectedTag?: string | null;
   links: readonly GraphLink2D[];
+  base?: NativeData;
   data: NativeData;
   resolved: Resolved;
   model: Ontology;
   settings: ViewSettings;
 }): HighlightState {
-  const { hoverId, selectedTag, links, data, resolved, model, settings } = input;
+  const { hoverId, selectedTag, links, base, data, resolved, model, settings } = input;
   if (hoverId !== undefined) {
     const lit = new Set([hoverId]);
     for (const link of links) {
@@ -339,13 +379,17 @@ export function computeHighlight(input: {
     }
     return { hovered: true, center: hoverId, lit };
   }
-  if (settings.focus && selectedTag && resolved.visible.has(selectedTag)) {
+  if (settings.focusMode !== 'off' && selectedTag && resolved.visible.has(selectedTag)) {
     const center = resolved.idOf.get(selectedTag);
-    const lit = focusIds(data, resolved, model, selectedTag, {
-      descendants: settings.focusDescendants,
-      notes: settings.focusNotes,
+    const lit = focusIdsForMode({
+      model,
+      base: base ?? data,
+      layered: data,
+      resolved,
+      tag: selectedTag,
+      mode: settings.focusMode,
     });
-    return { hovered: false, ...(center !== undefined && { center }), lit };
+    return { hovered: false, ...(center !== undefined && { center }), ...(lit !== undefined && { lit }) };
   }
   return { hovered: false };
 }

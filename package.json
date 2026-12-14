@@ -4,7 +4,7 @@
   "publisher": "namhyeonko",
   "description": "Link your tags the way you link notes, with parents, children, and related tags. Explore your tag hierarchy in interactive 2D and 3D graph views with tree layouts.",
   "author": "NamhyeonKo",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "license": "MIT",
   "private": true,
   "type": "module",
@@ -242,20 +242,79 @@
           "default": "chips",
           "description": "%config.sidebar.tagListStyle%"
         },
+        "tagOntology.tagSizeMode": {
+          "type": "string",
+          "enum": [
+            "visible",
+            "cumulative",
+            "expanded"
+          ],
+          "enumDescriptions": [
+            "%config.tagSizeMode.visible%",
+            "%config.tagSizeMode.cumulative%",
+            "%config.tagSizeMode.expanded%"
+          ],
+          "default": "visible",
+          "description": "%config.tagSizeMode%"
+        },
+        "tagOntology.tagSizeBasis": {
+          "type": "string",
+          "enum": [
+            "tag",
+            "link",
+            "tag+link"
+          ],
+          "enumDescriptions": [
+            "%config.tagSizeBasis.tag%",
+            "%config.tagSizeBasis.link%",
+            "%config.tagSizeBasis.tagLink%"
+          ],
+          "default": "tag+link",
+          "description": "%config.tagSizeBasis%"
+        },
+        "tagOntology.noteLinkSize": {
+          "type": "boolean",
+          "default": true,
+          "description": "%config.noteLinkSize%"
+        },
+        "tagOntology.focusMode": {
+          "type": "string",
+          "enum": [
+            "off",
+            "neighbors",
+            "direct+notes",
+            "branch",
+            "branch+direct-notes",
+            "branch+notes"
+          ],
+          "enumDescriptions": [
+            "%config.focusMode.off%",
+            "%config.focusMode.neighbors%",
+            "%config.focusMode.directNotes%",
+            "%config.focusMode.branch%",
+            "%config.focusMode.branchDirectNotes%",
+            "%config.focusMode.branchNotes%"
+          ],
+          "default": "off",
+          "description": "%config.focusMode%"
+        },
         "tagOntology.focus.enabled": {
           "type": "boolean",
           "default": false,
-          "description": "%config.focus.enabled%"
+          "description": "%config.focus.enabled%",
+          "deprecationMessage": "%config.focus.deprecated%"
         },
         "tagOntology.focus.descendants": {
           "type": "boolean",
           "default": true,
-          "description": "%config.focus.descendants%"
+          "description": "%config.focus.descendants%",
+          "deprecationMessage": "%config.focus.deprecated%"
         },
         "tagOntology.focus.notes": {
           "type": "boolean",
           "default": true,
-          "description": "%config.focus.notes%"
+          "description": "%config.focus.notes%",
+          "deprecationMessage": "%config.focus.deprecated%"
         },
         "tagOntology.views.tree": {
           "type": "boolean",
@@ -317,7 +376,7 @@
     "3d-force-graph": "1.80.1",
     "cytoscape": "3.34.4",
     "force-graph": "1.52.1",
-    "tag-ontology": "0.4.1",
+    "tag-ontology": "0.5.0",
     "three": "0.186.1",
     "three-spritetext": "1.10.0"
   }

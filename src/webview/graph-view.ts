@@ -1,8 +1,9 @@
 import ForceGraph from 'force-graph';
-import { cssColorToHex, t, type ViewSettings } from 'tag-ontology/view';
+import { cssColorToHex, focusFlagsFromMode, t, type ViewSettings } from 'tag-ontology/view';
 import type {
   GraphHostMessage,
   GraphMode,
+  GraphSettingsPatch,
   GraphState,
   GraphStatePatch,
   GraphWebviewMessage,
@@ -21,6 +22,7 @@ import {
   labelOpacity2D,
   linkStyle2D,
   nodeColor2D,
+  sameShape2D,
   type FitInsets,
   type GraphLink2D,
   type GraphNode2D,
@@ -168,11 +170,13 @@ export class GraphView {
   private nodesById = new Map<string, GraphNode2D>();
   private links: GraphLink2D[] = [];
   private resolved: ReturnType<typeof buildGraph2D>['resolved'] | undefined;
+  private base: ReturnType<typeof buildGraph2D>['base'] | undefined;
   private data: ReturnType<typeof buildGraph2D>['data'] | undefined;
   private treeHome = new Map<string, { x: number; y: number }>();
   private highlight: HighlightState = { hovered: false };
   private hoverId?: string | undefined;
-  private shapeKey = '';
+  private hasShape = false;
+  private builtLayout: GraphMode | undefined;
   private nodeKey = '';
   private lastForcesKey = '';
   private lastLayout?: GraphMode;
@@ -312,6 +316,9 @@ export class GraphView {
     this.controls = new GraphControls(this.container, {
       onPatch: patch => {
         this.applyPatch(patch);
+      },
+      onSettingsPatch: patch => {
+        this.applySettingsPatch(patch);
       },
     });
 
@@ -509,6 +516,7 @@ export class GraphView {
     }
     this.syncLabels();
     this.legend.render(settings);
+    this.controls.syncSettings(settings);
     this.controls.refreshLocale();
     this.mindmap?.refreshLocale();
     this.explorer?.refreshLocale();
@@ -528,7 +536,8 @@ export class GraphView {
     if (prevKey && prevKey !== this.loaded.key) {
       this.viewports.clear();
       this.nodesById.clear();
-      this.shapeKey = '';
+      this.hasShape = false;
+      this.builtLayout = undefined;
       this.nodeKey = '';
       this.pendingFit = true;
       this.mindmapRoot = undefined;
@@ -824,6 +833,20 @@ export class GraphView {
     this.post({ type: 'save-state', patch });
   }
 
+  private applySettingsPatch(patch: GraphSettingsPatch): void {
+    if (this.settings) {
+      const nextFocusMode = patch.focusMode ?? this.settings.focusMode;
+      this.settings = {
+        ...this.settings,
+        ...patch,
+        ...(patch.focusMode !== undefined && focusFlagsFromMode(nextFocusMode)),
+      };
+      this.controls.syncSettings(this.settings);
+      this.rebuild();
+    }
+    this.post({ type: 'update-settings', patch });
+  }
+
   private saveViewport(layout: GraphMode): void {
     const center = this.graph.centerAt();
     const zoom = this.graph.zoom();
@@ -1031,6 +1054,7 @@ export class GraphView {
       ...(this.hoverId !== undefined && { hoverId: this.hoverId }),
       selectedTag: this.selectedTag,
       links: this.links,
+      ...(this.base !== undefined && { base: this.base }),
       data: this.data,
       resolved: this.resolved,
       model: this.loaded.model,
@@ -1050,10 +1074,12 @@ export class GraphView {
       this.nodesById.clear();
       this.links = [];
       this.resolved = undefined;
+      this.base = undefined;
       this.data = undefined;
       this.treeHome.clear();
       this.mindmapData = undefined;
-      this.shapeKey = '';
+      this.hasShape = false;
+      this.builtLayout = undefined;
       this.nodeKey = '';
       this.stage.hidden = !is2DCanvas(state.layout);
       this.mindmap?.setVisible(false);
@@ -1215,9 +1241,14 @@ export class GraphView {
       }
     }
 
-    this.nodesById = new Map(built.nodes.map(n => [n.id, n]));
+    const nextById = new Map(built.nodes.map(n => [n.id, n]));
+    const reshaped =
+      !this.hasShape ||
+      !sameShape2D(this.builtLayout, this.nodesById, this.links, state.layout, nextById, built.links);
+    this.nodesById = nextById;
     this.links = built.links;
     this.resolved = built.resolved;
+    this.base = built.base;
     this.data = built.data;
     this.treeHome = built.treeHome;
     this.statusEl.textContent = built.statusText;
@@ -1231,9 +1262,9 @@ export class GraphView {
     const forcesChanged = this.lastForcesKey !== '' && this.lastForcesKey !== forcesKey;
     this.lastForcesKey = forcesKey;
     this.applyForces();
-    const reshaped = built.shapeKey !== this.shapeKey;
     if (reshaped) {
-      this.shapeKey = built.shapeKey;
+      this.hasShape = true;
+      this.builtLayout = state.layout;
       this.graph.graphData({ nodes: built.nodes, links: built.links });
     } else {
       this.requestRedraw();

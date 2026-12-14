@@ -1,23 +1,32 @@
 import {
   DEFAULT_VIEW_SETTINGS,
+  FOCUS_MODES,
   FORCES,
   LABEL_SIZE,
   LINK_THICKNESS,
   NODE_SIZE,
+  TAG_SIZE_BASES,
+  TAG_SIZE_MODES,
   TEXT_FADE,
   t,
+  type FocusMode,
   type Forces,
   type StringMessageKey,
+  type TagSizeBasis,
+  type TagSizeMode,
+  type ViewSettings,
 } from 'tag-ontology/view';
-import type { GraphState, GraphStatePatch } from '../messages.ts';
+import type { GraphSettingsPatch, GraphState, GraphStatePatch } from '../messages.ts';
 import { el } from './dom.ts';
 import { iconButton, setButtonIcon } from './icons.ts';
 
 export interface GraphControlsCallbacks {
   onPatch(patch: GraphStatePatch): void;
+  onSettingsPatch(patch: GraphSettingsPatch): void;
 }
 
 type SectionKey = 'filters' | 'display' | 'forces';
+type DisplaySettingsState = Pick<ViewSettings, 'tagSizeMode' | 'tagSizeBasis' | 'noteLinkSize' | 'focusMode'>;
 
 const FORCE_LABELS: Record<keyof Forces, StringMessageKey> = {
   center: 'controls3d.centerForce',
@@ -26,15 +35,42 @@ const FORCE_LABELS: Record<keyof Forces, StringMessageKey> = {
   distance: 'controls3d.linkDistance',
 };
 
+const TAG_SIZE_MODE_LABELS: Record<TagSizeMode, StringMessageKey> = {
+  visible: 'settings.graph.tagSizeMode.visible',
+  cumulative: 'settings.graph.tagSizeMode.cumulative',
+  expanded: 'settings.graph.tagSizeMode.expanded',
+};
+
+const TAG_SIZE_BASIS_LABELS: Record<TagSizeBasis, StringMessageKey> = {
+  tag: 'settings.graph.tagSizeBasis.tag',
+  link: 'settings.graph.tagSizeBasis.link',
+  'tag+link': 'settings.graph.tagSizeBasis.tagLink',
+};
+
+const FOCUS_MODE_LABELS: Record<FocusMode, StringMessageKey> = {
+  off: 'settings.focus.mode.off',
+  neighbors: 'settings.focus.mode.neighbors',
+  'direct+notes': 'settings.focus.mode.directNotes',
+  branch: 'settings.focus.mode.branch',
+  'branch+direct-notes': 'settings.focus.mode.branchDirectNotes',
+  'branch+notes': 'settings.focus.mode.branchNotes',
+};
+
 const defaultFilters = () => ({ search: '', orphans: DEFAULT_VIEW_SETTINGS.filters3d.orphans });
 const defaultDisplay = () => ({
   ...DEFAULT_VIEW_SETTINGS.display3d,
   perspectiveLabels: DEFAULT_VIEW_SETTINGS.perspectiveLabels,
   labelSize: DEFAULT_VIEW_SETTINGS.labelSize,
 });
+const defaultDisplaySettings = (): DisplaySettingsState => ({
+  tagSizeMode: DEFAULT_VIEW_SETTINGS.tagSizeMode,
+  tagSizeBasis: DEFAULT_VIEW_SETTINGS.tagSizeBasis,
+  noteLinkSize: DEFAULT_VIEW_SETTINGS.noteLinkSize,
+  focusMode: DEFAULT_VIEW_SETTINGS.focusMode,
+});
 const defaultForces = () => ({ ...DEFAULT_VIEW_SETTINGS.forces3d, dragTension: DEFAULT_VIEW_SETTINGS.dragTension3d });
 
-/** Collapsible 2D graph gear settings panel (Filters, Display, Forces). */
+/** Collapsible 2D/3D graph gear settings panel (Filters, Display, Forces). */
 export class GraphControls {
   private readonly panel: HTMLElement;
   private readonly collapsed = new Set<SectionKey>();
@@ -47,6 +83,7 @@ export class GraphControls {
     display: defaultDisplay(),
     forces: defaultForces(),
   };
+  private viewSettings: DisplaySettingsState = defaultDisplaySettings();
   private searchTimer: ReturnType<typeof setTimeout> | undefined;
   private sliderTimer: ReturnType<typeof setTimeout> | undefined;
   private syncs: (() => void)[] = [];
@@ -59,6 +96,18 @@ export class GraphControls {
 
   sync(state: GraphState): void {
     this.state = state;
+    for (const fn of this.syncs) {
+      fn();
+    }
+  }
+
+  syncSettings(settings: ViewSettings): void {
+    this.viewSettings = {
+      tagSizeMode: settings.tagSizeMode,
+      tagSizeBasis: settings.tagSizeBasis,
+      noteLinkSize: settings.noteLinkSize,
+      focusMode: settings.focusMode,
+    };
     for (const fn of this.syncs) {
       fn();
     }
@@ -114,14 +163,22 @@ export class GraphControls {
     if (section === 'filters' || section === 'all') patch.filters = defaultFilters();
     if (section === 'display' || section === 'all') patch.display = defaultDisplay();
     if (section === 'forces' || section === 'all') patch.forces = defaultForces();
+    const settingsPatch: GraphSettingsPatch | undefined =
+      section === 'display' || section === 'all' ? defaultDisplaySettings() : undefined;
     this.state = {
       ...this.state,
       ...(patch.filters && { filters: { ...this.state.filters, ...patch.filters } }),
       ...(patch.display && { display: { ...this.state.display, ...patch.display } }),
       ...(patch.forces && { forces: { ...this.state.forces, ...patch.forces } }),
     };
+    if (settingsPatch) {
+      this.viewSettings = { ...this.viewSettings, ...settingsPatch };
+    }
     this.sync(this.state);
     this.callbacks.onPatch(patch);
+    if (settingsPatch) {
+      this.callbacks.onSettingsPatch(settingsPatch);
+    }
   }
 
   private render(): void {
@@ -233,6 +290,34 @@ export class GraphControls {
       });
     };
 
+    const addSelect = <T extends string>(
+      parent: HTMLElement,
+      nameKey: StringMessageKey,
+      tooltipKey: StringMessageKey,
+      choices: readonly T[],
+      labelFor: (choice: T) => StringMessageKey,
+      get: () => T,
+      set: (value: T) => void,
+    ) => {
+      const wrap = el(parent, 'label', {
+        cls: 'tag-ontology-control-select',
+        attrs: { title: t(tooltipKey) },
+      });
+      el(wrap, 'span', { text: t(nameKey) });
+      const select = el(wrap, 'select');
+      for (const choice of choices) {
+        el(select, 'option', { text: t(labelFor(choice)), attrs: { value: choice } });
+      }
+      select.value = get();
+      select.addEventListener('change', () => {
+        const next = select.value as T;
+        if (next !== get()) set(next);
+      });
+      this.syncs.push(() => {
+        select.value = get();
+      });
+    };
+
     const addReset = (parent: HTMLElement, action: () => void) => {
       const btn = el(parent, 'button', {
         cls: 'tag-ontology-control-reset-section',
@@ -332,6 +417,52 @@ export class GraphControls {
       perspectiveRow.hidden = this.state.layout !== '3d';
     });
     bindDisplaySlider('labelSize', 'controls3d.labelSize', LABEL_SIZE);
+    addSelect(
+      display,
+      'settings.graph.tagSizeMode.name',
+      'settings.graph.tagSizeMode.desc',
+      TAG_SIZE_MODES,
+      choice => TAG_SIZE_MODE_LABELS[choice],
+      () => this.viewSettings.tagSizeMode,
+      value => {
+        this.viewSettings = { ...this.viewSettings, tagSizeMode: value };
+        this.callbacks.onSettingsPatch({ tagSizeMode: value });
+      },
+    );
+    addSelect(
+      display,
+      'settings.graph.tagSizeBasis.name',
+      'settings.graph.tagSizeBasis.desc',
+      TAG_SIZE_BASES,
+      choice => TAG_SIZE_BASIS_LABELS[choice],
+      () => this.viewSettings.tagSizeBasis,
+      value => {
+        this.viewSettings = { ...this.viewSettings, tagSizeBasis: value };
+        this.callbacks.onSettingsPatch({ tagSizeBasis: value });
+      },
+    );
+    addToggle(
+      display,
+      'settings.graph.noteLinkSize.name',
+      'settings.graph.noteLinkSize.desc',
+      () => this.viewSettings.noteLinkSize,
+      value => {
+        this.viewSettings = { ...this.viewSettings, noteLinkSize: value };
+        this.callbacks.onSettingsPatch({ noteLinkSize: value });
+      },
+    );
+    addSelect(
+      display,
+      'settings.focus.mode.name',
+      'settings.focus.mode.desc',
+      FOCUS_MODES,
+      choice => FOCUS_MODE_LABELS[choice],
+      () => this.viewSettings.focusMode,
+      value => {
+        this.viewSettings = { ...this.viewSettings, focusMode: value };
+        this.callbacks.onSettingsPatch({ focusMode: value });
+      },
+    );
     addReset(display, () => {
       this.resetDefaults('display');
     });

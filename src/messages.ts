@@ -52,10 +52,15 @@ export type GraphHostMessage =
   | { type: 'take-out-notes'; tag: string; paths: string[] }
   | { type: 'fit' };
 
+export type GraphSettingsPatch = Partial<
+  Pick<ViewSettings, 'tagSizeMode' | 'tagSizeBasis' | 'noteLinkSize' | 'focusMode'>
+>;
+
 /** Message sent from a graph webview panel to the extension host. */
 export type GraphWebviewMessage =
   | { type: 'graph-ready' }
   | { type: 'save-state'; patch: GraphStatePatch }
+  | { type: 'update-settings'; patch: GraphSettingsPatch }
   | { type: 'mindmap-expanded'; expanded: string[] }
   | { type: 'click-tag'; tag: string; double: boolean }
   | { type: 'open-document'; source: Source; path: string }

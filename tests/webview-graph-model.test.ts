@@ -13,6 +13,7 @@ import {
   linkStyle2D,
   mixHex,
   nodeColor2D,
+  sameShape2D,
 } from '../src/webview/graph-model.ts';
 
 const raw = {
@@ -98,8 +99,8 @@ test('buildGraph2D hides notes, pins treeHome in tree layouts, and clears pins b
   assert.equal(force.nodes.find(n => n.id === '#ai')!.fy, undefined);
 });
 
-test('computeHighlight prioritizes hover over focus and honors focus flags', () => {
-  const focusSettings = { ...DEFAULT_VIEW_SETTINGS, focus: true, focusDescendants: false, focusNotes: true };
+test('computeHighlight prioritizes hover over focus and honors focus modes', () => {
+  const focusSettings = { ...DEFAULT_VIEW_SETTINGS, focusMode: 'direct+notes' as const };
   const built = buildGraph2D({
     model,
     snapshot,
@@ -109,6 +110,7 @@ test('computeHighlight prioritizes hover over focus and honors focus flags', () 
   const focused = computeHighlight({
     selectedTag: 'rag',
     links: built.links,
+    base: built.base,
     data: built.data,
     resolved: built.resolved,
     model,
@@ -124,6 +126,7 @@ test('computeHighlight prioritizes hover over focus and honors focus flags', () 
     hoverId: '#ai',
     selectedTag: 'rag',
     links: built.links,
+    base: built.base,
     data: built.data,
     resolved: built.resolved,
     model,
@@ -132,6 +135,136 @@ test('computeHighlight prioritizes hover over focus and honors focus flags', () 
   assert.equal(hovered.center, '#ai');
   assert.equal(hovered.hovered, true);
   assert.ok(!hovered.lit?.has('#search'));
+});
+
+test('buildGraph2D computes tag sizing modes, bases, noteLinkSize, and sameShape2D', () => {
+  const sizingRaw = {
+    ai: { description: '', broader: [] },
+    rag: { description: '', broader: ['ai'] },
+    retrieval: { description: '', broader: ['rag'] },
+  };
+  const sizingDocs = [
+    { path: 'notes/ai.md', tags: ['ai'], links: ['notes/rag.md'] },
+    { path: 'notes/rag.md', tags: ['rag'], links: ['notes/ret.md'] },
+    { path: 'notes/ret.md', tags: ['retrieval'], links: [] },
+  ];
+  const sizingModel = new Ontology(sizingRaw, sizingDocs);
+  const sizingSnap: Snapshot = { ...snapshot, raw: sizingRaw, documents: sizingDocs };
+
+  const visibleCollapsed = buildGraph2D({
+    model: sizingModel,
+    snapshot: sizingSnap,
+    settings: { ...DEFAULT_VIEW_SETTINGS, tagSizeMode: 'visible', tagSizeBasis: 'tag+link' },
+    state: { ...DEFAULT_GRAPH_STATE, expanded: [] },
+  });
+  // Collapsed #ai gets all 3 rolled-up notes and 0 visible tag neighbors -> weight 3
+  assert.equal(visibleCollapsed.nodes.find(n => n.id === '#ai')!.weight, 3);
+
+  const cumulativeTag = buildGraph2D({
+    model: sizingModel,
+    snapshot: sizingSnap,
+    settings: { ...DEFAULT_VIEW_SETTINGS, tagSizeMode: 'cumulative', tagSizeBasis: 'tag' },
+    state: { ...DEFAULT_GRAPH_STATE, expanded: [] },
+  });
+  // Descendants of ai in range: rag, retrieval -> 2 tag links even while collapsed
+  assert.equal(cumulativeTag.nodes.find(n => n.id === '#ai')!.weight, 2);
+
+  const expandedCollapsed = buildGraph2D({
+    model: sizingModel,
+    snapshot: sizingSnap,
+    settings: { ...DEFAULT_VIEW_SETTINGS, tagSizeMode: 'expanded', tagSizeBasis: 'link' },
+    state: { ...DEFAULT_GRAPH_STATE, expanded: [] },
+  });
+  // Collapsed: only direct note (notes/ai.md) -> 1
+  assert.equal(expandedCollapsed.nodes.find(n => n.id === '#ai')!.weight, 1);
+
+  const expandedOpen = buildGraph2D({
+    model: sizingModel,
+    snapshot: sizingSnap,
+    settings: { ...DEFAULT_VIEW_SETTINGS, tagSizeMode: 'expanded', tagSizeBasis: 'link' },
+    state: { ...DEFAULT_GRAPH_STATE, expanded: ['ai'] },
+  });
+  // Expanded #ai: union of direct + descendant notes -> 3
+  assert.equal(expandedOpen.nodes.find(n => n.id === '#ai')!.weight, 3);
+
+  const uniformNotes = buildGraph2D({
+    model: sizingModel,
+    snapshot: sizingSnap,
+    settings: { ...DEFAULT_VIEW_SETTINGS, noteLinkSize: false },
+    state: { ...DEFAULT_GRAPH_STATE, expanded: ['ai', 'rag'] },
+  });
+  const noteNode = uniformNotes.nodes.find(n => n.id === 'notes/rag.md')!;
+  assert.ok(noteNode.degree > 0);
+  assert.equal(noteNode.weight, 0);
+  assert.equal(noteNode.radius, 5.5 * DEFAULT_GRAPH_STATE.display.nodeSize);
+
+  const byId = new Map(uniformNotes.nodes.map(n => [n.id, n]));
+  assert.equal(sameShape2D('force', byId, uniformNotes.links, 'force', byId, uniformNotes.links), true);
+  assert.equal(sameShape2D('force', byId, uniformNotes.links, 'tree', byId, uniformNotes.links), false);
+});
+
+test('computeHighlight supports all 6 focusMode options, fades unfocused center links, and prevents collapsed rollup leaks', () => {
+  const focusRaw = {
+    ai: { description: '', broader: [] },
+    rag: { description: '', broader: ['ai'], related: ['eval'] },
+    retrieval: { description: '', broader: ['rag'] },
+    eval: { description: '', broader: ['ai'] },
+  };
+  const focusDocs = [
+    { path: 'notes/ai.md', tags: ['ai'], links: [] },
+    { path: 'notes/rag.md', tags: ['rag'], links: [] },
+    { path: 'notes/ret.md', tags: ['retrieval'], links: [] },
+    { path: 'notes/eval.md', tags: ['eval'], links: [] },
+  ];
+  const focusModel = new Ontology(focusRaw, focusDocs);
+  const focusSnap: Snapshot = { ...snapshot, raw: focusRaw, documents: focusDocs };
+
+  const expanded = buildGraph2D({
+    model: focusModel,
+    snapshot: focusSnap,
+    settings: DEFAULT_VIEW_SETTINGS,
+    state: { ...DEFAULT_GRAPH_STATE, expanded: ['ai', 'rag'], showRelated: true },
+  });
+  const hl = (mode: typeof DEFAULT_VIEW_SETTINGS.focusMode, built = expanded, selected = 'rag') =>
+    computeHighlight({
+      selectedTag: selected,
+      links: built.links,
+      base: built.base,
+      data: built.data,
+      resolved: built.resolved,
+      model: focusModel,
+      settings: { ...DEFAULT_VIEW_SETTINGS, focusMode: mode },
+    });
+
+  assert.equal(hl('off').lit, undefined);
+
+  const neighbors = hl('neighbors');
+  assert.deepEqual([...neighbors.lit!].sort(), ['#ai', '#eval', '#rag', '#retrieval']);
+  // Unfocused note touching center #rag must fade; in-focus link #ai->#rag must accent
+  assert.equal(linkStyle2D({ source: 'notes/rag.md', target: '#rag', kind: 'note' }, neighbors, false, 1, theme).color, mixHex(theme.line, theme.background, 0.6));
+  assert.equal(linkStyle2D({ source: '#ai', target: '#rag', kind: 'broader' }, neighbors, false, 1, theme).color, theme.accent);
+
+  assert.deepEqual([...hl('direct+notes').lit!].sort(), ['#ai', '#eval', '#rag', '#retrieval', 'notes/rag.md']);
+
+  const branch = hl('branch', expanded, 'ai');
+  assert.deepEqual([...branch.lit!].sort(), ['#ai', '#eval', '#rag', '#retrieval']);
+
+  const branchDirectNotes = hl('branch+direct-notes', expanded, 'ai');
+  assert.deepEqual([...branchDirectNotes.lit!].sort(), ['#ai', '#eval', '#rag', '#retrieval', 'notes/ai.md']);
+
+  const branchNotes = hl('branch+notes', expanded, 'ai');
+  assert.deepEqual([...branchNotes.lit!].sort(), ['#ai', '#eval', '#rag', '#retrieval', 'notes/ai.md', 'notes/eval.md', 'notes/rag.md', 'notes/ret.md']);
+
+  // Collapsed ai: rag and retrieval notes roll up onto #ai in layered `data`,
+  // but direct+notes and branch+direct-notes must keep only notes/ai.md bright (no rollup leak).
+  const collapsed = buildGraph2D({
+    model: focusModel,
+    snapshot: focusSnap,
+    settings: DEFAULT_VIEW_SETTINGS,
+    state: { ...DEFAULT_GRAPH_STATE, expanded: [] },
+  });
+  assert.deepEqual([...hl('direct+notes', collapsed, 'ai').lit!].sort(), ['#ai', 'notes/ai.md']);
+  assert.deepEqual([...hl('branch+direct-notes', collapsed, 'ai').lit!].sort(), ['#ai', 'notes/ai.md']);
 });
 
 test('nodeColor2D, linkStyle2D, labelOpacity2D and mixHex apply depth colors, edge styles, and fades', () => {

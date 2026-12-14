@@ -4,6 +4,7 @@ import { relative, sep } from 'node:path';
 import * as vscode from 'vscode';
 import { Ontology, isWellFormed, type Change, type RawDictionary } from 'tag-ontology';
 import {
+  FOCUS_MODES, TAG_SIZE_BASES, TAG_SIZE_MODES,
   choosePalette, deletePalette, editPalette, getLocale, paletteGroups, paletteSelection, PaletteValidationError,
   resizePalette, resolveLocale, savePalette, setLocale, t, tPlural, type ViewSettings,
 } from 'tag-ontology/view';
@@ -11,12 +12,12 @@ import { importChanges, missingBroader, saveChanges } from './host/dictionary.ts
 import { ancestorsToExpand, coerceLayout, pruneExpanded, toggleExpandedList } from './host/graph-sync.ts';
 import { paletteUpdates } from './host/palettes.ts';
 import { ConfigError } from './host/project.ts';
-import { readSettings } from './host/settings.ts';
+import { readSettings, settingUpdates } from './host/settings.ts';
 import { ensureDictionary, setUpProject } from './host/setup.ts';
 import { documentFile, isWatched, noteInRoot, readSnapshot, type Snapshot, type Source } from './host/snapshot.ts';
 import { mergeGraphState, sanitizeGraphState, type GraphMode, type GraphState, type GraphStatePatch } from './host/state.ts';
 import { vt } from './i18n.ts';
-import type { DatedNote, GraphHostMessage, GraphWebviewMessage, HostMessage, WebviewMessage } from './messages.ts';
+import type { DatedNote, GraphHostMessage, GraphSettingsPatch, GraphWebviewMessage, HostMessage, WebviewMessage } from './messages.ts';
 
 /** URI scheme of the read-only virtual documents that show connected-vault notes. */
 const VAULT_SCHEME = 'tag-ontology-vault';
@@ -168,6 +169,18 @@ function asGraphStatePatch(raw: Record<string, unknown>): GraphStatePatch {
   return patch;
 }
 
+const isOneOf = <T extends string>(value: unknown, choices: readonly T[]): value is T =>
+  typeof value === 'string' && choices.includes(value as T);
+
+function asGraphSettingsPatch(raw: Record<string, unknown>): GraphSettingsPatch {
+  return {
+    ...(isOneOf(raw.tagSizeMode, TAG_SIZE_MODES) && { tagSizeMode: raw.tagSizeMode }),
+    ...(isOneOf(raw.tagSizeBasis, TAG_SIZE_BASES) && { tagSizeBasis: raw.tagSizeBasis }),
+    ...(typeof raw.noteLinkSize === 'boolean' && { noteLinkSize: raw.noteLinkSize }),
+    ...(isOneOf(raw.focusMode, FOCUS_MODES) && { focusMode: raw.focusMode }),
+  };
+}
+
 function asGraphWebviewMessage(raw: unknown): GraphWebviewMessage | null {
   if (!isRecord(raw) || typeof raw.type !== 'string') {
     return null;
@@ -179,6 +192,8 @@ function asGraphWebviewMessage(raw: unknown): GraphWebviewMessage | null {
       return { type: raw.type };
     case 'save-state':
       return isRecord(raw.patch) ? { type: 'save-state', patch: asGraphStatePatch(raw.patch) } : null;
+    case 'update-settings':
+      return isRecord(raw.patch) ? { type: 'update-settings', patch: asGraphSettingsPatch(raw.patch) } : null;
     case 'mindmap-expanded':
       return Array.isArray(raw.expanded)
         ? { type: 'mindmap-expanded', expanded: raw.expanded.filter((tag): tag is string => typeof tag === 'string') }
@@ -279,7 +294,16 @@ const panelTitleFor = (mode: GraphMode): string =>
 export function activate(context: vscode.ExtensionContext): Api {
   clearDebounce();
 
-  const readConfig = () => readSettings(key => vscode.workspace.getConfiguration('tagOntology').get(key));
+  const readConfig = () => {
+    const config = vscode.workspace.getConfiguration('tagOntology');
+    return readSettings(key => {
+      if (key === 'focusMode') {
+        const inspected = config.inspect<unknown>(key);
+        return inspected?.workspaceFolderValue ?? inspected?.workspaceValue ?? inspected?.globalValue;
+      }
+      return config.get(key);
+    });
+  };
   let settings = readConfig();
   const applyLocale = (): void => {
     setLocale(resolveLocale(settings.language, vscode.env.language));
@@ -290,6 +314,27 @@ export function activate(context: vscode.ExtensionContext): Api {
   let graphState: GraphState = {
     ...initialGraphState,
     layout: coerceLayout(initialGraphState.layout, settings),
+  };
+
+  const configTargetFor = (config: vscode.WorkspaceConfiguration, key: string): vscode.ConfigurationTarget => {
+    const inspected = config.inspect(key);
+    if (inspected?.workspaceFolderValue !== undefined) return vscode.ConfigurationTarget.WorkspaceFolder;
+    if (inspected?.workspaceValue !== undefined) return vscode.ConfigurationTarget.Workspace;
+    return vscode.ConfigurationTarget.Global;
+  };
+
+  /** Write graph display settings updates to VS Code config; the configuration listener re-reads and syncs open views. */
+  const writeSettingsPatch = async (patch: GraphSettingsPatch): Promise<void> => {
+    const entries = Object.entries(settingUpdates(patch));
+    if (entries.length === 0) return;
+    const config = vscode.workspace.getConfiguration('tagOntology');
+    try {
+      for (const [key, value] of entries) {
+        await config.update(key, value, configTargetFor(config, key));
+      }
+    } catch (error) {
+      showError(error);
+    }
   };
 
   /** Write a core palette change to the user settings; the configuration listener then re-reads and reposts them. */
@@ -803,6 +848,12 @@ export function activate(context: vscode.ExtensionContext): Api {
           activeGraph = session;
         }
         await updateGraphState(message.patch, session);
+        return;
+      case 'update-settings':
+        if (session) {
+          activeGraph = session;
+        }
+        await writeSettingsPatch(message.patch);
         return;
       case 'mindmap-expanded':
         if (session) {
