@@ -6,7 +6,7 @@ import { el } from './dom.ts';
 import { deleteLines, nameProblem, savedOutcome, toChange, typed, type Mode } from './draft.ts';
 import { drawConfirm, drawForm } from './form.ts';
 import { START, current, dropTag, go, renameTag, step, type History, type PanelView } from './history.ts';
-import { iconButton, setButtonIcon, type IconName } from './icons.ts';
+import { buildIconSvg, iconButton, setButtonIcon, type IconName } from './icons.ts';
 import { checkSections, letterGroups, loadModel, navState, searchSuggestions, tagColor, type Button, type GraphButtonMode, type Loaded } from './model.ts';
 import { attachSuggest, isSubmitKey } from './suggest.ts';
 
@@ -47,6 +47,8 @@ export class Sidebar {
   private readonly search: HTMLInputElement;
   private readonly notice: HTMLElement;
   private readonly panel: HTMLElement;
+  private readonly graphBar: HTMLElement;
+  private readonly openGraphLabel: HTMLElement;
 
   constructor(root: HTMLElement, private readonly post: (message: WebviewMessage) => void) {
     root.classList.add('tag-ontology-sidebar');
@@ -88,6 +90,19 @@ export class Sidebar {
     this.notice = el(root, 'p', { cls: 'tag-ontology-notice' });
     this.notice.hidden = true;
     this.panel = el(root, 'div', { cls: 'tag-ontology-panel' });
+    this.graphBar = el(root, 'div', { cls: 'tag-ontology-graph-bar' });
+    this.graphBar.hidden = true;
+    const openGraphBtn = el(this.graphBar, 'button', {
+      cls: 'mod-cta tag-ontology-open-graph',
+      attrs: { type: 'button' },
+    });
+    openGraphBtn.append(buildIconSvg('share-2'));
+    this.openGraphLabel = el(openGraphBtn, 'span', { text: t('sidebar.openGraph') });
+    openGraphBtn.addEventListener('click', () => {
+      const view = current(this.history);
+      const tag = view.kind === 'tag' && this.loaded?.model?.entries.has(view.tag) ? view.tag : undefined;
+      this.post({ type: 'open-graph', ...tag !== undefined && { tag } });
+    });
   }
 
   setSettings(settings: ViewSettings): void {
@@ -425,6 +440,8 @@ export class Sidebar {
     this.nav.graph.setAttribute('aria-label', t(graphLabel));
     this.nav.graph.title = t(graphLabel);
     this.search.hidden = !state.search;
+    this.openGraphLabel.textContent = t('sidebar.openGraph');
+    this.graphBar.hidden = !loaded.model || !!this.mode;
   }
 
   private drawPanel(snapshot: Snapshot, settings: ViewSettings, loaded: Loaded) {

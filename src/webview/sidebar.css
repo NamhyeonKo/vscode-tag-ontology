@@ -69,3 +69,7 @@ body { padding: 0 8px; }
 .tag-ontology-group label { display: flex; gap: 6px; align-items: baseline; padding: 2px 0; }
 .tag-ontology-group small { margin-left: auto; white-space: nowrap; }
 .tag-ontology-group-buttons, .tag-ontology-start { display: flex; flex-wrap: wrap; gap: 6px; }
+.tag-ontology-graph-bar { display: flex; justify-content: center; padding: 8px 0 10px; border-top: 1px solid var(--background-modifier-border); flex: none; }
+.tag-ontology-graph-bar[hidden] { display: none; }
+.tag-ontology-open-graph { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 5px 14px; }
+.tag-ontology-open-graph svg { width: 14px; height: 14px; }
