@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 0.1.3 — 2026-12-14
+
+- Added a centered **Open Graph** footer button in the sidebar so the graph can be opened with one click.
+- Added the unified Tag Ontology ecosystem icon (`media/icon.png`) for Visual Studio Marketplace and Open VSX, and polished `README.md` with store badges, install links, and updated settings/commands reference.
+
 ## 0.1.2 — 2026-12-14
 
 - Built on `tag-ontology` 0.5.0: added tag node sizing modes (`visible`, `cumulative`, `expanded`), sizing basis (`tag`, `link`, `tag+link`), note link-scaling toggle (`noteLinkSize`), and unified 6-option Focus mode (`focusMode`) across 2D, 3D, Mind map, graph Display controls, and VS Code settings in all 11 languages.
