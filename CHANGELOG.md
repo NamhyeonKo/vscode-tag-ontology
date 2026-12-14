@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 0.1.4 — 2026-12-14
+
+- Floated the sidebar **Open Graph** button as a bottom-center outline pill that hides while a graph tab or tag form is open, and opens the last active graph mode directly without an extra focus redraw.
+- Cached 2D graph node colors per highlight/theme change and skipped 3D instance color re-upload during position-only drag and simulation frames.
+
 ## 0.1.3 — 2026-12-14
 
 - Added a centered **Open Graph** footer button in the sidebar so the graph can be opened with one click.
