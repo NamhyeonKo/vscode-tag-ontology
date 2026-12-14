@@ -135,4 +135,16 @@ export async function run(): Promise<void> {
   await api.receiveGraph({ type: 'save-state', patch: { layout: 'force', expanded: [], display: { perspectiveLabels: true } } });
   assert.equal(api.graphState().layout, 'force');
   assert.equal(api.graphState().display.perspectiveLabels, true);
+  await api.receiveGraph({
+    type: 'update-settings',
+    patch: { tagSizeMode: 'cumulative', tagSizeBasis: 'link', noteLinkSize: false, focusMode: 'direct+notes' },
+  });
+  assert.equal(vscode.workspace.getConfiguration('tagOntology').get('tagSizeMode'), 'cumulative');
+  assert.equal(vscode.workspace.getConfiguration('tagOntology').get('tagSizeBasis'), 'link');
+  assert.equal(vscode.workspace.getConfiguration('tagOntology').get('noteLinkSize'), false);
+  assert.equal(vscode.workspace.getConfiguration('tagOntology').get('focusMode'), 'direct+notes');
+  await api.receiveGraph({
+    type: 'update-settings',
+    patch: { tagSizeMode: 'visible', tagSizeBasis: 'tag+link', noteLinkSize: true, focusMode: 'off' },
+  });
 }

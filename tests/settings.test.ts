@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { DEFAULT_VIEW_SETTINGS, PALETTE, PALETTE_PRESETS, paletteFor } from 'tag-ontology/view';
-import { readSettings } from '../src/host/settings.ts';
+import { readSettings, settingUpdates } from '../src/host/settings.ts';
 
 const from = (values: Record<string, unknown>) => readSettings(key => values[key]);
 
@@ -34,19 +34,70 @@ test('the manifest defaults give the view defaults', () => {
   const pkg = JSON.parse(readFileSync('package.json', 'utf8')) as { contributes: { configuration: { properties: Record<string, { default: unknown }> } } };
   const props = pkg.contributes.configuration.properties;
   const s = from(Object.fromEntries(Object.entries(props).map(([k, v]) => [k.replace(/^tagOntology\./, ''), v.default])));
-  for (const key of ['language', 'kebabNames', 'customColors', 'hierarchyColors', 'hierarchyPalette', 'tagColor', 'titleAccent', 'tagListStyle', 'focus', 'focusDescendants', 'focusNotes', 'enableTree', 'enableTreeHorizontal', 'enable3d', 'enableExplorer'] as const)
+  for (const key of [
+    'language', 'kebabNames', 'customColors', 'hierarchyColors', 'hierarchyPalette', 'tagColor', 'titleAccent', 'tagListStyle',
+    'focus', 'focusDescendants', 'focusNotes', 'focusMode', 'tagSizeMode', 'tagSizeBasis', 'noteLinkSize',
+    'enableTree', 'enableTreeHorizontal', 'enable3d', 'enableExplorer',
+  ] as const)
     assert.deepEqual(s[key], DEFAULT_VIEW_SETTINGS[key], key);
 });
 
-test('readSettings maps focus and graph view toggles', () => {
-  const s = from({ 'focus.enabled': true, 'focus.descendants': false, 'focus.notes': false, 'views.tree': false, 'views.treeHorizontal': false, 'views.graph3d': false, 'views.explorer': false });
+test('readSettings maps focus, sizing modes, and graph view toggles', () => {
+  const s = from({
+    focusMode: 'branch+direct-notes',
+    tagSizeMode: 'cumulative',
+    tagSizeBasis: 'link',
+    noteLinkSize: false,
+    'views.tree': false,
+    'views.treeHorizontal': false,
+    'views.graph3d': false,
+    'views.explorer': false,
+  });
+  assert.equal(s.focusMode, 'branch+direct-notes');
   assert.equal(s.focus, true);
-  assert.equal(s.focusDescendants, false);
-  assert.equal(s.focusNotes, false);
+  assert.equal(s.focusDescendants, true);
+  assert.equal(s.focusNotes, true);
+  assert.equal(s.tagSizeMode, 'cumulative');
+  assert.equal(s.tagSizeBasis, 'link');
+  assert.equal(s.noteLinkSize, false);
   assert.equal(s.enableTree, false);
   assert.equal(s.enableTreeHorizontal, false);
   assert.equal(s.enable3d, false);
   assert.equal(s.enableExplorer, false);
+});
+
+test('readSettings migrates legacy focus flags when focusMode is unset and prefers explicit focusMode', () => {
+  assert.equal(from({ 'focus.enabled': false }).focusMode, 'off');
+  assert.equal(from({ 'focus.enabled': true, 'focus.descendants': false, 'focus.notes': false }).focusMode, 'neighbors');
+  assert.equal(from({ 'focus.enabled': true, 'focus.descendants': false, 'focus.notes': true }).focusMode, 'direct+notes');
+  assert.equal(from({ 'focus.enabled': true, 'focus.descendants': true, 'focus.notes': false }).focusMode, 'branch');
+  assert.equal(from({ 'focus.enabled': true, 'focus.descendants': true, 'focus.notes': true }).focusMode, 'branch+notes');
+
+  const overridden = from({ focusMode: 'off', 'focus.enabled': true, 'focus.descendants': true, 'focus.notes': true });
+  assert.equal(overridden.focusMode, 'off');
+  assert.equal(overridden.focus, false);
+
+  const invalid = from({ tagSizeMode: 'bad', tagSizeBasis: 'bad', noteLinkSize: 'no', focusMode: 'bad', 'focus.enabled': true, 'focus.descendants': false, 'focus.notes': true });
+  assert.equal(invalid.tagSizeMode, 'visible');
+  assert.equal(invalid.tagSizeBasis, 'tag+link');
+  assert.equal(invalid.noteLinkSize, true);
+  assert.equal(invalid.focusMode, 'direct+notes');
+});
+
+test('settingUpdates maps valid sizing and focus patches to VS Code keys', () => {
+  assert.deepEqual(
+    settingUpdates({ tagSizeMode: 'expanded', tagSizeBasis: 'tag', noteLinkSize: false, focusMode: 'branch+notes' }),
+    { tagSizeMode: 'expanded', tagSizeBasis: 'tag', noteLinkSize: false, focusMode: 'branch+notes' },
+  );
+  assert.deepEqual(
+    settingUpdates({
+      tagSizeMode: 'bad' as never,
+      tagSizeBasis: 'bad' as never,
+      noteLinkSize: 'no' as never,
+      focusMode: 'bad' as never,
+    }),
+    {},
+  );
 });
 
 test('readSettings: level colors that differ from the preset become the working copy', () => {

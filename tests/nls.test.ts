@@ -31,7 +31,8 @@ test('the configuration has all sidebar and graph settings', () => {
   assert.ok(pkg.contributes.commands.some(item => item.command === 'tagOntology.openExplorer'));
   assert.deepEqual(Object.keys(pkg.contributes.configuration.properties).sort(), [
     'tagOntology.colors.levelColors', 'tagOntology.colors.mode', 'tagOntology.colors.palette', 'tagOntology.colors.savedPalettes', 'tagOntology.colors.tagColor', 'tagOntology.colors.titleAccent',
-    'tagOntology.focus.descendants', 'tagOntology.focus.enabled', 'tagOntology.focus.notes',
-    'tagOntology.kebabNames', 'tagOntology.language', 'tagOntology.sidebar.tagListStyle',
+    'tagOntology.focus.descendants', 'tagOntology.focus.enabled', 'tagOntology.focus.notes', 'tagOntology.focusMode',
+    'tagOntology.kebabNames', 'tagOntology.language', 'tagOntology.noteLinkSize', 'tagOntology.sidebar.tagListStyle',
+    'tagOntology.tagSizeBasis', 'tagOntology.tagSizeMode',
     'tagOntology.views.explorer', 'tagOntology.views.graph3d', 'tagOntology.views.tree', 'tagOntology.views.treeHorizontal']);
 });
