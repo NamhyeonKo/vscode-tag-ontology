@@ -862,6 +862,7 @@ export class Graph3DView {
     const fadedDots = this.fadedDots;
     if (!litDots || !fadedDots || !this.model || !this.settings) return;
     if (!this.dotsDirty && !moved) return;
+    const recolor = this.dotsDirty;
     this.dotsDirty = false;
     const placed = this.arrowTransform;
     const color = this.tmpColor;
@@ -876,23 +877,25 @@ export class Graph3DView {
       placed.position.set(item.x, item.y ?? 0, item.z ?? 0);
       placed.scale.setScalar(item.radius);
       placed.updateMatrix();
-      color.set(nodeColor3D(item, this.highlight, this.model, this.settings, this.theme));
+      if (recolor) color.set(nodeColor3D(item, this.highlight, this.model, this.settings, this.theme));
       if (!this.highlight.lit || this.highlight.lit.has(item.id)) {
         litDots.setMatrixAt(litCount, placed.matrix);
-        litDots.setColorAt(litCount, color);
+        if (recolor) litDots.setColorAt(litCount, color);
         litCount++;
       } else {
         fadedDots.setMatrixAt(fadedCount, placed.matrix);
-        fadedDots.setColorAt(fadedCount, color);
+        if (recolor) fadedDots.setColorAt(fadedCount, color);
         fadedCount++;
       }
     }
     litDots.count = litCount;
     fadedDots.count = fadedCount;
     litDots.instanceMatrix.needsUpdate = true;
-    if (litDots.instanceColor) litDots.instanceColor.needsUpdate = true;
     fadedDots.instanceMatrix.needsUpdate = true;
-    if (fadedDots.instanceColor) fadedDots.instanceColor.needsUpdate = true;
+    if (recolor) {
+      if (litDots.instanceColor) litDots.instanceColor.needsUpdate = true;
+      if (fadedDots.instanceColor) fadedDots.instanceColor.needsUpdate = true;
+    }
   }
 
   private buildLinks(): void {
