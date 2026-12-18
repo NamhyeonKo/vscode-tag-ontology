@@ -12,13 +12,17 @@ const files = output
   .filter(Boolean)
   .sort();
 
-assert.deepEqual(files, [
+const graphChunks = files.filter(file => /^dist\/graph\/chunks\/[A-Za-z0-9_.-]+\.js$/.test(file));
+assert.ok(graphChunks.length >= 2, `Expected lazy-loaded graph chunks, got: ${graphChunks.join(', ')}`);
+const staticFiles = files.filter(file => !graphChunks.includes(file));
+
+assert.deepEqual(staticFiles, [
   'CHANGELOG.md',
   'LICENSE',
   'README.md',
   'dist/extension.cjs',
   'dist/graph.css',
-  'dist/graph.js',
+  'dist/graph/graph.js',
   'dist/webview.css',
   'dist/webview.js',
   'media/icon.png',

@@ -258,9 +258,13 @@ function webviewHtml(
 ): string {
   const scriptUri = webview.asWebviewUri(vscode.Uri.joinPath(extensionUri, 'dist', scriptFile));
   const styleUri = webview.asWebviewUri(vscode.Uri.joinPath(extensionUri, 'dist', styleFile));
-  const imgSrc = scriptFile === 'graph.js' ? ' img-src data:;' : '';
+  const isGraph = scriptFile === 'graph/graph.js';
+  const imgSrc = isGraph ? ' img-src data:;' : '';
   const csp = `default-src 'none'; script-src ${webview.cspSource}; style-src ${webview.cspSource};${imgSrc}`;
   const bodyTag = bodyClass ? `<body class="${bodyClass}">` : '<body>';
+  const scriptTag = isGraph
+    ? `  <script type="module" src="${scriptUri.toString()}"></script>`
+    : `  <script src="${scriptUri.toString()}"></script>`;
   return [
     '<!DOCTYPE html>',
     '<html lang="en">',
@@ -273,7 +277,7 @@ function webviewHtml(
     '</head>',
     bodyTag,
     '  <div id="root"></div>',
-    `  <script src="${scriptUri.toString()}"></script>`,
+    scriptTag,
     '</body>',
     '</html>',
   ].join('\n');
@@ -540,7 +544,7 @@ export function activate(context: vscode.ExtensionContext): Api {
     const session: GraphSession = { panel, ready: false, mode, mindmapExpanded: [], explorerGroups: {} };
     graphPanels.add(session);
     activeGraph = session;
-    panel.webview.html = webviewHtml(panel.webview, context.extensionUri, 'graph.js', 'graph.css', 'tag-ontology-graph-body');
+    panel.webview.html = webviewHtml(panel.webview, context.extensionUri, 'graph/graph.js', 'graph.css', 'tag-ontology-graph-body');
     const listener = panel.webview.onDidReceiveMessage((raw: unknown) => {
       void handleGraphMessage(session, raw).catch(showError);
     });
