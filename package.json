@@ -375,6 +375,6 @@
   },
   "dependencies": {
     "@tag-ontology/ui": "0.1.0",
-    "tag-ontology": "0.5.0"
+    "tag-ontology": "0.6.0"
   }
 }

@@ -9,8 +9,8 @@
 
 ## Core dependency (`tag-ontology`)
 
-- The extension depends on an exact published version of `tag-ontology`.
-- To test unreleased core changes locally: build `../tag-ontology` first, run `npm link ../tag-ontology`, and restore with `npm ci` before committing. Never commit a `package.json` or `package-lock.json` that points to a link.
+- The extension depends on exact published versions of `tag-ontology` and `@tag-ontology/ui` (the graph views), both from the `tag-ontology` repository.
+- To test unreleased core changes locally: build `../tag-ontology` first, run `npm link ../tag-ontology/packages/tag-ontology ../tag-ontology/packages/ui`, and restore with `npm ci` before committing. Never commit a `package.json` or `package-lock.json` that points to a link.
 
 ## Verification
 

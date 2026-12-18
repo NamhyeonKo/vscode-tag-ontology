@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The graph views (2D, mind map, 3D, explorer, settings panel and legend) now come from the shared `@tag-ontology/ui` 0.1.0 package, the same code as the Obsidian plugin, with `tag-ontology` 0.6.0. The 2D graph gains collision-aware physics, sharper labels that fade with zoom, and slider values in the settings panel.
+
 ## 0.1.4 — 2026-12-14
 
 - Floated the sidebar **Open Graph** button as a bottom-center outline pill that hides while a graph tab or tag form is open, and opens the last active graph mode directly without an extra focus redraw.
