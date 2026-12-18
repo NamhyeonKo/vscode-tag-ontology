@@ -19,7 +19,7 @@ Browse and edit a project's tag ontology dictionary (`.tow/tag-dictionary.json` 
 [Install](#installation) · [Quick Start](#quick-start) · [Features](#features) · [Graph Views](#graph-views) · [Settings](#settings) · [Commands](#commands) · [Ecosystem](#related-projects)
 
 > [!TIP]
-> **Using with AI agents?** Pair this extension with [TOW (`tag-ontology-wiki`)](https://github.com/NamhyeonKo/tag-ontology-wiki) to manage project dictionaries and document tags with AI agents. Everything shares the same [`tag-ontology`](https://github.com/NamhyeonKo/tag-ontology) core.
+> **Using with AI agents?** Pair this extension with [TOW (`tag-ontology-wiki`)](https://github.com/NamhyeonKo/tag-ontology-wiki) to manage project dictionaries and document tags with AI agents. Everything shares the same [`tag-ontology`](https://github.com/NamhyeonKo/tag-ontology) core and [`@tag-ontology/ui`](https://www.npmjs.com/package/@tag-ontology/ui) graph engine as the Obsidian plugin.
 
 ---
 
@@ -81,7 +81,7 @@ Requires **VS Code 1.90.0** or later.
 
 ## Graph Views
 
-Switch between **6 interactive graph modes** from the graph toolbar (right-click any mode button to open it in a separate comparison tab):
+Powered by the shared [`@tag-ontology/ui`](https://www.npmjs.com/package/@tag-ontology/ui) engine. 3D, Mind map, and Explorer bundles are code-split and lazy-loaded on demand so the default 2D graph opens fast. Switch between **6 interactive graph modes** from the graph toolbar (right-click any mode button to open it in a separate comparison tab):
 
 | Mode | Best for |
 | --- | --- |
@@ -97,7 +97,7 @@ Switch between **6 interactive graph modes** from the graph toolbar (right-click
 - **Click** a tag node to inspect it in the sidebar; **double-click** to expand or collapse its children (or use branch chevrons in Mind map).
 - **Click** a note node to open it in the editor (connected vault notes open read-only); click a note or group card in Explorer to inspect or take out notes.
 - **Overlay toolbar**: Toggle **Notes** and **Related** edges, open **Dictionary check**, **Collapse all / Expand all**, **Fit**, **Re-center** on the selected tag, or **Change starting tag / Clear canvas**.
-- **Gear panel (`⚙`)**: Adjust **Filters** (`path:`/`file:`/`tag:` search query, orphans), **Display** (arrows, fade threshold, node size, link thickness, tag size mode & basis, note link sizing, focus mode, 3D perspective & label size), and **Forces** (center, repel, link, distance, drag tension).
+- **Gear panel (`⚙`)**: Adjust **Filters** (`path:`/`file:`/`tag:` search query, orphans), **Display** (arrows, fade threshold, node size, link thickness, tag size mode & basis, note link sizing, focus mode, 3D perspective & label size), and **Forces** (center, repel, link, distance, drag tension), with compact `↺` section-header resets and panel-wide restore defaults.
 
 ---
 
