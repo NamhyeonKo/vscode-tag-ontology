@@ -4,9 +4,18 @@
 
 ## 0.2.0 — 2026-12-18
 
-- Migrated all graph views (2D, mind map, 3D, explorer, settings panel, and depth legend) to the shared [`@tag-ontology/ui`](https://www.npmjs.com/package/@tag-ontology/ui) `0.1.2` package and `tag-ontology` `0.6.0`—bringing collision-aware 2D physics, sharper zoom-faded labels, slider readouts, and compact `↺` section-header reset icons on Display and Forces.
-- Code-split and lazy-loaded the 3D, Mind map, and Ontology explorer bundles so the default 2D graph opens faster (~198 KB entry bundle instead of 1.7 MB upfront) under the same strict CSP.
-- Refreshed the extension icon (`media/icon.png`), aligned `README.md` with the ecosystem philosophy, and split the detailed commands/settings reference into `docs/reference.md`.
+Migrates all graph views onto the shared `@tag-ontology/ui` engine and code-splits secondary modes for faster 2D startup. Built on `tag-ontology` `0.6.0` and `@tag-ontology/ui` `0.1.2`. Requires VS Code `1.90.0+`.
+
+### Added
+
+- **Shared `@tag-ontology/ui` graph engine:** Unified 2D, Mind map, 3D, Ontology explorer, depth legend, and the 3-section gear settings panel—adding collision-aware 2D physics, sharper zoom-faded labels, live slider value readouts, and compact `↺` section-header reset icons on **Display** and **Forces**.
+
+### Changed & Performance
+
+- **Lazy-loaded secondary graph modes:** Code-split 3D, Mind map, and Ontology explorer into on-demand bundles so the default 2D graph opens with a ~198 KB entry bundle instead of 1.7 MB upfront under the same strict CSP.
+- **Documentation & branding:** Refreshed the extension icon (`media/icon.png`), aligned `README.md` with the ecosystem philosophy, and split the detailed commands/settings reference into `docs/reference.md`.
+
+[Full changelog](https://github.com/NamhyeonKo/vscode-tag-ontology/compare/0.1.4...0.2.0)
 
 ## 0.1.4 — 2026-12-14
 
