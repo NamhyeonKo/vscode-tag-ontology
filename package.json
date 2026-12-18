@@ -374,7 +374,7 @@
     "typescript-eslint": "8.72.0"
   },
   "dependencies": {
-    "@tag-ontology/ui": "0.1.0",
+    "@tag-ontology/ui": "0.1.1",
     "tag-ontology": "0.6.0"
   }
 }
