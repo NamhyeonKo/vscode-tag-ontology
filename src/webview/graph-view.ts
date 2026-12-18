@@ -17,10 +17,10 @@ import {
   type SharedGraphStatePatch,
 } from '@tag-ontology/ui/adapter';
 import { GraphControls, GraphLegend } from '@tag-ontology/ui/controls';
-import { ExplorerGraphCanvas } from '@tag-ontology/ui/explorer';
+import type { ExplorerGraphCanvas } from '@tag-ontology/ui/explorer';
 import { ForceGraph2DCanvas } from '@tag-ontology/ui/graph2d';
-import { ForceGraph3DCanvas } from '@tag-ontology/ui/graph3d';
-import { MindMapCanvas } from '@tag-ontology/ui/mindmap';
+import type { ForceGraph3DCanvas } from '@tag-ontology/ui/graph3d';
+import type { MindMapCanvas } from '@tag-ontology/ui/mindmap';
 import type {
   GraphHostMessage,
   GraphSettingsPatch,
@@ -94,6 +94,11 @@ export class GraphView {
   private mindmap: MindMapCanvas | undefined;
   private graph3d: ForceGraph3DCanvas | undefined;
   private explorer: ExplorerGraphCanvas | undefined;
+  private loadingMindMap: Promise<void> | undefined;
+  private loadingGraph3D: Promise<void> | undefined;
+  private loadingExplorer: Promise<void> | undefined;
+  private pendingCenterTag: string | undefined;
+  private destroyed = false;
 
   private settings: ViewSettings | undefined;
   private snapshot: Snapshot | undefined;
@@ -380,11 +385,21 @@ export class GraphView {
 
   centerTag(tag: string): void {
     if (this.state?.layout === 'explorer') {
-      this.explorer?.addTag(tag);
+      if (this.explorer) {
+        this.explorer.addTag(tag);
+      } else {
+        this.pendingCenterTag = tag;
+        this.loadExplorer();
+      }
       return;
     }
     if (this.state?.layout === '3d') {
-      this.graph3d?.focusOn(tag);
+      if (this.graph3d) {
+        this.graph3d.focusOn(tag);
+      } else {
+        this.pendingCenterTag = tag;
+        this.loadGraph3D();
+      }
       return;
     }
     if (this.state?.layout === 'mindmap') {
@@ -435,6 +450,7 @@ export class GraphView {
   }
 
   destroy(): void {
+    this.destroyed = true;
     this.themeObserver?.disconnect();
     this.menu.destroy();
     this.legend.destroy();
@@ -483,125 +499,160 @@ export class GraphView {
     }
   }
 
-  private ensureExplorer(): ExplorerGraphCanvas {
-    if (!this.explorer) {
-      this.explorer = new ExplorerGraphCanvas(this.container, this.adapter, {
-        onClickTag: tag => {
-          this.selectedTag = tag;
-          this.post({ type: 'click-tag', tag, double: false });
-        },
-        onShowNote: path => {
-          this.post({ type: 'show-note', path });
-        },
-        onOpenNote: path => {
-          if (this.snapshot) {
-            this.post({ type: 'open-document', source: this.snapshot.source, path });
+  private loadExplorer(): void {
+    if (this.explorer || this.loadingExplorer) return;
+    this.loadingExplorer = import('@tag-ontology/ui/explorer')
+      .then(({ ExplorerGraphCanvas: ExplorerCtor }) => {
+        if (this.destroyed || this.explorer) return;
+        this.explorer = new ExplorerCtor(this.container, this.adapter, {
+          onClickTag: tag => {
+            this.selectedTag = tag;
+            this.post({ type: 'click-tag', tag, double: false });
+          },
+          onShowNote: path => {
+            this.post({ type: 'show-note', path });
+          },
+          onOpenNote: path => {
+            if (this.snapshot) {
+              this.post({ type: 'open-document', source: this.snapshot.source, path });
+            }
+          },
+          onShowGroup: (tag, notes) => {
+            this.post({ type: 'show-group', tag, notes });
+          },
+          onGroupsChange: groups => {
+            if (this.state?.layout === 'explorer') {
+              this.post({ type: 'update-groups', groups });
+            }
+          },
+          onStatusChange: text => {
+            if (this.state?.layout === 'explorer') {
+              this.statusEl.textContent = text;
+            }
+          },
+          onMoveChange: () => {
+            if (this.state?.layout === 'explorer') {
+              this.syncRecenter();
+            }
+          },
+        });
+        this.container.insertBefore(this.explorer.el, this.overlay);
+        if (this.state?.layout === 'explorer') {
+          this.rebuild();
+          if (this.pendingCenterTag !== undefined) {
+            const tag = this.pendingCenterTag;
+            this.pendingCenterTag = undefined;
+            this.explorer.addTag(tag);
           }
-        },
-        onShowGroup: (tag, notes) => {
-          this.post({ type: 'show-group', tag, notes });
-        },
-        onGroupsChange: groups => {
-          if (this.state?.layout === 'explorer') {
-            this.post({ type: 'update-groups', groups });
-          }
-        },
-        onStatusChange: text => {
-          if (this.state?.layout === 'explorer') {
-            this.statusEl.textContent = text;
-          }
-        },
-        onMoveChange: () => {
-          if (this.state?.layout === 'explorer') {
-            this.syncRecenter();
-          }
-        },
+        }
+      })
+      .finally(() => {
+        this.loadingExplorer = undefined;
       });
-      this.container.insertBefore(this.explorer.el, this.overlay);
-    }
-    return this.explorer;
   }
 
-  private ensureGraph3D(): ForceGraph3DCanvas {
-    if (!this.graph3d) {
-      this.graph3d = new ForceGraph3DCanvas(this.container, {
-        onClickTag: (tag, double) => {
-          this.selectedTag = tag;
-          this.centeredTag = tag;
-          this.moved = false;
-          this.refreshHighlight();
-          this.syncRecenter();
-          this.post({ type: 'click-tag', tag, double });
-        },
-        onOpenNote: path => {
-          if (this.snapshot) {
-            this.post({ type: 'open-document', source: this.snapshot.source, path });
-          }
-        },
-        onMoveChange: () => {
-          if (this.state?.layout === '3d') {
+  private loadGraph3D(): void {
+    if (this.graph3d || this.loadingGraph3D) return;
+    this.loadingGraph3D = import('@tag-ontology/ui/graph3d')
+      .then(({ ForceGraph3DCanvas: Graph3DCtor }) => {
+        if (this.destroyed || this.graph3d) return;
+        this.graph3d = new Graph3DCtor(this.container, {
+          onClickTag: (tag, double) => {
+            this.selectedTag = tag;
+            this.centeredTag = tag;
+            this.moved = false;
+            this.refreshHighlight();
             this.syncRecenter();
+            this.post({ type: 'click-tag', tag, double });
+          },
+          onOpenNote: path => {
+            if (this.snapshot) {
+              this.post({ type: 'open-document', source: this.snapshot.source, path });
+            }
+          },
+          onMoveChange: () => {
+            if (this.state?.layout === '3d') {
+              this.syncRecenter();
+            }
+          },
+          onStatusChange: text => {
+            if (this.state?.layout === '3d') {
+              this.statusEl.textContent = text;
+            }
+          },
+        });
+        this.container.insertBefore(this.graph3d.el, this.overlay);
+        if (this.state?.layout === '3d') {
+          this.rebuild();
+          if (this.pendingCenterTag !== undefined) {
+            const tag = this.pendingCenterTag;
+            this.pendingCenterTag = undefined;
+            this.graph3d.focusOn(tag);
           }
-        },
-        onStatusChange: text => {
-          if (this.state?.layout === '3d') {
-            this.statusEl.textContent = text;
-          }
-        },
+        }
+      })
+      .finally(() => {
+        this.loadingGraph3D = undefined;
       });
-      this.container.insertBefore(this.graph3d.el, this.overlay);
-    }
-    return this.graph3d;
   }
 
-  private ensureMindMap(): MindMapCanvas {
-    if (!this.mindmap) {
-      this.mindmap = new MindMapCanvas(this.container, {
-        select: tag => {
-          this.selectedTag = tag;
-          this.centeredTag = tag;
-          this.moved = false;
-          this.refreshHighlight();
-          this.syncRecenter();
-          this.post({ type: 'click-tag', tag, double: false });
-        },
-        toggle: tag => {
-          if (!this.loaded?.model || !this.mindmapRoot) return;
-          this.mindmapAnchor = this.mindmapData?.resolved?.idOf.get(tag);
-          this.mindmapExpanded = toggleExpanded(this.mindmapExpanded, tag);
-          this.post({ type: 'mindmap-expanded', expanded: this.mindmapExpanded });
-          this.rebuild();
-        },
-        choose: tag => {
-          if (!tag || !this.loaded?.model?.placed.has(tag)) return;
-          this.mindmapRoot = tag;
-          this.mindmapExpanded = [];
-          this.centeredTag = tag;
-          this.moved = false;
-          this.post({ type: 'mindmap-expanded', expanded: [] });
-          this.rebuild();
-        },
-        suggest: query => {
-          const model = this.loaded?.model;
-          if (!model) return [];
-          return searchSuggestions(model, query, 20)
-            .filter(item => model.placed.has(item.tag))
-            .slice(0, 10);
-        },
-        color: tag => {
-          if (!this.settings?.customColors || !this.loaded?.model) return undefined;
-          return tagColor(this.settings, this.loaded.model, tag);
-        },
-        onMove: () => {
-          if (this.state?.layout === 'mindmap' && !this.moved) {
-            this.moved = true;
+  private loadMindMap(): void {
+    if (this.mindmap || this.loadingMindMap) return;
+    this.loadingMindMap = import('@tag-ontology/ui/mindmap')
+      .then(({ MindMapCanvas: MindMapCtor }) => {
+        if (this.destroyed || this.mindmap) return;
+        this.mindmap = new MindMapCtor(this.container, {
+          select: tag => {
+            this.selectedTag = tag;
+            this.centeredTag = tag;
+            this.moved = false;
+            this.refreshHighlight();
             this.syncRecenter();
-          }
-        },
+            this.post({ type: 'click-tag', tag, double: false });
+          },
+          toggle: tag => {
+            if (!this.loaded?.model || !this.mindmapRoot) return;
+            this.mindmapAnchor = this.mindmapData?.resolved?.idOf.get(tag);
+            this.mindmapExpanded = toggleExpanded(this.mindmapExpanded, tag);
+            this.post({ type: 'mindmap-expanded', expanded: this.mindmapExpanded });
+            this.rebuild();
+          },
+          choose: tag => {
+            if (!tag || !this.loaded?.model?.placed.has(tag)) return;
+            this.mindmapRoot = tag;
+            this.mindmapExpanded = [];
+            this.centeredTag = tag;
+            this.moved = false;
+            this.post({ type: 'mindmap-expanded', expanded: [] });
+            this.rebuild();
+          },
+          suggest: query => {
+            const model = this.loaded?.model;
+            if (!model) return [];
+            return searchSuggestions(model, query, 20)
+              .filter(item => model.placed.has(item.tag))
+              .slice(0, 10);
+          },
+          color: tag => {
+            if (!this.settings?.customColors || !this.loaded?.model) return undefined;
+            return tagColor(this.settings, this.loaded.model, tag);
+          },
+          onMove: () => {
+            if (this.state?.layout === 'mindmap' && !this.moved) {
+              this.moved = true;
+              this.syncRecenter();
+            }
+          },
+        });
+        this.container.insertBefore(this.mindmap.el, this.overlay);
+        if (this.state?.layout === 'mindmap') {
+          this.mindmap.requestFit();
+          this.rebuild();
+        }
+      })
+      .finally(() => {
+        this.loadingMindMap = undefined;
       });
-      this.container.insertBefore(this.mindmap.el, this.overlay);
-    }
-    return this.mindmap;
   }
 
   private applyPatch(patch: GraphStatePatch): void {
@@ -807,7 +858,14 @@ export class GraphView {
       this.graph2d.setVisible(false);
       this.mindmap?.setVisible(false);
       this.graph3d?.setVisible(false);
-      const explorer = this.ensureExplorer();
+      const explorer = this.explorer;
+      if (!explorer) {
+        this.statusEl.textContent = t('graph.loadingGraph');
+        this.syncToolbar();
+        this.syncRecenter();
+        this.loadExplorer();
+        return;
+      }
       explorer.setVisible(true);
       explorer.setSelected(this.selectedTag);
       explorer.update({
@@ -862,7 +920,14 @@ export class GraphView {
         settings,
         selectedTag: this.selectedTag,
       });
-      const mindmap = this.ensureMindMap();
+      const mindmap = this.mindmap;
+      if (!mindmap) {
+        this.statusEl.textContent = t('graph.loadingGraph');
+        this.syncToolbar();
+        this.syncRecenter();
+        this.loadMindMap();
+        return;
+      }
       if (entering) mindmap.requestFit();
       mindmap.setVisible(true);
       mindmap.draw(data, bright);
@@ -878,7 +943,14 @@ export class GraphView {
       this.stage.hidden = true;
       this.graph2d.setVisible(false);
       this.mindmap?.setVisible(false);
-      const graph3d = this.ensureGraph3D();
+      const graph3d = this.graph3d;
+      if (!graph3d) {
+        this.statusEl.textContent = t('graph.loadingGraph');
+        this.syncToolbar();
+        this.syncRecenter();
+        this.loadGraph3D();
+        return;
+      }
       const fitDelay = this.pendingFit ? 900 : undefined;
       this.pendingFit = false;
       const theme = this.adapter.readTheme?.(document) ?? readDefaultGraphTheme(document);

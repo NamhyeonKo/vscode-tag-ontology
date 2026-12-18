@@ -1,7 +1,7 @@
 **
 !dist/extension.cjs
 !dist/graph.css
-!dist/graph.js
+!dist/graph/**
 !dist/webview.css
 !dist/webview.js
 !media/tags.svg
