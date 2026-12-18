@@ -1,8 +1,28 @@
-import ForceGraph from 'force-graph';
-import { cssColorToHex, focusFlagsFromMode, t, type ViewSettings } from 'tag-ontology/view';
+import {
+  buildMindMapData,
+  computeMindMapBright,
+  focusFlagsFromMode,
+  mindmapAncestorsToExpand,
+  t,
+  vaultData,
+  type FitInsets,
+  type GraphMode,
+  type MindMapData,
+  type NativeData,
+  type ViewSettings,
+} from 'tag-ontology/view';
+import {
+  readDefaultGraphTheme,
+  type GraphHostAdapter,
+  type SharedGraphStatePatch,
+} from '@tag-ontology/ui/adapter';
+import { GraphControls, GraphLegend } from '@tag-ontology/ui/controls';
+import { ExplorerGraphCanvas } from '@tag-ontology/ui/explorer';
+import { ForceGraph2DCanvas } from '@tag-ontology/ui/graph2d';
+import { ForceGraph3DCanvas } from '@tag-ontology/ui/graph3d';
+import { MindMapCanvas } from '@tag-ontology/ui/mindmap';
 import type {
   GraphHostMessage,
-  GraphMode,
   GraphSettingsPatch,
   GraphState,
   GraphStatePatch,
@@ -11,58 +31,9 @@ import type {
 } from '../messages.ts';
 import { PopupMenu } from './context-menu.ts';
 import { el } from './dom.ts';
-import { ExplorerView } from './explorer-view.ts';
-import { GraphControls } from './graph-controls.ts';
-import { GraphLegend } from './graph-legend.ts';
-import {
-  buildGraph2D,
-  computeCenterTransform,
-  computeFitTransform,
-  computeHighlight,
-  labelOpacity2D,
-  linkStyle2D,
-  nodeColor2D,
-  sameShape2D,
-  type FitInsets,
-  type GraphLink2D,
-  type GraphNode2D,
-  type GraphThemeColors,
-  type HighlightState,
-} from './graph-model.ts';
-import { Graph3DView } from './graph3d-view.ts';
 import { iconButton, type IconName } from './icons.ts';
-import {
-  buildMindMapData,
-  computeMindMapBright,
-  mindmapAncestorsToExpand,
-  type MindMapData,
-} from './mindmap-model.ts';
-import { MindMapView } from './mindmap-view.ts';
 import { loadModel, searchSuggestions, tagColor, type Loaded } from './model.ts';
-
-type GraphInstance = ForceGraph<GraphNode2D, GraphLink2D>;
-interface ChargeForce {
-  strength(value: number): unknown;
-}
-interface LinkForce {
-  distance(value: number): LinkForce;
-  strength(value: number | ((link: GraphLink2D) => number)): unknown;
-}
-
-interface ViewportSnapshot {
-  zoom: number;
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-  nodeKey: string;
-  positions: Map<string, { x: number; y: number }>;
-}
-
-const DOUBLE_CLICK_MS = 200;
-const SINGLE_CLICK_WAIT_MS = 250;
-const SPRING_MS = 450;
-const ALPHA_MIN = 0.001;
+import { createVsCodeGraphAdapter } from './ui-adapter.ts';
 
 type ModeLabelKey =
   | 'graph.mode.force'
@@ -71,6 +42,7 @@ type ModeLabelKey =
   | 'graph.mode.treeHorizontal'
   | 'graph.mode.3d'
   | 'views.explorerTitle';
+
 const MODES: readonly [GraphMode, IconName, ModeLabelKey][] = [
   ['force', 'share-2', 'graph.mode.force'],
   ['mindmap', 'brain-circuit', 'graph.mode.mindmap'],
@@ -94,38 +66,7 @@ const allowedLayout = (mode: GraphMode, settings: ViewSettings): GraphMode => {
 const toggleExpanded = (expanded: readonly string[], tag: string): string[] =>
   expanded.includes(tag) ? expanded.filter(item => item !== tag) : [...expanded, tag];
 
-const FALLBACK_THEME: GraphThemeColors = {
-  background: '#1e1e1e',
-  note: '#b8b8b8',
-  tag: '#55c26a',
-  line: '#5a5a5a',
-  text: '#dadada',
-  accent: '#8b6cef',
-};
-
-function readTheme(): { colors: GraphThemeColors; font: string } {
-  if (typeof getComputedStyle !== 'function') {
-    return { colors: FALLBACK_THEME, font: 'sans-serif' };
-  }
-  const style = getComputedStyle(document.body);
-  const hex = (name: string, fallback: string) => {
-    const raw = style.getPropertyValue(name);
-    return (raw ? cssColorToHex(raw) : undefined) ?? fallback;
-  };
-  return {
-    colors: {
-      background: hex('--graph-bg', FALLBACK_THEME.background),
-      note: hex('--graph-node', FALLBACK_THEME.note),
-      tag: hex('--graph-node-tag', FALLBACK_THEME.tag),
-      line: hex('--graph-line', FALLBACK_THEME.line),
-      text: hex('--graph-text', FALLBACK_THEME.text),
-      accent: hex('--color-accent', FALLBACK_THEME.accent),
-    },
-    font: style.fontFamily || 'sans-serif',
-  };
-}
-
-/** Interactive 2D graph webview controller built on `force-graph`. */
+/** Thin VS Code Webview coordinator over shared `@tag-ontology/ui` graph canvases, controls, and legend. */
 export class GraphView {
   private readonly container: HTMLElement;
   private readonly stage: HTMLElement;
@@ -135,8 +76,10 @@ export class GraphView {
   private readonly legendEl: HTMLElement;
   private readonly statusEl: HTMLElement;
   private readonly recenterEl: HTMLElement;
+  private readonly adapter: GraphHostAdapter;
   private readonly legend: GraphLegend;
   private readonly controls: GraphControls;
+  private readonly graph2d: ForceGraph2DCanvas;
   private readonly notesBtn: HTMLButtonElement;
   private readonly relatedBtn: HTMLButtonElement;
   private readonly checkBtn: HTMLButtonElement;
@@ -147,65 +90,45 @@ export class GraphView {
   private readonly recenterBtn: HTMLButtonElement;
   private readonly modeButtons = new Map<GraphMode, HTMLButtonElement>();
   private readonly menu = new PopupMenu();
-  private readonly graph: GraphInstance;
-  private mindmap?: MindMapView;
-  private graph3d?: Graph3DView | undefined;
-  private explorer?: ExplorerView | undefined;
 
-  private settings?: ViewSettings;
-  private snapshot?: Snapshot;
-  private loaded?: Loaded;
-  private state?: GraphState;
+  private mindmap: MindMapCanvas | undefined;
+  private graph3d: ForceGraph3DCanvas | undefined;
+  private explorer: ExplorerGraphCanvas | undefined;
+
+  private settings: ViewSettings | undefined;
+  private snapshot: Snapshot | undefined;
+  private loaded: Loaded | undefined;
+  private cachedBase: { snapshot: Snapshot; base: NativeData } | undefined;
+  private state: GraphState | undefined;
   private selectedTag: string | null = null;
-  private centeredTag?: string | undefined;
+  private centeredTag: string | undefined;
   private moved = false;
-
-  private mindmapRoot?: string | undefined;
-  private mindmapExpanded: string[] = [];
-  private mindmapAnchor?: string | undefined;
-  private mindmapData?: MindMapData | undefined;
-
-  private theme: GraphThemeColors = FALLBACK_THEME;
-  private font = 'sans-serif';
-  private nodesById = new Map<string, GraphNode2D>();
-  private nodeColors = new Map<string, { fill: string; alpha: number }>();
-  private links: GraphLink2D[] = [];
-  private resolved: ReturnType<typeof buildGraph2D>['resolved'] | undefined;
-  private base: ReturnType<typeof buildGraph2D>['base'] | undefined;
-  private data: ReturnType<typeof buildGraph2D>['data'] | undefined;
-  private treeHome = new Map<string, { x: number; y: number }>();
-  private highlight: HighlightState = { hovered: false };
-  private hoverId?: string | undefined;
-  private hasShape = false;
-  private builtLayout: GraphMode | undefined;
-  private nodeKey = '';
-  private lastForcesKey = '';
-  private lastLayout?: GraphMode;
-  private viewports = new Map<GraphMode, ViewportSnapshot>();
-  private gravityNodes: GraphNode2D[] = [];
-
-  private lastClick?: { id: string; at: number } | undefined;
-  private singleClickTimer: ReturnType<typeof setTimeout> | undefined;
-  private fitTimer: ReturnType<typeof setTimeout> | undefined;
-  private userInteracting = false;
-  private suppressZoomTrack = false;
-  private wheelTimer: ReturnType<typeof setTimeout> | undefined;
+  private lastLayout: GraphMode | undefined;
   private pendingFit = false;
-  private springs = new Map<string, number>();
-  private tempPinned = new Set<GraphNode2D>();
-  private draggingNode?: GraphNode2D | undefined;
-  private draggingForce = false;
-  private dragTicked = false;
-  private restoreAlphaMin = false;
+  private pendingReset2D = false;
 
-  private readonly resizeObserver: ResizeObserver | undefined;
+  private mindmapRoot: string | undefined;
+  private mindmapExpanded: string[] = [];
+  private mindmapAnchor: string | undefined;
+  private mindmapData: MindMapData | undefined;
+
   private readonly themeObserver: MutationObserver | undefined;
-  private readonly stopInputListeners: () => void;
 
   constructor(root: HTMLElement, private readonly post: (message: GraphWebviewMessage) => void) {
     this.container = el(root, 'div', { cls: 'tag-ontology-2d' });
     this.stage = el(this.container, 'div', { cls: 'tag-ontology-2d-stage' });
     this.overlay = el(this.container, 'div', { cls: 'tag-ontology-overlay' });
+
+    this.adapter = createVsCodeGraphAdapter(this.menu, {
+      openNote: path => {
+        if (this.snapshot) {
+          this.post({ type: 'open-document', source: this.snapshot.source, path });
+        }
+      },
+      onOpenCheck: () => {
+        this.post({ type: 'open-check' });
+      },
+    });
 
     const tools = (this.toolsEl = el(this.overlay, 'div', { cls: 'tag-ontology-tools' }));
     this.notesBtn = iconButton(tools, 'file-text', t('graph.toggle.notes'), () => {
@@ -282,7 +205,6 @@ export class GraphView {
     });
     this.expandBtn.classList.add('tag-ontology-icon');
     this.fitBtn = iconButton(actions, 'scan', t('graph.fit'), () => {
-      this.clearTimers();
       this.fit();
     });
     this.fitBtn.classList.add('tag-ontology-icon');
@@ -300,7 +222,7 @@ export class GraphView {
     this.recenterBtn.classList.add('tag-ontology-icon');
 
     const legendEl = (this.legendEl = el(this.overlay, 'div', { cls: 'tag-ontology-legend' }));
-    this.legend = new GraphLegend(legendEl, {
+    this.legend = new GraphLegend(legendEl, this.adapter, {
       choosePalette: key => {
         this.post({ type: 'choose-palette', key });
       },
@@ -314,150 +236,45 @@ export class GraphView {
 
     this.statusEl = el(this.overlay, 'div', { cls: 'tag-ontology-status', attrs: { role: 'status' } });
 
-    this.controls = new GraphControls(this.container, {
+    this.controls = new GraphControls(this.container, this.adapter, {
       onPatch: patch => {
-        this.applyPatch(patch);
+        this.applyPatch(this.toVsCodePatch(patch));
       },
       onSettingsPatch: patch => {
         this.applySettingsPatch(patch);
       },
     });
 
-    this.refreshTheme();
-
-    const graph = (this.graph = new ForceGraph<GraphNode2D, GraphLink2D>(this.stage));
-    graph
-      .nodeId('id')
-      .nodeLabel(() => '')
-      .linkLabel(() => '')
-      .nodeRelSize(1)
-      .nodeVal(node => node.radius ** 2)
-      .backgroundColor(this.theme.background)
-      .cooldownTime(Infinity)
-      .d3AlphaMin(ALPHA_MIN)
-      .d3Force('center', null)
-      .d3Force(
-        'gravity',
-        Object.assign(
-          (alpha: number) => {
-            const k = (this.state?.forces.center ?? 0.52) * 0.08 * alpha;
-            for (const node of this.gravityNodes) {
-              if (node.fx !== undefined || node.fy !== undefined) continue;
-              const x = node.x ?? 0;
-              const y = node.y ?? 0;
-              const n = node as GraphNode2D & { vx?: number; vy?: number };
-              n.vx = (n.vx ?? 0) - x * k;
-              n.vy = (n.vy ?? 0) - y * k;
-            }
-          },
-          {
-            initialize: (nodes: GraphNode2D[]) => {
-              this.gravityNodes = nodes;
-            },
-          },
-        ),
-      )
-      .nodeCanvasObject((node, ctx, globalScale) => {
-        this.drawNode(node, ctx, globalScale);
-      })
-      .nodePointerAreaPaint((node, paintColor, ctx) => {
-        if (node.x === undefined || node.y === undefined) return;
-        ctx.fillStyle = paintColor;
-        ctx.beginPath();
-        ctx.arc(node.x, node.y, Math.max(node.radius + 4, 8), 0, Math.PI * 2);
-        ctx.fill();
-      })
-      .linkCanvasObject((link, ctx, globalScale) => {
-        this.drawLink(link, ctx, globalScale);
-      })
-      .onNodeHover(node => {
-        const nextId = node?.id;
-        if (this.hoverId === nextId) return;
-        this.hoverId = nextId;
-        this.container.classList.toggle('is-pointing', nextId !== undefined);
-        this.refreshHighlight();
-      })
-      .onNodeClick(node => {
-        this.handleNodeClick(node);
-      })
-      .onNodeDrag(node => {
-        this.handleNodeDrag(node);
-      })
-      .onNodeDragEnd(node => {
-        this.handleNodeDragEnd(node);
-      })
-      .onEngineTick(() => {
-        if (this.draggingForce) {
-          this.dragTicked = true;
-        } else if (this.restoreAlphaMin) {
-          this.restoreAlphaMin = false;
-          this.graph.d3AlphaMin(ALPHA_MIN);
+    this.graph2d = new ForceGraph2DCanvas(this.stage, this.adapter, {
+      onClickTag: (tag, double) => {
+        this.selectedTag = tag;
+        this.syncRecenter();
+        this.post({ type: 'click-tag', tag, double });
+      },
+      onOpenNote: path => {
+        if (this.snapshot) {
+          this.post({ type: 'open-document', source: this.snapshot.source, path });
         }
-      })
-      .onZoom(() => {
-        if (!this.suppressZoomTrack && this.userInteracting && !this.draggingNode && !this.moved) {
-          this.moved = true;
+      },
+      onStatusChange: text => {
+        if (!this.state || is2DCanvas(this.state.layout)) {
+          this.statusEl.textContent = text;
+        }
+      },
+      onMoveChange: () => {
+        if (!this.state || is2DCanvas(this.state.layout)) {
           this.syncRecenter();
         }
-      });
-
-    const cancelPendingCamera = () => {
-      if (this.singleClickTimer !== undefined) {
-        clearTimeout(this.singleClickTimer);
-        this.singleClickTimer = undefined;
-      }
-      if (this.fitTimer !== undefined) {
-        clearTimeout(this.fitTimer);
-        this.fitTimer = undefined;
-      }
-    };
-    const onPointerDown = () => {
-      cancelPendingCamera();
-      this.userInteracting = true;
-    };
-    const onPointerUp = () => {
-      this.userInteracting = false;
-    };
-    const onWheel = () => {
-      cancelPendingCamera();
-      this.userInteracting = true;
-      if (this.wheelTimer !== undefined) clearTimeout(this.wheelTimer);
-      this.wheelTimer = setTimeout(() => {
-        this.wheelTimer = undefined;
-        this.userInteracting = false;
-      }, 150);
-    };
-    this.stage.addEventListener('pointerdown', onPointerDown, { capture: true });
-    window.addEventListener('pointerup', onPointerUp, { capture: true });
-    window.addEventListener('pointercancel', onPointerUp, { capture: true });
-    this.stage.addEventListener('wheel', onWheel, { capture: true, passive: true });
-    this.stopInputListeners = () => {
-      this.stage.removeEventListener('pointerdown', onPointerDown, { capture: true });
-      window.removeEventListener('pointerup', onPointerUp, { capture: true });
-      window.removeEventListener('pointercancel', onPointerUp, { capture: true });
-      this.stage.removeEventListener('wheel', onWheel, { capture: true });
-    };
-
-    if (typeof ResizeObserver !== 'undefined') {
-      this.resizeObserver = new ResizeObserver(() => {
-        const width = this.stage.clientWidth;
-        const height = this.stage.clientHeight;
-        if (!width || !height || (this.state && !is2DCanvas(this.state.layout))) {
-          this.graph.pauseAnimation();
-          return;
-        }
-        this.graph.width(width).height(height).resumeAnimation();
-      });
-      this.resizeObserver.observe(this.stage);
-    }
+      },
+      getFitInsets: () => this.fitInsets(),
+    });
 
     if (typeof MutationObserver !== 'undefined') {
       this.themeObserver = new MutationObserver(() => {
-        this.refreshTheme();
-        this.graph.backgroundColor(this.theme.background);
-        this.requestRedraw();
+        this.graph2d.refreshTheme();
         this.explorer?.refreshTheme();
-        this.graph3d?.refreshTheme(this.theme, this.font);
+        const theme = this.adapter.readTheme?.(document) ?? readDefaultGraphTheme(document);
+        this.graph3d?.refreshTheme(theme.colors, theme.font);
       });
       this.themeObserver.observe(document.body, { attributes: true, attributeFilter: ['class', 'style'] });
     }
@@ -533,13 +350,10 @@ export class GraphView {
   setSnapshot(snapshot: Snapshot): void {
     const prevKey = this.loaded?.key;
     this.snapshot = snapshot;
+    this.cachedBase = undefined;
     this.loaded = loadModel(snapshot, this.loaded);
     if (prevKey && prevKey !== this.loaded.key) {
-      this.viewports.clear();
-      this.nodesById.clear();
-      this.hasShape = false;
-      this.builtLayout = undefined;
-      this.nodeKey = '';
+      this.pendingReset2D = true;
       this.pendingFit = true;
       this.mindmapRoot = undefined;
       this.mindmapExpanded = [];
@@ -552,10 +366,6 @@ export class GraphView {
 
   setState(state: GraphState): void {
     const next = this.settings ? { ...state, layout: allowedLayout(state.layout, this.settings) } : state;
-    const prevLayout = this.state?.layout;
-    if (prevLayout && prevLayout !== next.layout && is2DCanvas(prevLayout)) {
-      this.saveViewport(prevLayout);
-    }
     this.state = next;
     this.controls.sync(next);
     this.syncToolbar();
@@ -569,10 +379,6 @@ export class GraphView {
   }
 
   centerTag(tag: string): void {
-    if (this.fitTimer !== undefined) {
-      clearTimeout(this.fitTimer);
-      this.fitTimer = undefined;
-    }
     if (this.state?.layout === 'explorer') {
       this.explorer?.addTag(tag);
       return;
@@ -603,14 +409,8 @@ export class GraphView {
       this.mindmap?.focusOn(id);
       return;
     }
-    const id = this.resolved?.idOf.get(tag);
-    if (!id) return;
-    const node = this.nodesById.get(id);
-    if (!node) return;
-    this.centeredTag = tag;
-    this.moved = false;
+    this.graph2d.centerTag(tag);
     this.syncRecenter();
-    this.centerOnNode(node);
   }
 
   fit(duration = 350): void {
@@ -630,24 +430,11 @@ export class GraphView {
       this.mindmap?.fit();
       return;
     }
-    if (!this.nodesById.size) return;
-    const target = computeFitTransform([...this.nodesById.values()], this.viewportSize(), this.fitInsets());
-    if (!target) return;
-    this.moved = true;
-    this.centeredTag = undefined;
+    this.graph2d.fit(duration);
     this.syncRecenter();
-    this.graph.centerAt(target.x, target.y, duration);
-    this.graph.zoom(target.zoom, duration);
   }
 
   destroy(): void {
-    this.clearTimers();
-    for (const raf of this.springs.values()) {
-      cancelAnimationFrame(raf);
-    }
-    this.springs.clear();
-    this.stopInputListeners();
-    this.resizeObserver?.disconnect();
     this.themeObserver?.disconnect();
     this.menu.destroy();
     this.legend.destroy();
@@ -655,29 +442,31 @@ export class GraphView {
     this.mindmap?.destroy();
     this.graph3d?.destroy();
     this.explorer?.destroy();
-    this.graph._destructor();
+    this.graph2d.destroy();
   }
 
-  private clearTimers(): void {
-    if (this.singleClickTimer !== undefined) {
-      clearTimeout(this.singleClickTimer);
-      this.singleClickTimer = undefined;
-    }
-    if (this.fitTimer !== undefined) {
-      clearTimeout(this.fitTimer);
-      this.fitTimer = undefined;
-    }
-    if (this.wheelTimer !== undefined) {
-      clearTimeout(this.wheelTimer);
-      this.wheelTimer = undefined;
-    }
+  private getBaseData(snapshot: Snapshot): NativeData {
+    if (this.cachedBase?.snapshot === snapshot) return this.cachedBase.base;
+    const base = vaultData(snapshot.documents);
+    this.cachedBase = { snapshot, base };
+    return base;
   }
 
-  private refreshTheme(): void {
-    const { colors, font } = readTheme();
-    this.theme = colors;
-    this.font = font;
-    this.nodeColors.clear();
+  private toVsCodePatch(patch: SharedGraphStatePatch): GraphStatePatch {
+    const out: GraphStatePatch = {};
+    if (patch.layout !== undefined) out.layout = patch.layout;
+    if (patch.expanded !== undefined) out.expanded = patch.expanded;
+    if (patch.showNotes !== undefined) out.showNotes = patch.showNotes;
+    if (patch.showRelated !== undefined) out.showRelated = patch.showRelated;
+    if (patch.filters !== undefined) {
+      out.filters = {
+        ...(patch.filters.search !== undefined && { search: patch.filters.search }),
+        ...(patch.filters.orphans !== undefined && { orphans: patch.filters.orphans }),
+      };
+    }
+    if (patch.display !== undefined) out.display = patch.display;
+    if (patch.forces !== undefined) out.forces = patch.forces;
+    return out;
   }
 
   private onHomeAction(): void {
@@ -694,9 +483,9 @@ export class GraphView {
     }
   }
 
-  private ensureExplorer(): ExplorerView {
+  private ensureExplorer(): ExplorerGraphCanvas {
     if (!this.explorer) {
-      this.explorer = new ExplorerView(this.container, {
+      this.explorer = new ExplorerGraphCanvas(this.container, this.adapter, {
         onClickTag: tag => {
           this.selectedTag = tag;
           this.post({ type: 'click-tag', tag, double: false });
@@ -704,7 +493,7 @@ export class GraphView {
         onShowNote: path => {
           this.post({ type: 'show-note', path });
         },
-        onOpenDocument: path => {
+        onOpenNote: path => {
           if (this.snapshot) {
             this.post({ type: 'open-document', source: this.snapshot.source, path });
           }
@@ -733,9 +522,9 @@ export class GraphView {
     return this.explorer;
   }
 
-  private ensureGraph3D(): Graph3DView {
+  private ensureGraph3D(): ForceGraph3DCanvas {
     if (!this.graph3d) {
-      this.graph3d = new Graph3DView(this.container, {
+      this.graph3d = new ForceGraph3DCanvas(this.container, {
         onClickTag: (tag, double) => {
           this.selectedTag = tag;
           this.centeredTag = tag;
@@ -744,7 +533,7 @@ export class GraphView {
           this.syncRecenter();
           this.post({ type: 'click-tag', tag, double });
         },
-        onOpenDocument: path => {
+        onOpenNote: path => {
           if (this.snapshot) {
             this.post({ type: 'open-document', source: this.snapshot.source, path });
           }
@@ -765,9 +554,9 @@ export class GraphView {
     return this.graph3d;
   }
 
-  private ensureMindMap(): MindMapView {
+  private ensureMindMap(): MindMapCanvas {
     if (!this.mindmap) {
-      this.mindmap = new MindMapView(this.container, {
+      this.mindmap = new MindMapCanvas(this.container, {
         select: tag => {
           this.selectedTag = tag;
           this.centeredTag = tag;
@@ -817,7 +606,6 @@ export class GraphView {
 
   private applyPatch(patch: GraphStatePatch): void {
     if (!this.state) return;
-    const prevLayout = this.state.layout;
     const next: GraphState = {
       ...this.state,
       ...patch,
@@ -825,9 +613,6 @@ export class GraphView {
       display: { ...this.state.display, ...patch.display },
       forces: { ...this.state.forces, ...patch.forces },
     };
-    if (prevLayout !== next.layout && is2DCanvas(prevLayout)) {
-      this.saveViewport(prevLayout);
-    }
     this.state = next;
     this.controls.sync(next);
     this.syncToolbar();
@@ -849,34 +634,6 @@ export class GraphView {
     this.post({ type: 'update-settings', patch });
   }
 
-  private saveViewport(layout: GraphMode): void {
-    const center = this.graph.centerAt();
-    const zoom = this.graph.zoom();
-    const vp = this.viewportSize();
-    const positions = new Map<string, { x: number; y: number }>();
-    for (const node of this.nodesById.values()) {
-      if (node.x !== undefined && node.y !== undefined) {
-        positions.set(node.id, { x: node.x, y: node.y });
-      }
-    }
-    this.viewports.set(layout, {
-      zoom,
-      x: center.x,
-      y: center.y,
-      width: vp.width,
-      height: vp.height,
-      nodeKey: this.nodeKey,
-      positions,
-    });
-  }
-
-  private viewportSize(): { width: number; height: number } {
-    return {
-      width: this.stage.clientWidth || this.graph.width(),
-      height: this.stage.clientHeight || this.graph.height(),
-    };
-  }
-
   private fitInsets(): FitInsets {
     const compact = this.overlay.classList.contains('is-compact');
     const left = compact && this.legendEl.hidden ? 48 : 92;
@@ -886,35 +643,6 @@ export class GraphView {
     const actionsH = this.actionsEl.offsetHeight || 46;
     const bottom = 12 + statusH + 12 + actionsH + 34;
     return { top, right, bottom, left };
-  }
-
-  private requestRedraw(): void {
-    const zoom = this.graph.zoom();
-    if (typeof zoom === 'number' && zoom > 0) {
-      this.suppressZoomTrack = true;
-      try {
-        this.graph.zoom(zoom, 0);
-      } finally {
-        this.suppressZoomTrack = false;
-      }
-    }
-  }
-
-  private applyForces(): void {
-    if (!this.state) return;
-    const { forces } = this.state;
-    const charge = this.graph.d3Force('charge');
-    if (charge && 'strength' in charge && typeof charge.strength === 'function') {
-      (charge as unknown as ChargeForce).strength(-forces.repel * 25);
-    }
-    const link = this.graph.d3Force('link');
-    if (link && 'distance' in link && typeof link.distance === 'function') {
-      const degreeOf = (end: string | GraphNode2D): number =>
-        typeof end === 'string' ? (this.nodesById.get(end)?.degree ?? 1) : end.degree;
-      (link as unknown as LinkForce)
-        .distance(forces.distance * 0.46)
-        .strength(item => (forces.link * 0.8) / Math.max(1, Math.min(degreeOf(item.source), degreeOf(item.target))));
-    }
   }
 
   private syncLabels(): void {
@@ -1016,8 +744,7 @@ export class GraphView {
       this.recenterEl.hidden = !visible || (!this.moved && this.centeredTag === this.selectedTag);
       return;
     }
-    const visible = !!this.selectedTag && !!this.resolved?.visible.has(this.selectedTag);
-    this.recenterEl.hidden = !visible || (!this.moved && this.centeredTag === this.selectedTag);
+    this.recenterEl.hidden = !this.graph2d.canRecenter(this.selectedTag);
   }
 
   private refreshHighlight(): void {
@@ -1047,24 +774,7 @@ export class GraphView {
       this.mindmap?.paint(selectedId, bright);
       return;
     }
-    if (!this.loaded?.model || !this.settings || !this.resolved || !this.data) {
-      this.highlight = { hovered: false };
-      this.nodeColors.clear();
-      this.requestRedraw();
-      return;
-    }
-    this.highlight = computeHighlight({
-      ...(this.hoverId !== undefined && { hoverId: this.hoverId }),
-      selectedTag: this.selectedTag,
-      links: this.links,
-      ...(this.base !== undefined && { base: this.base }),
-      data: this.data,
-      resolved: this.resolved,
-      model: this.loaded.model,
-      settings: this.settings,
-    });
-    this.nodeColors.clear();
-    this.requestRedraw();
+    this.graph2d.setSelection(this.selectedTag);
   }
 
   private rebuild(): void {
@@ -1075,22 +785,12 @@ export class GraphView {
     if (!snapshot || !settings || !state || !loaded) return;
 
     if (!loaded.model) {
-      this.nodesById.clear();
-      this.nodeColors.clear();
-      this.links = [];
-      this.resolved = undefined;
-      this.base = undefined;
-      this.data = undefined;
-      this.treeHome.clear();
       this.mindmapData = undefined;
-      this.hasShape = false;
-      this.builtLayout = undefined;
-      this.nodeKey = '';
       this.stage.hidden = !is2DCanvas(state.layout);
+      this.graph2d.setVisible(false);
       this.mindmap?.setVisible(false);
       this.graph3d?.setVisible(false);
       this.explorer?.setVisible(false);
-      this.graph.graphData({ nodes: [], links: [] });
       this.statusEl.textContent = loaded.missing
         ? t('sidebar.notFoundTitle')
         : loaded.error ?? t('sidebar.loadErrorTitle');
@@ -1102,16 +802,20 @@ export class GraphView {
     if (state.layout === 'explorer') {
       const entering = this.lastLayout !== 'explorer';
       this.lastLayout = state.layout;
-      this.clearTimers();
       this.container.classList.remove('is-mindmap');
       this.stage.hidden = true;
-      this.graph.pauseAnimation();
+      this.graph2d.setVisible(false);
       this.mindmap?.setVisible(false);
       this.graph3d?.setVisible(false);
       const explorer = this.ensureExplorer();
       explorer.setVisible(true);
       explorer.setSelected(this.selectedTag);
-      explorer.update(snapshot, loaded.model, settings);
+      explorer.update({
+        sourceKey: snapshot.source,
+        model: loaded.model,
+        documents: snapshot.documents.map(doc => ({ path: doc.path, mtime: doc.mtime ?? 0 })),
+        settings,
+      });
       if (entering) {
         this.post({ type: 'update-groups', groups: explorer.currentGroups() });
       }
@@ -1130,18 +834,17 @@ export class GraphView {
     if (state.layout === 'mindmap') {
       const entering = this.lastLayout !== 'mindmap';
       this.lastLayout = state.layout;
-      this.clearTimers();
       this.graph3d?.setVisible(false);
       this.container.classList.add('is-mindmap');
       this.stage.hidden = true;
-      this.graph.pauseAnimation();
+      this.graph2d.setVisible(false);
       if (this.mindmapRoot && !loaded.model.placed.has(this.mindmapRoot)) {
         this.mindmapRoot = undefined;
         this.mindmapExpanded = [];
       }
       const data = buildMindMapData({
         model: loaded.model,
-        snapshot,
+        base: this.getBaseData(snapshot),
         settings,
         ...(this.mindmapRoot !== undefined && { root: this.mindmapRoot }),
         expanded: this.mindmapExpanded,
@@ -1171,23 +874,24 @@ export class GraphView {
 
     if (state.layout === '3d') {
       this.lastLayout = state.layout;
-      this.clearTimers();
       this.container.classList.remove('is-mindmap');
       this.stage.hidden = true;
-      this.graph.pauseAnimation();
+      this.graph2d.setVisible(false);
       this.mindmap?.setVisible(false);
       const graph3d = this.ensureGraph3D();
       const fitDelay = this.pendingFit ? 900 : undefined;
       this.pendingFit = false;
+      const theme = this.adapter.readTheme?.(document) ?? readDefaultGraphTheme(document);
       graph3d.setSelected(this.selectedTag);
       graph3d.setVisible(true);
       graph3d.update({
         model: loaded.model,
-        snapshot,
+        base: this.getBaseData(snapshot),
         settings,
         state,
-        theme: this.theme,
-        font: this.font,
+        theme: theme.colors,
+        font: theme.font,
+        selectedTag: this.selectedTag,
         ...(fitDelay !== undefined && { fitDelay }),
       });
       this.statusEl.textContent = graph3d.statusText();
@@ -1196,320 +900,27 @@ export class GraphView {
       return;
     }
 
+    this.lastLayout = state.layout;
     this.graph3d?.setVisible(false);
+    this.mindmap?.setVisible(false);
     this.container.classList.remove('is-mindmap');
     this.stage.hidden = false;
-    this.mindmap?.setVisible(false);
-    const width = this.stage.clientWidth;
-    const height = this.stage.clientHeight;
-    if (width > 0 && height > 0) {
-      this.graph.width(width).height(height).resumeAnimation();
-    }
-
-    const layoutChanged = this.lastLayout !== undefined && this.lastLayout !== state.layout;
-    const first = this.lastLayout === undefined;
-    this.lastLayout = state.layout;
-
-    // Cancel active spring animations before replacing positions.
-    for (const raf of this.springs.values()) {
-      cancelAnimationFrame(raf);
-    }
-    this.springs.clear();
-    this.releaseTempPins();
-    this.draggingNode = undefined;
-    if (this.draggingForce || this.restoreAlphaMin) {
-      this.draggingForce = false;
-      this.dragTicked = false;
-      this.restoreAlphaMin = false;
-      this.graph.d3AlphaMin(ALPHA_MIN);
-    }
-
-    const built = buildGraph2D({
+    this.graph2d.setVisible(true);
+    const pendingFit = this.pendingFit;
+    const resetData = this.pendingReset2D;
+    this.pendingFit = false;
+    this.pendingReset2D = false;
+    this.graph2d.update({
       model: loaded.model,
-      snapshot,
+      base: this.getBaseData(snapshot),
       settings,
       state,
-      previous: this.nodesById,
+      selectedTag: this.selectedTag,
+      fitOnUpdate: pendingFit,
+      resetData,
     });
-
-    const nextNodeKey = built.nodes.map(n => n.id).sort().join('\0');
-    this.nodeKey = nextNodeKey;
-
-    if (layoutChanged && state.layout === 'force') {
-      const savedPositions = this.viewports.get('force')?.positions;
-      for (const node of built.nodes) {
-        const prevPos = savedPositions?.get(node.id);
-        if (prevPos) {
-          node.x = prevPos.x;
-          node.y = prevPos.y;
-        }
-      }
-    }
-
-    const nextById = new Map(built.nodes.map(n => [n.id, n]));
-    const reshaped =
-      !this.hasShape ||
-      !sameShape2D(this.builtLayout, this.nodesById, this.links, state.layout, nextById, built.links);
-    this.nodesById = nextById;
-    this.links = built.links;
-    this.resolved = built.resolved;
-    this.base = built.base;
-    this.data = built.data;
-    this.treeHome = built.treeHome;
-    this.statusEl.textContent = built.statusText;
-
-    const forcesKey = JSON.stringify([
-      state.forces.center,
-      state.forces.repel,
-      state.forces.link,
-      state.forces.distance,
-    ]);
-    const forcesChanged = this.lastForcesKey !== '' && this.lastForcesKey !== forcesKey;
-    this.lastForcesKey = forcesKey;
-    this.applyForces();
-    if (reshaped) {
-      this.hasShape = true;
-      this.builtLayout = state.layout;
-      this.graph.graphData({ nodes: built.nodes, links: built.links });
-    } else {
-      this.requestRedraw();
-    }
-    if ((reshaped || forcesChanged) && state.layout === 'force') {
-      this.graph.d3ReheatSimulation();
-    }
-
-    this.refreshHighlight();
+    this.statusEl.textContent = this.graph2d.statusText();
     this.syncToolbar();
     this.syncRecenter();
-
-    const savedViewport = layoutChanged ? this.viewports.get(state.layout) : undefined;
-    const vp = this.viewportSize();
-    const viewportMatches =
-      savedViewport !== undefined &&
-      savedViewport.nodeKey === nextNodeKey &&
-      Math.abs(savedViewport.width - vp.width) < 40 &&
-      Math.abs(savedViewport.height - vp.height) < 40;
-    if (viewportMatches) {
-      this.moved = true;
-      this.centeredTag = undefined;
-      this.syncRecenter();
-      this.graph.centerAt(savedViewport.x, savedViewport.y, 0);
-      this.graph.zoom(savedViewport.zoom, 0);
-    } else if (first || layoutChanged || this.pendingFit) {
-      this.pendingFit = false;
-      if (this.fitTimer !== undefined) {
-        clearTimeout(this.fitTimer);
-        this.fitTimer = undefined;
-      }
-      if (state.layout === 'force') {
-        this.fitTimer = setTimeout(() => {
-          this.fitTimer = undefined;
-          this.fit(300);
-          this.fitTimer = setTimeout(() => {
-            this.fitTimer = undefined;
-            this.fit(350);
-          }, 650);
-        }, 250);
-      } else {
-        this.fit(first ? 0 : 350);
-      }
-    }
-  }
-
-  private drawNode(node: GraphNode2D, ctx: CanvasRenderingContext2D, globalScale: number): void {
-    if (node.x === undefined || node.y === undefined || !this.loaded?.model || !this.settings || !this.state) return;
-    let paint = this.nodeColors.get(node.id);
-    if (!paint) {
-      paint = nodeColor2D(node, this.highlight, this.loaded.model, this.settings, this.theme);
-      this.nodeColors.set(node.id, paint);
-    }
-    const { fill, alpha } = paint;
-    ctx.save();
-    ctx.globalAlpha = alpha;
-    ctx.fillStyle = fill;
-    ctx.beginPath();
-    ctx.arc(node.x, node.y, node.radius, 0, Math.PI * 2);
-    ctx.fill();
-    if (node.id === this.highlight.center) {
-      ctx.lineWidth = 1.5 / Math.max(globalScale, 0.25);
-      ctx.strokeStyle = this.theme.text;
-      ctx.stroke();
-    }
-
-    const highlighted = node.id === this.highlight.center || (this.highlight.lit?.has(node.id) ?? false);
-    const faded = !!this.highlight.lit && !this.highlight.lit.has(node.id);
-    const labelAlpha = labelOpacity2D(globalScale, this.state.display.textFadeThreshold, highlighted, faded);
-    if (labelAlpha > 0.02) {
-      const labelScale = Math.max(globalScale, 0.55);
-      const fontSize = (13 * this.state.display.labelSize) / labelScale;
-      ctx.globalAlpha = labelAlpha;
-      ctx.font = `${Math.max(fontSize, 2)}px ${this.font}`;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'top';
-      ctx.fillStyle = this.theme.text;
-      ctx.fillText(node.name, node.x, node.y + node.radius + 4 / labelScale);
-    }
-    ctx.restore();
-  }
-
-  private drawLink(link: GraphLink2D, ctx: CanvasRenderingContext2D, globalScale: number): void {
-    if (!this.state) return;
-    if (typeof link.source !== 'object' || typeof link.target !== 'object') return;
-    const sx = link.source.x;
-    const sy = link.source.y;
-    const tx = link.target.x;
-    const ty = link.target.y;
-    if (sx === undefined || sy === undefined || tx === undefined || ty === undefined) return;
-
-    const style = linkStyle2D(link, this.highlight, this.state.display.arrows, globalScale, this.theme);
-    ctx.save();
-    ctx.globalAlpha = style.alpha;
-    ctx.strokeStyle = style.color;
-    const scaleSafe = Math.max(globalScale, 0.25);
-    ctx.lineWidth = this.state.display.linkThickness / Math.sqrt(scaleSafe);
-    if (style.dashed) {
-      ctx.setLineDash([5 / scaleSafe, 4 / scaleSafe]);
-    }
-    ctx.beginPath();
-    ctx.moveTo(sx, sy);
-    ctx.lineTo(tx, ty);
-    ctx.stroke();
-
-    if (style.arrow) {
-      const dx = tx - sx;
-      const dy = ty - sy;
-      const len = Math.hypot(dx, dy);
-      if (len > link.target.radius + 1) {
-        const ux = dx / len;
-        const uy = dy / len;
-        const tipX = tx - ux * link.target.radius;
-        const tipY = ty - uy * link.target.radius;
-        const arrowLen = Math.min(len * 0.4, (7 * Math.max(this.state.display.linkThickness, 0.6)) / Math.sqrt(scaleSafe));
-        const arrowHalf = arrowLen * 0.42;
-        const baseX = tipX - ux * arrowLen;
-        const baseY = tipY - uy * arrowLen;
-        ctx.setLineDash([]);
-        ctx.fillStyle = style.color;
-        ctx.beginPath();
-        ctx.moveTo(tipX, tipY);
-        ctx.lineTo(baseX - uy * arrowHalf, baseY + ux * arrowHalf);
-        ctx.lineTo(baseX + uy * arrowHalf, baseY - ux * arrowHalf);
-        ctx.closePath();
-        ctx.fill();
-      }
-    }
-    ctx.restore();
-  }
-
-  private handleNodeClick(node: GraphNode2D): void {
-    if (node.tag) {
-      const now = performance.now();
-      const double = this.lastClick?.id === node.id && now - this.lastClick.at < DOUBLE_CLICK_MS;
-      this.lastClick = double ? undefined : { id: node.id, at: now };
-      if (this.singleClickTimer !== undefined) {
-        clearTimeout(this.singleClickTimer);
-        this.singleClickTimer = undefined;
-      }
-      this.selectedTag = node.tag;
-      this.centeredTag = node.tag;
-      this.moved = false;
-      this.refreshHighlight();
-      this.syncRecenter();
-      this.post({ type: 'click-tag', tag: node.tag, double });
-      if (double) {
-        this.centerOnNode(node);
-      } else {
-        this.singleClickTimer = setTimeout(() => {
-          this.singleClickTimer = undefined;
-          this.centerOnNode(node);
-        }, SINGLE_CLICK_WAIT_MS);
-      }
-      return;
-    }
-    if (node.type === '' && this.snapshot) {
-      this.post({ type: 'open-document', source: this.snapshot.source, path: node.id });
-    }
-  }
-
-  private centerOnNode(node: GraphNode2D): void {
-    const target = computeCenterTransform(node, this.graph.zoom(), this.viewportSize(), this.fitInsets());
-    if (!target) return;
-    this.graph.centerAt(target.x, target.y, 350);
-    this.graph.zoom(target.zoom, 350);
-  }
-
-  private handleNodeDrag(node: GraphNode2D): void {
-    if (!this.state) return;
-    const running = this.springs.get(node.id);
-    if (running !== undefined) {
-      cancelAnimationFrame(running);
-      this.springs.delete(node.id);
-    }
-    if (this.state.layout !== 'force') return;
-    if (!this.draggingForce) {
-      this.draggingForce = true;
-      this.dragTicked = false;
-      this.restoreAlphaMin = true;
-      this.graph.d3AlphaMin(0);
-    }
-    if (!this.state.forces.dragTension && this.draggingNode !== node) {
-      this.releaseTempPins();
-      this.draggingNode = node;
-      for (const other of this.nodesById.values()) {
-        if (other === node || other.fx !== undefined || other.x === undefined || other.y === undefined) continue;
-        other.fx = other.x;
-        other.fy = other.y;
-        this.tempPinned.add(other);
-      }
-    }
-  }
-
-  private handleNodeDragEnd(node: GraphNode2D): void {
-    this.releaseTempPins();
-    this.draggingNode = undefined;
-    if (!this.state) return;
-    if (this.state.layout === 'force') {
-      delete node.fx;
-      delete node.fy;
-      const ticked = this.dragTicked;
-      this.draggingForce = false;
-      this.dragTicked = false;
-      if (this.restoreAlphaMin && !ticked) {
-        this.graph.d3ReheatSimulation();
-      }
-      return;
-    }
-    const home = this.treeHome.get(node.id);
-    if (!home) return;
-    const startX = node.x ?? home.x;
-    const startY = node.y ?? home.y;
-    node.fx = startX;
-    node.fy = startY;
-    const start = performance.now();
-    const step = (now: number) => {
-      const p = Math.min(1, (now - start) / SPRING_MS);
-      const k = 1 + 2.2 * (p - 1) ** 3 + 1.2 * (p - 1) ** 2;
-      const nextX = p < 1 ? startX + (home.x - startX) * k : home.x;
-      const nextY = p < 1 ? startY + (home.y - startY) * k : home.y;
-      node.x = nextX;
-      node.y = nextY;
-      node.fx = nextX;
-      node.fy = nextY;
-      this.requestRedraw();
-      if (p < 1) {
-        this.springs.set(node.id, requestAnimationFrame(step));
-      } else {
-        this.springs.delete(node.id);
-      }
-    };
-    this.springs.set(node.id, requestAnimationFrame(step));
-  }
-
-  private releaseTempPins(): void {
-    for (const pinned of this.tempPinned) {
-      delete pinned.fx;
-      delete pinned.fy;
-    }
-    this.tempPinned.clear();
   }
 }

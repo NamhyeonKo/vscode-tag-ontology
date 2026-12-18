@@ -26,11 +26,11 @@ src/webview/* (browser sandbox, imports types from src/messages.ts only)
 - `src/webview/*` must not import `vscode`, `tag-ontology/vault`, Node built-ins, or `src/host/*`.
 - `npm run lint` enforces these layer boundaries.
 
-To test an unreleased `tag-ontology` change locally before it is published, build the core checkout first and link it, then run `npm ci` to return to the pinned version (never commit a `package.json` or `package-lock.json` pointing to a link):
+To test an unreleased `tag-ontology` or `@tag-ontology/ui` change locally before it is published, build the core checkout first and link both packages, then run `npm ci` to return to the pinned version (never commit a `package.json` or `package-lock.json` pointing to a link):
 
 ```sh
 npm --prefix ../tag-ontology run build
-npm link ../tag-ontology
+npm link ../tag-ontology/packages/tag-ontology ../tag-ontology/packages/ui
 # ... verify ...
 npm ci
 ```

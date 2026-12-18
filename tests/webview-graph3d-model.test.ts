@@ -1,10 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Ontology } from 'tag-ontology';
-import { DEFAULT_VIEW_SETTINGS } from 'tag-ontology/view';
-import { DEFAULT_GRAPH_STATE, type GraphState } from '../src/host/state.ts';
-import type { GraphThemeColors } from '../src/webview/graph-model.ts';
 import {
+  DEFAULT_VIEW_SETTINGS,
   buildGraph3D,
   computeFlyDestination,
   computeHighlight3D,
@@ -14,8 +12,11 @@ import {
   nodeColor3D,
   radiusOf3D,
   sameShape3D,
+  vaultData,
   type GraphNode3D,
-} from '../src/webview/graph3d-model.ts';
+  type GraphThemeColors,
+} from 'tag-ontology/view';
+import { DEFAULT_GRAPH_STATE, type GraphState } from '../src/host/state.ts';
 import type { Snapshot } from '../src/messages.ts';
 
 const model = new Ontology(
@@ -77,7 +78,7 @@ test('buildGraph3D preserves existing positions, anchors newly expanded nodes ne
 
   const built = buildGraph3D({
     model,
-    snapshot,
+    base: vaultData(snapshot.documents),
     settings: DEFAULT_VIEW_SETTINGS,
     state: stateWith({ expanded: ['ai', 'rag'], filters: { search: '', orphans: false } }),
     previous,
@@ -108,7 +109,7 @@ test('buildGraph3D preserves existing positions, anchors newly expanded nodes ne
 test('computeHighlight3D prioritizes hover over Focus and nodeColor3D/linkColor3D reflect depth & fade tones', () => {
   const built = buildGraph3D({
     model,
-    snapshot,
+    base: vaultData(snapshot.documents),
     settings: DEFAULT_VIEW_SETTINGS,
     state: stateWith({ expanded: ['ai', 'rag'], showRelated: true }),
   });
@@ -142,7 +143,7 @@ test('computeHighlight3D prioritizes hover over Focus and nodeColor3D/linkColor3
 
   const collapsedBuilt = buildGraph3D({
     model,
-    snapshot,
+    base: vaultData(snapshot.documents),
     settings: DEFAULT_VIEW_SETTINGS,
     state: stateWith({ expanded: [] }),
   });
@@ -187,7 +188,7 @@ test('computeLabelOpacity3D and computeFlyDestination compute camera-based opaci
 test('buildGraph3D supports sizing modes, noteLinkSize, focus modes, and behind-camera label skip', () => {
   const collapsed = buildGraph3D({
     model,
-    snapshot,
+    base: vaultData(snapshot.documents),
     settings: { ...DEFAULT_VIEW_SETTINGS, tagSizeMode: 'cumulative', tagSizeBasis: 'tag', noteLinkSize: false },
     state: stateWith({ expanded: [] }),
   });
@@ -200,7 +201,7 @@ test('buildGraph3D supports sizing modes, noteLinkSize, focus modes, and behind-
   const prev = new Map(collapsed.nodes.map(n => [n.id, n]));
   const resized = buildGraph3D({
     model,
-    snapshot,
+    base: vaultData(snapshot.documents),
     settings: { ...DEFAULT_VIEW_SETTINGS, tagSizeMode: 'visible', tagSizeBasis: 'tag+link', noteLinkSize: true },
     state: stateWith({ expanded: [] }),
     previous: prev,
