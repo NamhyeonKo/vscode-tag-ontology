@@ -4,7 +4,7 @@ import { el } from './dom.ts';
 import { formStatus, type Mode } from './draft.ts';
 import { iconButton } from './icons.ts';
 import { nameSuggestions, pickerSuggestions, tagColor, type ListKey } from './model.ts';
-import { attachSuggest, isSubmitKey } from './suggest.ts';
+import { attachSuggest, isSubmitKey } from '@tag-ontology/ui/controls';
 
 export interface FormContext {
   mode: Mode;

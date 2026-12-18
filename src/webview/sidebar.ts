@@ -8,7 +8,7 @@ import { drawConfirm, drawForm } from './form.ts';
 import { START, current, dropTag, go, renameTag, step, type History, type PanelView } from './history.ts';
 import { buildIconSvg, iconButton, setButtonIcon, type IconName } from './icons.ts';
 import { checkSections, letterGroups, loadModel, navState, searchSuggestions, tagColor, type Button, type GraphButtonMode, type Loaded } from './model.ts';
-import { attachSuggest, isSubmitKey } from './suggest.ts';
+import { attachSuggest, isSubmitKey } from '@tag-ontology/ui/controls';
 
 /** `file` relative to `root` when it lies inside it. */
 const relativePath = (root: string, file: string) =>

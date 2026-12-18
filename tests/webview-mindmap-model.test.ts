@@ -1,13 +1,17 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Ontology } from 'tag-ontology';
-import { DEFAULT_VIEW_SETTINGS, PALETTE, t, type ViewSettings } from 'tag-ontology/view';
-import type { Snapshot } from '../src/messages.ts';
 import {
+  DEFAULT_VIEW_SETTINGS,
+  PALETTE,
   buildMindMapData,
   computeMindMapBright,
   mindmapAncestorsToExpand,
-} from '../src/webview/mindmap-model.ts';
+  t,
+  vaultData,
+  type ViewSettings,
+} from 'tag-ontology/view';
+import type { Snapshot } from '../src/messages.ts';
 
 const raw = {
   ai: { description: 'AI', broader: [] },
@@ -48,7 +52,7 @@ const makeSettings = (over: Partial<ViewSettings> = {}): ViewSettings => ({
 test('buildMindMapData without a root returns start-screen roots, startFrom, and pick status', () => {
   const result = buildMindMapData({
     model,
-    snapshot,
+    base: vaultData(snapshot.documents),
     settings: makeSettings(),
     expanded: [],
     showRelated: true,
@@ -65,7 +69,7 @@ test('buildMindMapData without a root returns start-screen roots, startFrom, and
 test('buildMindMapData positions root and expanded descendants with mindmapPositions and toggles related edges', () => {
   const collapsed = buildMindMapData({
     model,
-    snapshot,
+    base: vaultData(snapshot.documents),
     settings: makeSettings(),
     root: 'ai',
     expanded: [],
@@ -79,7 +83,7 @@ test('buildMindMapData positions root and expanded descendants with mindmapPosit
 
   const expanded = buildMindMapData({
     model,
-    snapshot,
+    base: vaultData(snapshot.documents),
     settings: makeSettings({ customColors: true, hierarchyColors: true }),
     root: 'ai',
     expanded: ['ai', 'rag'],
@@ -100,7 +104,7 @@ test('buildMindMapData positions root and expanded descendants with mindmapPosit
 
   const withoutRelated = buildMindMapData({
     model,
-    snapshot,
+    base: vaultData(snapshot.documents),
     settings: makeSettings(),
     root: 'ai',
     expanded: ['ai', 'rag'],
@@ -112,7 +116,7 @@ test('buildMindMapData positions root and expanded descendants with mindmapPosit
 test('computeMindMapBright dims outside nodes when focus is enabled', () => {
   const built = buildMindMapData({
     model,
-    snapshot,
+    base: vaultData(snapshot.documents),
     settings: makeSettings(),
     root: 'ai',
     expanded: ['ai', 'rag'],

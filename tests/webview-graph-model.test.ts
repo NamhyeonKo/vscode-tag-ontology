@@ -1,10 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Ontology } from 'tag-ontology';
-import { DEFAULT_VIEW_SETTINGS, PALETTE } from 'tag-ontology/view';
-import { DEFAULT_GRAPH_STATE } from '../src/host/state.ts';
-import type { Snapshot } from '../src/messages.ts';
 import {
+  DEFAULT_VIEW_SETTINGS,
+  PALETTE,
   buildGraph2D,
   computeCenterTransform,
   computeFitTransform,
@@ -14,7 +13,10 @@ import {
   mixHex,
   nodeColor2D,
   sameShape2D,
-} from '../src/webview/graph-model.ts';
+  vaultData,
+} from 'tag-ontology/view';
+import { DEFAULT_GRAPH_STATE } from '../src/host/state.ts';
+import type { Snapshot } from '../src/messages.ts';
 
 const raw = {
   ai: { description: '', broader: [] },
@@ -51,7 +53,7 @@ const theme = {
 test('buildGraph2D collapses hidden children to nearest visible parent and filters orphans', () => {
   const res = buildGraph2D({
     model,
-    snapshot,
+    base: vaultData(snapshot.documents),
     settings: DEFAULT_VIEW_SETTINGS,
     state: { ...DEFAULT_GRAPH_STATE, filters: { search: '', orphans: false } },
   });
@@ -64,7 +66,7 @@ test('buildGraph2D collapses hidden children to nearest visible parent and filte
 test('buildGraph2D applies search filter query before layering', () => {
   const res = buildGraph2D({
     model,
-    snapshot,
+    base: vaultData(snapshot.documents),
     settings: DEFAULT_VIEW_SETTINGS,
     state: { ...DEFAULT_GRAPH_STATE, expanded: ['ai'], filters: { search: 'path:notes/', orphans: true } },
   });
@@ -75,7 +77,7 @@ test('buildGraph2D applies search filter query before layering', () => {
 test('buildGraph2D hides notes, pins treeHome in tree layouts, and clears pins back in force', () => {
   const tree = buildGraph2D({
     model,
-    snapshot,
+    base: vaultData(snapshot.documents),
     settings: DEFAULT_VIEW_SETTINGS,
     state: { ...DEFAULT_GRAPH_STATE, layout: 'tree-horizontal', expanded: ['ai'], showNotes: true },
   });
@@ -89,7 +91,7 @@ test('buildGraph2D hides notes, pins treeHome in tree layouts, and clears pins b
   const prev = new Map(tree.nodes.map(n => [n.id, n]));
   const force = buildGraph2D({
     model,
-    snapshot,
+    base: vaultData(snapshot.documents),
     settings: DEFAULT_VIEW_SETTINGS,
     state: { ...DEFAULT_GRAPH_STATE, layout: 'force', expanded: ['ai'], showNotes: true },
     previous: prev,
@@ -103,7 +105,7 @@ test('computeHighlight prioritizes hover over focus and honors focus modes', () 
   const focusSettings = { ...DEFAULT_VIEW_SETTINGS, focusMode: 'direct+notes' as const };
   const built = buildGraph2D({
     model,
-    snapshot,
+    base: vaultData(snapshot.documents),
     settings: focusSettings,
     state: { ...DEFAULT_GRAPH_STATE, expanded: ['ai'] },
   });
@@ -153,7 +155,7 @@ test('buildGraph2D computes tag sizing modes, bases, noteLinkSize, and sameShape
 
   const visibleCollapsed = buildGraph2D({
     model: sizingModel,
-    snapshot: sizingSnap,
+    base: vaultData(sizingSnap.documents),
     settings: { ...DEFAULT_VIEW_SETTINGS, tagSizeMode: 'visible', tagSizeBasis: 'tag+link' },
     state: { ...DEFAULT_GRAPH_STATE, expanded: [] },
   });
@@ -162,7 +164,7 @@ test('buildGraph2D computes tag sizing modes, bases, noteLinkSize, and sameShape
 
   const cumulativeTag = buildGraph2D({
     model: sizingModel,
-    snapshot: sizingSnap,
+    base: vaultData(sizingSnap.documents),
     settings: { ...DEFAULT_VIEW_SETTINGS, tagSizeMode: 'cumulative', tagSizeBasis: 'tag' },
     state: { ...DEFAULT_GRAPH_STATE, expanded: [] },
   });
@@ -171,7 +173,7 @@ test('buildGraph2D computes tag sizing modes, bases, noteLinkSize, and sameShape
 
   const expandedCollapsed = buildGraph2D({
     model: sizingModel,
-    snapshot: sizingSnap,
+    base: vaultData(sizingSnap.documents),
     settings: { ...DEFAULT_VIEW_SETTINGS, tagSizeMode: 'expanded', tagSizeBasis: 'link' },
     state: { ...DEFAULT_GRAPH_STATE, expanded: [] },
   });
@@ -180,7 +182,7 @@ test('buildGraph2D computes tag sizing modes, bases, noteLinkSize, and sameShape
 
   const expandedOpen = buildGraph2D({
     model: sizingModel,
-    snapshot: sizingSnap,
+    base: vaultData(sizingSnap.documents),
     settings: { ...DEFAULT_VIEW_SETTINGS, tagSizeMode: 'expanded', tagSizeBasis: 'link' },
     state: { ...DEFAULT_GRAPH_STATE, expanded: ['ai'] },
   });
@@ -189,14 +191,14 @@ test('buildGraph2D computes tag sizing modes, bases, noteLinkSize, and sameShape
 
   const uniformNotes = buildGraph2D({
     model: sizingModel,
-    snapshot: sizingSnap,
+    base: vaultData(sizingSnap.documents),
     settings: { ...DEFAULT_VIEW_SETTINGS, noteLinkSize: false },
     state: { ...DEFAULT_GRAPH_STATE, expanded: ['ai', 'rag'] },
   });
   const noteNode = uniformNotes.nodes.find(n => n.id === 'notes/rag.md')!;
   assert.ok(noteNode.degree > 0);
   assert.equal(noteNode.weight, 0);
-  assert.equal(noteNode.radius, 5.5 * DEFAULT_GRAPH_STATE.display.nodeSize);
+  assert.equal(noteNode.radius, 4 * DEFAULT_GRAPH_STATE.display.nodeSize);
 
   const byId = new Map(uniformNotes.nodes.map(n => [n.id, n]));
   assert.equal(sameShape2D('force', byId, uniformNotes.links, 'force', byId, uniformNotes.links), true);
@@ -221,7 +223,7 @@ test('computeHighlight supports all 6 focusMode options, fades unfocused center 
 
   const expanded = buildGraph2D({
     model: focusModel,
-    snapshot: focusSnap,
+    base: vaultData(focusSnap.documents),
     settings: DEFAULT_VIEW_SETTINGS,
     state: { ...DEFAULT_GRAPH_STATE, expanded: ['ai', 'rag'], showRelated: true },
   });
@@ -259,7 +261,7 @@ test('computeHighlight supports all 6 focusMode options, fades unfocused center 
   // but direct+notes and branch+direct-notes must keep only notes/ai.md bright (no rollup leak).
   const collapsed = buildGraph2D({
     model: focusModel,
-    snapshot: focusSnap,
+    base: vaultData(focusSnap.documents),
     settings: DEFAULT_VIEW_SETTINGS,
     state: { ...DEFAULT_GRAPH_STATE, expanded: [] },
   });
@@ -271,7 +273,7 @@ test('nodeColor2D, linkStyle2D, labelOpacity2D and mixHex apply depth colors, ed
   const depthSettings = { ...DEFAULT_VIEW_SETTINGS, customColors: true, hierarchyColors: true };
   const built = buildGraph2D({
     model,
-    snapshot,
+    base: vaultData(snapshot.documents),
     settings: depthSettings,
     state: { ...DEFAULT_GRAPH_STATE, expanded: ['ai'] },
   });
@@ -311,9 +313,10 @@ test('nodeColor2D, linkStyle2D, labelOpacity2D and mixHex apply depth colors, ed
   assert.equal(noteWithoutArrows.arrow, false);
 
   assert.equal(labelOpacity2D(0.05, 0, true, false), 1);
+  assert.equal(labelOpacity2D(0.05, 0, false, true), 0);
   assert.equal(labelOpacity2D(2, 0, false, true), 0.15);
-  assert.equal(labelOpacity2D(0.65, 0, false, false), 1);
-  assert.ok(labelOpacity2D(0.45, 0, false, false) > 0 && labelOpacity2D(0.45, 0, false, false) < 1);
+  assert.equal(labelOpacity2D(1.2, 0, false, false), 1);
+  assert.ok(labelOpacity2D(0.75, 0, false, false) > 0 && labelOpacity2D(0.75, 0, false, false) < 1);
   assert.ok(labelOpacity2D(0.1, 0, false, false) < labelOpacity2D(2, 0, false, false));
   assert.equal(mixHex('#000000', '#ffffff', 0.5), '#808080');
 

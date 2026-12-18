@@ -1,16 +1,19 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Ontology } from 'tag-ontology';
-import { DEFAULT_VIEW_SETTINGS, PALETTE, t, type ViewSettings } from 'tag-ontology/view';
 import {
+  DEFAULT_VIEW_SETTINGS,
+  PALETTE,
   documentMtimeMap,
   explorerGroupCard,
   explorerNoteCard,
   explorerStatusLine,
   explorerTagCard,
   explorerTagMenuSpec,
+  t,
   type ExplorerColors,
-} from '../src/webview/explorer-model.ts';
+  type ViewSettings,
+} from 'tag-ontology/view';
 
 const colors: ExplorerColors = {
   tag: '#55c26a',
@@ -120,8 +123,8 @@ test('explorerTagMenuSpec hides empty expansions and notes, and explorerStatusLi
   );
 
   const mtimes = documentMtimeMap([
-    { path: 'README.md', tags: ['rag'], links: [], mtime: 123 },
-    { path: 'docs/guide.md', tags: ['retrieval'], links: [] },
+    { path: 'README.md', mtime: 123 },
+    { path: 'docs/guide.md' },
   ]);
   assert.equal(mtimes.get('README.md'), 123);
   assert.equal(mtimes.get('docs/guide.md'), 0);

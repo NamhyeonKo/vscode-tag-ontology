@@ -78,8 +78,8 @@ test('readSettings migrates legacy focus flags when focusMode is unset and prefe
   assert.equal(overridden.focus, false);
 
   const invalid = from({ tagSizeMode: 'bad', tagSizeBasis: 'bad', noteLinkSize: 'no', focusMode: 'bad', 'focus.enabled': true, 'focus.descendants': false, 'focus.notes': true });
-  assert.equal(invalid.tagSizeMode, 'visible');
-  assert.equal(invalid.tagSizeBasis, 'tag+link');
+  assert.equal(invalid.tagSizeMode, 'cumulative');
+  assert.equal(invalid.tagSizeBasis, 'tag');
   assert.equal(invalid.noteLinkSize, true);
   assert.equal(invalid.focusMode, 'direct+notes');
 });
