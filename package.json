@@ -5,7 +5,7 @@
   "icon": "media/icon.png",
   "description": "Link your tags the way you link notes, with parents, children, and related tags. Explore your tag hierarchy in interactive 2D and 3D graph views with tree layouts.",
   "author": "NamhyeonKo",
-  "version": "0.1.4",
+  "version": "0.2.0",
   "license": "MIT",
   "private": true,
   "type": "module",
@@ -255,7 +255,7 @@
             "%config.tagSizeMode.cumulative%",
             "%config.tagSizeMode.expanded%"
           ],
-          "default": "visible",
+          "default": "cumulative",
           "description": "%config.tagSizeMode%"
         },
         "tagOntology.tagSizeBasis": {
@@ -270,7 +270,7 @@
             "%config.tagSizeBasis.link%",
             "%config.tagSizeBasis.tagLink%"
           ],
-          "default": "tag+link",
+          "default": "tag",
           "description": "%config.tagSizeBasis%"
         },
         "tagOntology.noteLinkSize": {
@@ -374,11 +374,7 @@
     "typescript-eslint": "8.72.0"
   },
   "dependencies": {
-    "3d-force-graph": "1.80.1",
-    "cytoscape": "3.34.4",
-    "force-graph": "1.52.1",
-    "tag-ontology": "0.5.0",
-    "three": "0.186.1",
-    "three-spritetext": "1.10.0"
+    "@tag-ontology/ui": "0.1.2",
+    "tag-ontology": "0.6.0"
   }
 }

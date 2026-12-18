@@ -39,6 +39,7 @@ export type IconName =
   | 'settings'
   | 'rotate-ccw'
   | 'chevron-right'
+  | 'chevron-down'
   | 'circle-small'
   | 'circle-dot'
   | 'brain-circuit'
@@ -130,6 +131,7 @@ const PATHS: Record<IconName, string[]> = {
   ],
   'rotate-ccw': ['M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8', 'M3 3v5h5'],
   'chevron-right': ['m9 18 6-6-6-6'],
+  'chevron-down': ['m6 9 6 6 6-6'],
   'circle-small': ['M18 12a6 6 0 1 1-12 0 6 6 0 0 1 12 0'],
   'circle-dot': ['M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0', 'M13 12a1 1 0 1 1-2 0 1 1 0 0 1 2 0'],
   'brain-circuit': [

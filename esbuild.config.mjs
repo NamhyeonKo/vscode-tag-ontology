@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync, rmSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { isBuiltin } from 'node:module';
 import { resolve } from 'node:path';
@@ -81,16 +81,21 @@ const webview = await build({
   outfile: 'dist/webview.js',
 });
 
+rmSync('dist/graph', { recursive: true, force: true });
+rmSync('dist/graph.js', { force: true });
+
 const graph = await build({
   ...common,
-  entryPoints: ['src/webview/graph-main.ts'],
+  entryPoints: { graph: 'src/webview/graph-main.ts' },
   platform: 'browser',
-  format: 'iife',
+  format: 'esm',
+  splitting: true,
   target: 'es2022',
   minify: true,
   banner: { js: notice },
   plugins: [cspSafeGraphDeps],
-  outfile: 'dist/graph.js',
+  outdir: 'dist/graph',
+  chunkNames: 'chunks/[name]-[hash]',
 });
 
 await build({
@@ -125,5 +130,12 @@ const externals = result =>
 assert.deepEqual(externals(host).filter(path => !isBuiltin(path)), ['vscode']);
 assert.deepEqual(externals(webview), []);
 assert.deepEqual(externals(graph), []);
-assert.doesNotMatch(readFileSync('dist/graph.js', 'utf8'), /createElement\(["']style["']\)/);
-assert.doesNotMatch(readFileSync('dist/graph.js', 'utf8'), /\bnew Function\b/);
+const graphJsFiles = [
+  'dist/graph/graph.js',
+  ...readdirSync('dist/graph/chunks').filter(name => name.endsWith('.js')).map(name => `dist/graph/chunks/${name}`),
+];
+for (const file of graphJsFiles) {
+  const text = readFileSync(file, 'utf8');
+  assert.doesNotMatch(text, /createElement\(["']style["']\)/, `${file} must not inject <style>`);
+  assert.doesNotMatch(text, /\bnew Function\b/, `${file} must not use new Function`);
+}

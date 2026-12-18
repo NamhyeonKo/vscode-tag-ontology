@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 0.2.0 — 2026-12-18
+
+- Migrated all graph views (2D, mind map, 3D, explorer, settings panel, and depth legend) to the shared [`@tag-ontology/ui`](https://www.npmjs.com/package/@tag-ontology/ui) `0.1.2` package and `tag-ontology` `0.6.0`—bringing collision-aware 2D physics, sharper zoom-faded labels, slider readouts, and compact `↺` section-header reset icons on Display and Forces.
+- Code-split and lazy-loaded the 3D, Mind map, and Ontology explorer bundles so the default 2D graph opens faster (~198 KB entry bundle instead of 1.7 MB upfront) under the same strict CSP.
+- Refreshed the extension icon (`media/icon.png`), aligned `README.md` with the ecosystem philosophy, and split the detailed commands/settings reference into `docs/reference.md`.
+
 ## 0.1.4 — 2026-12-14
 
 - Floated the sidebar **Open Graph** button as a bottom-center outline pill that hides while a graph tab or tag form is open, and opens the last active graph mode directly without an extra focus redraw.

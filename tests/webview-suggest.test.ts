@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { isSubmitKey, nextIndex } from '../src/webview/suggest.ts';
+import { isSubmitKey, nextIndex } from '@tag-ontology/ui/controls';
 
 test('Enter while an IME is composing is not a submit', () => {
   assert.equal(isSubmitKey({ key: 'Enter', isComposing: true }), false);

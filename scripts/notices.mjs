@@ -1,15 +1,24 @@
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, realpathSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
 const read = dir => JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'));
 
 function findPackageDir(name, from, root) {
-  let current = from;
-  while (true) {
-    const candidate = join(current, 'node_modules', name);
-    if (existsSync(join(candidate, 'package.json'))) return candidate;
-    if (current === root || dirname(current) === current) break;
-    current = dirname(current);
+  const candidates = [from];
+  try {
+    const real = realpathSync(from);
+    if (real !== from) candidates.push(real);
+  } catch {
+    // Ignore unresolved symlink paths.
+  }
+  for (const start of candidates) {
+    let current = start;
+    while (true) {
+      const candidate = join(current, 'node_modules', name);
+      if (existsSync(join(candidate, 'package.json'))) return candidate;
+      if (dirname(current) === current) break;
+      current = dirname(current);
+    }
   }
   const top = join(root, 'node_modules', name);
   return existsSync(join(top, 'package.json')) ? top : undefined;
