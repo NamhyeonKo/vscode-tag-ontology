@@ -2,6 +2,25 @@
 
 ## Unreleased
 
+## 0.3.0 — 2026-12-20
+
+Adds opt-in note tag rewriting on rename, polished Dictionary check quick actions, 3D drag focus parity, and switches the license to Apache-2.0. Built on `tag-ontology` `0.7.0` and `@tag-ontology/ui` `0.1.4`. Requires VS Code `1.90.0+`.
+
+### Added
+
+- **Opt-in note tag rewriting on rename:** When renaming a tag used by project notes in the sidebar, an opt-in checkbox (off by default) lets you also update matching YAML frontmatter `tags` and body inline `#tag` tokens across those notes while preserving comments, code blocks, math, links, HTML, BOM, and line endings.
+- **Dictionary check quick actions & tag pills:** Separated the four check sections with clear collapsible headers, rendered tag names as styled `.tag` pills, added an inline `+` button to add unregistered tags directly to the dictionary, and added a confirmed inline replace action for alias spellings (hidden automatically on read-only connected vaults).
+
+### Changed & Performance
+
+- **License:** Switched **Tag Ontology** for VS Code from MIT to **Apache-2.0** with a `NOTICE` file bundled in the `.vsix`.
+
+### Fixed
+
+- **3D drag focus preservation:** Dragging a node in 3D graph now keeps its focus highlight and dimmed background locked until release, matching 2D graph behavior.
+
+[Full changelog](https://github.com/NamhyeonKo/vscode-tag-ontology/compare/0.2.1...0.3.0)
+
 ## 0.2.1 — 2026-12-20
 
 Built on `tag-ontology` `0.6.1` and `@tag-ontology/ui` `0.1.3`. Requires VS Code `1.90.0+`.
