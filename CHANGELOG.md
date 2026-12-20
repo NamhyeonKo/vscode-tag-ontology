@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+## 0.2.1 — 2026-12-20
+
+Built on `tag-ontology` `0.6.1` and `@tag-ontology/ui` `0.1.3`. Requires VS Code `1.90.0+`.
+
+### Fixed
+
+- **Light & custom theme backgrounds:** Resolved arbitrary CSS theme colors (`#fff`, `white`, `hsl(... calc(...))`, `oklch()`, `color-mix()`, `light-dark()`) via browser-computed fallback and added `.vscode-light` fallback palettes across 2D, 3D, and Explorer views.
+- **3D zoomed-out focus labels:** Restricted forced zoomed-out labels in 3D view to the active focused/hovered node, matching 2D behavior so distant neighbors obey the text fade threshold.
+- **2D focus draw order:** Reordered 2D rendering so unfocused (faded) nodes draw behind highlighted edges while focused/center nodes draw on top.
+
+[Full changelog](https://github.com/NamhyeonKo/vscode-tag-ontology/compare/0.2.0...0.2.1)
+
 ## 0.2.0 — 2026-12-18
 
 Migrates all graph views onto the shared `@tag-ontology/ui` engine and code-splits secondary modes for faster 2D startup. Built on `tag-ontology` `0.6.0` and `@tag-ontology/ui` `0.1.2`. Requires VS Code `1.90.0+`.
