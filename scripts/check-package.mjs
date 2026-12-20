@@ -19,6 +19,7 @@ const staticFiles = files.filter(file => !graphChunks.includes(file));
 assert.deepEqual(staticFiles, [
   'CHANGELOG.md',
   'LICENSE',
+  'NOTICE',
   'README.md',
   'dist/extension.cjs',
   'dist/graph.css',

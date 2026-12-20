@@ -10,7 +10,7 @@
 [![Open VSX Downloads](https://img.shields.io/open-vsx/dt/namhyeonko/tag-ontology?label=Open%20VSX%20downloads&color=a60ee5)](https://open-vsx.org/extension/namhyeonko/tag-ontology)
 [![CI](https://github.com/NamhyeonKo/vscode-tag-ontology/actions/workflows/ci.yml/badge.svg)](https://github.com/NamhyeonKo/vscode-tag-ontology/actions/workflows/ci.yml)
 [![Latest Release](https://img.shields.io/github/v/release/NamhyeonKo/vscode-tag-ontology?logo=github)](https://github.com/NamhyeonKo/vscode-tag-ontology/releases/latest)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
 **Link your tags the way you link notes — right inside VS Code, Cursor, and Open VSX editors.**
 
@@ -59,4 +59,4 @@ code --install-extension namhyeonko.tag-ontology
 
 ## License
 
-[MIT](LICENSE)
+[Apache-2.0](LICENSE)
