@@ -1,4 +1,4 @@
-import { changedFields, deletionPreview, draftOf, emptyDraft, type Ontology, type RawDictionary } from 'tag-ontology';
+import { changedFields, deletionPreview, draftOf, emptyDraft, normalizeName, type Ontology, type RawDictionary } from 'tag-ontology';
 import { TAKE_OUT, relativeTime, t, tPlural, type StringMessageKey, type ViewSettings } from 'tag-ontology/view';
 import { vt } from '../i18n.ts';
 import type { DatedNote, GraphMode, SaveResult, Snapshot, Source, WebviewMessage } from '../messages.ts';
@@ -225,12 +225,14 @@ export class Sidebar {
     return structuredClone(snapshot.raw) as RawDictionary;
   }
 
-  private startNew() {
+  private startNew(initialName?: string) {
     const base = this.formBase();
     if (!base) return;
     // A continuation queued by an earlier prompt never outlives a new form.
     this.afterReload = undefined;
-    this.mode = { kind: 'new', base, draft: emptyDraft() };
+    const draft = emptyDraft();
+    if (initialName) draft.name = normalizeName(initialName);
+    this.mode = { kind: 'new', base, draft };
     this.formNotice = undefined;
     this.drawForm();
   }
@@ -285,7 +287,14 @@ export class Sidebar {
     this.pending = { kind: 'save', from: tag, to: name, ...then && { then } };
     this.formNotice = undefined;
     this.drawForm(false);
-    this.post({ type: 'save-change', change: toChange(mode), base: mode.base });
+    const renamePaths = mode.kind === 'edit' && mode.updateNotes && name.toLowerCase() !== tag.toLowerCase()
+      ? [...(this.loaded?.model?.notesFor(tag, false) ?? [])] : [];
+    this.post({
+      type: 'save-change',
+      change: toChange(mode),
+      base: mode.base,
+      ...renamePaths.length ? { rewriteNotes: { from: tag, to: name, paths: renamePaths } } : {},
+    });
   }
 
   private askDelete() {
@@ -649,31 +658,88 @@ export class Sidebar {
         if (issue.tag !== undefined) { row.append(' '); this.tagLink(row, model, issue.tag); }
       }
     }
-    el(panel, 'h3', { text: t('sidebar.notInDict', { count: sections.unregistered.length }) });
-    el(panel, 'p', { text: vt('vscode.checkIntro') });
+    const canEdit = snapshot.source === 'project';
+    const section = (key: string, title: string): HTMLDetailsElement => {
+      const box = this.details(panel, key, title);
+      box.classList.add('tag-ontology-check-section');
+      return box;
+    };
+    const addInlineAction = (details: HTMLDetailsElement, icon: 'plus' | 'pencil', label: string, run: () => void) => {
+      const summary = details.querySelector('summary');
+      if (!summary) return;
+      summary.classList.add('tag-ontology-check-summary');
+      const btn = iconButton(summary, icon, label, () => { run(); });
+      btn.classList.add('tag-ontology-check-inline-btn');
+      btn.addEventListener('click', event => { event.preventDefault(); event.stopPropagation(); }, true);
+    };
+
+    const summaryTagPill = (summary: HTMLElement, tagName: string, inDict: boolean) => {
+      const pill = el(summary, 'a', { cls: 'tag tag-ontology-check-pill', text: '#' + tagName, attrs: { title: '#' + tagName, ...inDict ? { href: '#' } : {} } });
+      if (this.settings?.customColors) pill.style.setProperty('--tag-ontology-tags', tagColor(this.settings, model, tagName));
+      if (inDict) {
+        pill.addEventListener('click', event => { event.preventDefault(); event.stopPropagation(); this.reveal(tagName); });
+      }
+      return pill;
+    };
+    const renderTagSummary = (details: HTMLDetailsElement, summaryText: string, tags: { name: string; inDict: boolean }[]) => {
+      const summary = details.querySelector('summary');
+      if (!summary) return;
+      summary.textContent = '';
+      let rest = summaryText;
+      for (const item of tags) {
+        const token = '#' + item.name;
+        const idx = rest.indexOf(token);
+        if (idx === -1) continue;
+        if (idx > 0) summary.append(rest.slice(0, idx));
+        summaryTagPill(summary, item.name, item.inDict);
+        rest = rest.slice(idx + token.length);
+      }
+      if (rest) summary.append(rest);
+    };
+
+    const unregSection = section('check:unregistered', t('sidebar.notInDict', { count: sections.unregistered.length }));
+    el(unregSection, 'p', { cls: 'tag-ontology-muted', text: vt('vscode.checkIntro') });
     for (const { tag, notes, similar } of sections.unregistered) {
-      const details = this.details(panel, `unregistered:${tag}`, tPlural('sidebar.unregisteredSummary', notes.length, { tag }));
+      const summaryText = tPlural('sidebar.unregisteredSummary', notes.length, { tag });
+      const details = this.details(unregSection, `unregistered:${tag}`, summaryText);
+      renderTagSummary(details, summaryText, [{ name: tag, inDict: false }]);
+      if (canEdit) addInlineAction(details, 'plus', t('sidebar.addToDict'), () => { this.startNew(tag); });
       if (similar.length) el(details, 'p', { cls: 'tag-ontology-muted', text: t('sidebar.similar', { tags: similar.map(name => '#' + name).join(', ') }) });
       this.noteLinks(details, snapshot.source, notes);
     }
     if (sections.aliases.length) {
-      const details = this.details(panel, 'aliases', t('sidebar.aliasHeading', { count: sections.aliases.length }));
-      el(details, 'p', { text: vt('vscode.aliasIntro') });
+      const details = section('aliases', t('sidebar.aliasHeading', { count: sections.aliases.length }));
+      el(details, 'p', { cls: 'tag-ontology-muted', text: vt('vscode.aliasIntro') });
       for (const group of sections.aliases) {
-        const nested = this.details(details, `alias:${group.tag}->${group.canonical}`, tPlural('sidebar.aliasGroupSummary', group.notes.length, { tag: group.tag, canonical: group.canonical }));
+        const summaryText = tPlural('sidebar.aliasGroupSummary', group.notes.length, { tag: group.tag, canonical: group.canonical });
+        const nested = this.details(details, `alias:${group.tag}->${group.canonical}`, summaryText);
+        renderTagSummary(nested, summaryText, [{ name: group.tag, inDict: false }, { name: group.canonical, inDict: true }]);
+        if (canEdit) {
+          const label = tPlural('sidebar.replaceInNotes', group.notes.length, { canonical: group.canonical });
+          addInlineAction(nested, 'pencil', label, () => {
+            drawConfirm(panel, label, [
+              tPlural('sidebar.replaceConfirm', group.notes.length, { tag: group.tag, canonical: group.canonical }),
+            ], [
+              { text: t('common.cancel'), action: () => {} },
+              { text: t('common.save'), cls: 'mod-cta', action: () => { this.post({ type: 'rewrite-notes', from: group.tag, to: group.canonical, paths: [...group.notes] }); } },
+            ]);
+          });
+        }
         this.noteLinks(nested, snapshot.source, group.notes);
       }
     }
     if (sections.broader.length) {
-      const details = this.details(panel, 'broader', t('sidebar.broaderHeading', { count: sections.broader.length }));
-      el(details, 'p', { text: t('sidebar.broaderIntro') });
+      const details = section('broader', t('sidebar.broaderHeading', { count: sections.broader.length }));
+      el(details, 'p', { cls: 'tag-ontology-muted', text: t('sidebar.broaderIntro') });
       for (const group of sections.broader) {
-        const nested = this.details(details, `broader:${group.tag}`, tPlural('sidebar.broaderSummary', group.notes.length, { tag: group.tag }));
+        const summaryText = tPlural('sidebar.broaderSummary', group.notes.length, { tag: group.tag });
+        const nested = this.details(details, `broader:${group.tag}`, summaryText);
+        renderTagSummary(nested, summaryText, [{ name: group.tag, inDict: true }]);
         this.noteLinks(nested, snapshot.source, group.notes);
       }
     }
-    const unused = this.details(panel, 'unused', t('sidebar.unusedHeading', { count: sections.unused.length }));
-    el(unused, 'p', { text: t('sidebar.unusedIntro') });
+    const unused = section('unused', t('sidebar.unusedHeading', { count: sections.unused.length }));
+    el(unused, 'p', { cls: 'tag-ontology-muted', text: t('sidebar.unusedIntro') });
     this.tagLinks(unused, model, sections.unused);
   }
 

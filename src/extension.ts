@@ -1,4 +1,4 @@
-import { readFileSync, realpathSync } from 'node:fs';
+import { readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { relative, sep } from 'node:path';
 import * as vscode from 'vscode';
@@ -6,7 +6,7 @@ import { Ontology, isWellFormed, type Change, type RawDictionary } from 'tag-ont
 import {
   FOCUS_MODES, TAG_SIZE_BASES, TAG_SIZE_MODES,
   choosePalette, deletePalette, editPalette, getLocale, paletteGroups, paletteSelection, PaletteValidationError,
-  resizePalette, resolveLocale, savePalette, setLocale, t, tPlural, type ViewSettings,
+  resizePalette, resolveLocale, rewriteNoteTag, savePalette, setLocale, t, tPlural, type ViewSettings,
 } from 'tag-ontology/view';
 import { importChanges, missingBroader, saveChanges } from './host/dictionary.ts';
 import { ancestorsToExpand, coerceLayout, pruneExpanded, toggleExpandedList } from './host/graph-sync.ts';
@@ -22,6 +22,28 @@ import type { DatedNote, GraphHostMessage, GraphSettingsPatch, GraphWebviewMessa
 /** URI scheme of the read-only virtual documents that show connected-vault notes. */
 const VAULT_SCHEME = 'tag-ontology-vault';
 const GRAPH_STATE_KEY = 'tagOntology.graphState';
+
+function rewriteProjectNotes(snapshot: Snapshot, from: string, to: string, paths: readonly string[]): number {
+  let updated = 0;
+  for (const rel of paths) {
+    const file = documentFile(snapshot, rel);
+    if (!file) continue;
+    try {
+      const before = readFileSync(file, 'utf8');
+      const res = rewriteNoteTag(before, from, to);
+      if (res.changed) {
+        writeFileSync(file, res.text, 'utf8');
+        updated++;
+      }
+    } catch {
+      // Skip unreadable or vanished files without aborting the remaining notes.
+    }
+  }
+  if (updated > 0) {
+    void vscode.window.showInformationMessage(tPlural('sidebar.renameNotesUpdated', updated, { from, to }));
+  }
+  return updated;
+}
 
 /** Extension public API exposed from `activate` for integration and smoke tests. */
 export interface Api {
@@ -720,6 +742,9 @@ export function activate(context: vscode.ExtensionContext): Api {
         }
         const result = saveChanges(project.dictionary.file, [message.change], message.base);
         postMessage({ type: 'saved', result });
+        if (result.ok && message.rewriteNotes) {
+          rewriteProjectNotes(project, message.rewriteNotes.from, message.rewriteNotes.to, message.rewriteNotes.paths);
+        }
         if (result.ok && message.change.kind === 'edit' && message.change.tag !== message.change.draft.name) {
           const from = message.change.tag;
           const to = message.change.draft.name;
@@ -736,6 +761,12 @@ export function activate(context: vscode.ExtensionContext): Api {
           await context.workspaceState.update(GRAPH_STATE_KEY, graphState);
           broadcastGraph({ type: 'tag-renamed', from, to });
         }
+        await reload();
+        return;
+      }
+      case 'rewrite-notes': {
+        if (!project || shown !== 'project') return;
+        rewriteProjectNotes(project, message.from, message.to, message.paths);
         await reload();
         return;
       }
