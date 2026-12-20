@@ -54,7 +54,7 @@ npm run test:host       # run smoke tests in VS Code via @vscode/test-electron
 3. Write commit messages and pull request titles in [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/).
 4. Add a line under `## Unreleased` in [`CHANGELOG.md`](CHANGELOG.md).
 
-Contributions are licensed under the [MIT License](LICENSE).
+Contributions are licensed under the [Apache License 2.0](LICENSE).
 
 ## Releasing
 

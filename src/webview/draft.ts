@@ -4,7 +4,7 @@ import type { SaveResult } from '../messages.ts';
 import type { ListKey } from './model.ts';
 
 /** The open form: a tag being edited or a new one, over the dictionary as it was when the form opened. */
-export type Mode = ({ kind: 'edit'; tag: string } | { kind: 'new' }) & { base: RawDictionary; draft: Draft; alias?: string; query?: string; open?: 'aliases' | ListKey };
+export type Mode = ({ kind: 'edit'; tag: string } | { kind: 'new' }) & { base: RawDictionary; draft: Draft; alias?: string; query?: string; open?: 'aliases' | ListKey; updateNotes?: boolean };
 
 /** The draft with the alias still being typed, so typing one and pressing Save keeps it. */
 export function typed(mode: Mode): Draft {
@@ -31,7 +31,7 @@ export function formStatus(mode: Mode, notes: number, kebab: boolean, saving: bo
   const changes = tag === undefined ? 0 : changedFields(base, tag, typed(mode));
   // Notes match dictionary tags ignoring case, so a case-only rename keeps them.
   const hint = tag === undefined ? t('sidebar.pickOrTypeHint')
-    : draft.name.toLowerCase() !== tag.toLowerCase() && notes ? tPlural('sidebar.renameKeepWarning', notes, { tag }) : '';
+    : draft.name.toLowerCase() !== tag.toLowerCase() && notes && !mode.updateNotes ? tPlural('sidebar.renameKeepWarning', notes, { tag }) : '';
   return { message: error ?? hint, isError: !!error, changes, canSave: (tag === undefined ? !!draft.name : !!changes) && !error && !saving };
 }
 
