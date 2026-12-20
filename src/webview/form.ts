@@ -59,6 +59,16 @@ export function drawForm(panel: HTMLElement, ctx: FormContext): void {
     name.addEventListener('focus', () => { if (!name.value) name.dispatchEvent(new Event('input')); });
   }
   const note = el(form, 'div');
+  const notes = tag === undefined ? 0 : model.counts(tag).direct;
+  let updateRow: HTMLLabelElement | undefined;
+  if (tag !== undefined && notes > 0) {
+    updateRow = el(form, 'label', { cls: 'tag-ontology-check-row' });
+    const toggle = el(updateRow, 'input', { attrs: { type: 'checkbox' } });
+    toggle.checked = !!mode.updateNotes;
+    el(updateRow, 'span', { text: tPlural('sidebar.renameUpdateNotes', notes, { tag }) });
+    toggle.addEventListener('change', () => { mode.updateNotes = toggle.checked; sync(); });
+    updateRow.hidden = true;
+  }
 
   // Tags use the tag style, which tells them apart from aliases.
   const chips = (items: string[], text: (item: string) => string, remove: (item: string) => void, asTag = false) => {
@@ -155,9 +165,9 @@ export function drawForm(panel: HTMLElement, ctx: FormContext): void {
   el(footer, 'div', { cls: 'tag-ontology-spacer' });
   const cancel = button(t('common.cancel'), () => { ctx.cancel(); });
   const save = button(t(tag === undefined ? 'common.add' : 'common.save'), () => { ctx.save(); }, 'mod-cta');
-  const notes = tag === undefined ? 0 : model.counts(tag).direct;
   function sync() {
     const state = formStatus(mode, notes, settings.kebabNames, ctx.saving);
+    if (updateRow) updateRow.hidden = !(tag !== undefined && draft.name.toLowerCase() !== tag.toLowerCase() && notes > 0) || state.isError;
     note.className = state.isError ? 'tag-ontology-error' : 'tag-ontology-hint';
     note.textContent = state.message;
     status.textContent = tPlural('sidebar.unsavedChanges', state.changes);

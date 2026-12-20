@@ -29,7 +29,8 @@ export type HostMessage =
 export type WebviewMessage =
   | { type: 'ready' }
   | { type: 'create-dictionary' }
-  | { type: 'save-change'; change: Change; base: RawDictionary }
+  | { type: 'save-change'; change: Change; base: RawDictionary; rewriteNotes?: { from: string; to: string; paths: string[] } }
+  | { type: 'rewrite-notes'; from: string; to: string; paths: string[] }
   | { type: 'import-concept'; tag: string }
   | { type: 'show'; source: Source }
   | { type: 'open-document'; source: Source; path: string }
