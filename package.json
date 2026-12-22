@@ -11,12 +11,12 @@
   "type": "module",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/NamhyeonKo/vscode-tag-ontology.git"
+    "url": "git+https://github.com/tag-ontology/vscode-tag-ontology.git"
   },
   "bugs": {
-    "url": "https://github.com/NamhyeonKo/vscode-tag-ontology/issues"
+    "url": "https://github.com/tag-ontology/vscode-tag-ontology/issues"
   },
-  "homepage": "https://github.com/NamhyeonKo/vscode-tag-ontology#readme",
+  "homepage": "https://github.com/tag-ontology/vscode-tag-ontology#readme",
   "keywords": [
     "markdown",
     "tags",

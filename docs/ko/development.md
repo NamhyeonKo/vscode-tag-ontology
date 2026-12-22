@@ -10,7 +10,7 @@
 ## 설치 및 빌드
 
 ```sh
-git clone https://github.com/NamhyeonKo/vscode-tag-ontology.git
+git clone https://github.com/tag-ontology/vscode-tag-ontology.git
 cd vscode-tag-ontology
 npm ci
 npm run build
@@ -45,7 +45,7 @@ npm run package         # Produce tag-ontology-X.Y.Z.vsix locally
 
 ## 미배포 코어 / UI 변경 사항 테스트
 
-사전 규칙, 뷰 모델 또는 그래프 렌더러 변경은 먼저 [`tag-ontology`](https://github.com/NamhyeonKo/tag-ontology)에 반영해야 합니다. 배포 전 형제 디렉터리의 로컬 체크아웃을 함께 테스트하려면 다음 명령을 실행하세요.
+사전 규칙, 뷰 모델 또는 그래프 렌더러 변경은 먼저 [`tag-ontology`](https://github.com/tag-ontology/tag-ontology)에 반영해야 합니다. 배포 전 형제 디렉터리의 로컬 체크아웃을 함께 테스트하려면 다음 명령을 실행하세요.
 
 ```sh
 npm --prefix ../tag-ontology run build

@@ -52,4 +52,4 @@ Open the Command Palette (`Ctrl+Shift+P` / `Cmd+Shift+P`) under the **Tag Ontolo
 | `Tag-Dictionary.json` | Legacy root dictionary path (auto-discovered as fallback) |
 | `~/.tow/config.json` / `$TOW_VAULT` | Personal connection pointing to a read-only Obsidian vault |
 
-For the complete JSON schema, validation rules, and CLI contract, see [`tag-ontology/docs/cli.md`](https://github.com/NamhyeonKo/tag-ontology/blob/main/docs/cli.md).
+For the complete JSON schema, validation rules, and CLI contract, see [`tag-ontology/docs/cli.md`](https://github.com/tag-ontology/tag-ontology/blob/main/docs/cli.md).
