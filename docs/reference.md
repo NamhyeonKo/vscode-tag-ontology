@@ -1,6 +1,6 @@
-# Reference: Commands, Settings & Building from Source
+# Reference: Commands, Settings & Dictionary Discovery
 
-Detailed reference for **Tag Ontology for VS Code**. For overview and quick start, see the [README](../README.md).
+Complete command and configuration reference for **Tag Ontology for VS Code**. For walkthroughs see [Usage](usage.md); for local builds and testing see [Development](development.md).
 
 ## Commands
 
@@ -43,18 +43,13 @@ Open the Command Palette (`Ctrl+Shift+P` / `Cmd+Shift+P`) under the **Tag Ontolo
 | `tagOntology.views.graph3d` | `true` | Enable the 3D graph mode button and command. |
 | `tagOntology.views.explorer` | `true` | Enable the Ontology explorer mode button and command. |
 
-## Building from Source
+## File Locations & Schema
 
-Requires **Node.js 22.18 or later**:
+| Path / Variable | Purpose |
+| --- | --- |
+| `tow/tag-dictionary.json` | Preferred dictionary path inside Obsidian vaults |
+| `.tow/tag-dictionary.json` | Preferred dictionary path inside code repositories (keeps project files untouched) |
+| `Tag-Dictionary.json` | Legacy root dictionary path (auto-discovered as fallback) |
+| `~/.tow/config.json` / `$TOW_VAULT` | Personal connection pointing to a read-only Obsidian vault |
 
-```sh
-git clone https://github.com/NamhyeonKo/vscode-tag-ontology.git
-cd vscode-tag-ontology
-npm ci
-npm run lint
-npm test
-npm run check:package
-npm run package
-```
-
-See [CONTRIBUTING.md](../CONTRIBUTING.md) for development guidelines, CSP checks, and the release workflow.
+For the complete JSON schema, validation rules, and CLI contract, see [`tag-ontology/docs/cli.md`](https://github.com/NamhyeonKo/tag-ontology/blob/main/docs/cli.md).

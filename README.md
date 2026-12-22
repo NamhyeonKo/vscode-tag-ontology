@@ -52,10 +52,13 @@ code --install-extension namhyeonko.tag-ontology
 
 | Guide | Contents |
 | --- | --- |
-| [Commands, Settings & Build Reference](https://github.com/NamhyeonKo/vscode-tag-ontology/blob/main/docs/reference.md) | All 12 commands, 17 settings with defaults, and building from source |
+| [Installation & Updating](https://github.com/NamhyeonKo/vscode-tag-ontology/blob/main/docs/installation.md) | Open VSX, VS Marketplace, manual VSIX install, verification, and troubleshooting |
+| [Usage & Workflows](https://github.com/NamhyeonKo/vscode-tag-ontology/blob/main/docs/usage.md) | Project `.tow/` setup, sidebar editing, connected Obsidian vault, and 6 graph modes |
+| [Reference](https://github.com/NamhyeonKo/vscode-tag-ontology/blob/main/docs/reference.md) | All 12 commands, 17 settings with defaults, and dictionary discovery paths |
+| [Development Guide](https://github.com/NamhyeonKo/vscode-tag-ontology/blob/main/docs/development.md) | Architecture layers, CSP bundling, local builds, tests, and linking core packages |
 | [Philosophy](https://github.com/NamhyeonKo/tag-ontology/blob/main/docs/philosophy.md) | Core "Index the map, not the text" philosophy |
 | [CLI & Dictionary Contract](https://github.com/NamhyeonKo/tag-ontology/blob/main/docs/cli.md) | Complete JSON schema, validation rules, and `tag-ontology` CLI reference |
-| [Contributing](https://github.com/NamhyeonKo/vscode-tag-ontology/blob/main/CONTRIBUTING.md) | Development guidelines, CSP checks, and release workflow |
+| [Contributing](https://github.com/NamhyeonKo/vscode-tag-ontology/blob/main/CONTRIBUTING.md) | PR guidelines and release workflow |
 
 ## License
 
