@@ -25,4 +25,4 @@ npm run test:host
 ## Git and releases
 
 - Follow Git Flow (`dev` for development, Conventional Commits 1.0.0, merge commits).
-- Do not push, open PRs, merge, tag, or publish without explicit user approval.
+- Pushing branches, opening PRs, and merging into `dev` need no approval once the checks pass. Merging into `main`, tagging, and publishing need explicit user approval right before they happen.
