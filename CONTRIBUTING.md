@@ -1,15 +1,15 @@
 # Contributing to Tag Ontology for VS Code
 
-Thank you for helping with `vscode-tag-ontology`, the VS Code extension for [Tag Ontology](https://github.com/NamhyeonKo/tag-ontology).
+Thank you for helping with `vscode-tag-ontology`, the VS Code extension for [Tag Ontology](https://github.com/tag-ontology/tag-ontology).
 
-Report extension bugs and feature requests in [issues](https://github.com/NamhyeonKo/vscode-tag-ontology/issues). Changes to the dictionary rules, core library, or CLI belong in [`tag-ontology`](https://github.com/NamhyeonKo/tag-ontology).
+Report extension bugs and feature requests in [issues](https://github.com/tag-ontology/vscode-tag-ontology/issues). Changes to the dictionary rules, core library, or CLI belong in [`tag-ontology`](https://github.com/tag-ontology/tag-ontology).
 
 ## Development setup
 
 Requires Node.js 22.18.0 or later (tests use native TypeScript type stripping) and npm 10 or later.
 
 ```sh
-git clone https://github.com/NamhyeonKo/vscode-tag-ontology.git
+git clone https://github.com/tag-ontology/vscode-tag-ontology.git
 cd vscode-tag-ontology
 npm ci
 npm run build
@@ -78,4 +78,4 @@ Pushing tag `X.Y.Z` triggers [`.github/workflows/release.yml`](.github/workflows
 
 - Runs `scripts/check-release.mjs`, `npm run lint`, `npm test`, `npm run check:package`, and VS Code smoke tests (`1.90.0` and `stable`).
 - Builds `tag-ontology-X.Y.Z.vsix` once (`vsce package --no-dependencies`), attaches SLSA build provenance, and creates a draft GitHub Release.
-- Publishes that same `.vsix` to Visual Studio Marketplace (Trusted Publishing: `vsce publish --oidc`; on marketplace.visualstudio.com/manage, add a Trusted Publishing policy to the publisher for owner `NamhyeonKo`, repository `vscode-tag-ontology`, workflow `release.yml`, no environment. Azure DevOps PATs were retired on 2026-12-01) and Open VSX (`OVSX_PAT` repository secret, or Open VSX OIDC Trusted Publishing when `OVSX_PAT` is unset).
+- Publishes that same `.vsix` to Visual Studio Marketplace (Trusted Publishing: `vsce publish --oidc`; on marketplace.visualstudio.com/manage, add a Trusted Publishing policy to the publisher for owner `tag-ontology`, repository `vscode-tag-ontology`, workflow `release.yml`, no environment. Azure DevOps PATs were retired on 2026-12-01) and Open VSX (`OVSX_PAT` repository secret, or Open VSX OIDC Trusted Publishing when `OVSX_PAT` is unset).

@@ -29,7 +29,7 @@ Tag Ontology는 다음 순서대로 사전을 자동 탐색합니다.
 
 ## 3. 연결된 Obsidian 볼트와 함께 작업하기
 
-`~/.tow/config.json` 또는 `TOW_VAULT` 환경 변수로 개인 볼트가 연결되어 있는 경우([TOW](https://github.com/NamhyeonKo/tag-ontology-wiki)와 동일한 연결 방식 사용):
+`~/.tow/config.json` 또는 `TOW_VAULT` 환경 변수로 개인 볼트가 연결되어 있는 경우([TOW](https://github.com/tag-ontology/tag-ontology-wiki)와 동일한 연결 방식 사용):
 
 - VS Code 사이드바에서 Obsidian 볼트의 태그 계층과 태그된 노트를 **읽기 전용**으로 바로 탐색할 수 있습니다.
 - 연결된 볼트의 개념을 상위(`broader`) 계층 체인과 함께 프로젝트의 `.tow/tag-dictionary.json`으로 **가져오기(Import)**하여, 프로젝트 문서와 개인 노트가 일관된 어휘 체계를 공유하도록 유지할 수 있습니다.

@@ -10,7 +10,7 @@ This guide covers building, testing, and debugging **Tag Ontology for VS Code** 
 ## Setup & Build
 
 ```sh
-git clone https://github.com/NamhyeonKo/vscode-tag-ontology.git
+git clone https://github.com/tag-ontology/vscode-tag-ontology.git
 cd vscode-tag-ontology
 npm ci
 npm run build
@@ -45,7 +45,7 @@ On Linux/CI without a display server, run host smoke tests under `xvfb-run -a np
 
 ## Testing Unreleased Core / UI Changes
 
-Changes to dictionary rules, view models, or graph renderers belong in [`tag-ontology`](https://github.com/NamhyeonKo/tag-ontology) first. To test an unreleased sibling checkout locally before publishing:
+Changes to dictionary rules, view models, or graph renderers belong in [`tag-ontology`](https://github.com/tag-ontology/tag-ontology) first. To test an unreleased sibling checkout locally before publishing:
 
 ```sh
 npm --prefix ../tag-ontology run build

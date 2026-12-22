@@ -29,7 +29,7 @@ The Activity Bar sidebar lets you browse and govern your controlled vocabulary w
 
 ## 3. Working with a Connected Obsidian Vault
 
-When a personal vault is configured via `~/.tow/config.json` or the `TOW_VAULT` environment variable (the same connection used by [TOW](https://github.com/NamhyeonKo/tag-ontology-wiki)):
+When a personal vault is configured via `~/.tow/config.json` or the `TOW_VAULT` environment variable (the same connection used by [TOW](https://github.com/tag-ontology/tag-ontology-wiki)):
 
 - Browse your Obsidian vault's tag hierarchy and tagged notes **read-only** directly from the VS Code sidebar.
 - **Import concepts** from the connected vault into your project's `.tow/tag-dictionary.json`—including their ancestor (`broader`) chain—so project docs and personal notes share one consistent vocabulary.

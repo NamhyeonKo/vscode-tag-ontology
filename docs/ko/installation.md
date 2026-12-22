@@ -26,7 +26,7 @@ code --install-extension namhyeonko.tag-ontology
 
 ## 3. 수동 VSIX 설치 (오프라인 / 폐쇄망 환경)
 
-1. [GitHub Releases](https://github.com/NamhyeonKo/vscode-tag-ontology/releases) 페이지에서 `tag-ontology-X.Y.Z.vsix` 파일을 다운로드합니다.
+1. [GitHub Releases](https://github.com/tag-ontology/vscode-tag-ontology/releases) 페이지에서 `tag-ontology-X.Y.Z.vsix` 파일을 다운로드합니다.
 2. CLI로 설치합니다.
 
 ```sh

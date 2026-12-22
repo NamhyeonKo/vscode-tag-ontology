@@ -52,4 +52,4 @@
 | `Tag-Dictionary.json` | 레거시 루트 사전 경로(폴백으로 자동 탐색) |
 | `~/.tow/config.json` / `$TOW_VAULT` | 읽기 전용 Obsidian 볼트를 가리키는 개인 연결 설정 |
 
-전체 JSON 스키마, 검증 규칙 및 CLI 규격은 [`tag-ontology/docs/cli.md`](https://github.com/NamhyeonKo/tag-ontology/blob/main/docs/cli.md)를 참고하세요.
+전체 JSON 스키마, 검증 규칙 및 CLI 규격은 [`tag-ontology/docs/cli.md`](https://github.com/tag-ontology/tag-ontology/blob/main/docs/cli.md)를 참고하세요.
