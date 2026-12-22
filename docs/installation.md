@@ -26,7 +26,7 @@ code --install-extension namhyeonko.tag-ontology
 
 ## 3. Manual VSIX Install (Offline / Air-Gapped)
 
-1. Download `tag-ontology-X.Y.Z.vsix` from the [GitHub Releases](https://github.com/NamhyeonKo/vscode-tag-ontology/releases) page.
+1. Download `tag-ontology-X.Y.Z.vsix` from the [GitHub Releases](https://github.com/tag-ontology/vscode-tag-ontology/releases) page.
 2. Install via CLI:
 
 ```sh

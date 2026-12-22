@@ -8,15 +8,15 @@
 [![Visual Studio Marketplace Installs](https://img.shields.io/visual-studio-marketplace/i/namhyeonko.tag-ontology?label=installs&color=007ACC)](https://marketplace.visualstudio.com/items?itemName=namhyeonko.tag-ontology)
 [![Open VSX Version](https://img.shields.io/open-vsx/v/namhyeonko/tag-ontology?label=Open%20VSX&color=a60ee5)](https://open-vsx.org/extension/namhyeonko/tag-ontology)
 [![Open VSX Downloads](https://img.shields.io/open-vsx/dt/namhyeonko/tag-ontology?label=Open%20VSX%20downloads&color=a60ee5)](https://open-vsx.org/extension/namhyeonko/tag-ontology)
-[![CI](https://github.com/NamhyeonKo/vscode-tag-ontology/actions/workflows/ci.yml/badge.svg)](https://github.com/NamhyeonKo/vscode-tag-ontology/actions/workflows/ci.yml)
-[![Latest Release](https://img.shields.io/github/v/release/NamhyeonKo/vscode-tag-ontology?logo=github)](https://github.com/NamhyeonKo/vscode-tag-ontology/releases/latest)
+[![CI](https://github.com/tag-ontology/vscode-tag-ontology/actions/workflows/ci.yml/badge.svg)](https://github.com/tag-ontology/vscode-tag-ontology/actions/workflows/ci.yml)
+[![Latest Release](https://img.shields.io/github/v/release/tag-ontology/vscode-tag-ontology?logo=github)](https://github.com/tag-ontology/vscode-tag-ontology/releases/latest)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 
 **Link your tags the way you link notes — right inside VS Code, Cursor, and Open VSX editors.**
 
 ## Why Tag Ontology?
 
-Instead of chunking or modifying documentation files, Tag Ontology indexes only the **map**—concept tags, aliases, descriptions, and their `broader` / `related` hierarchy—in a plain JSON dictionary (`.tow/tag-dictionary.json` or `tow/tag-dictionary.json`). Like a textbook's index, **you** visually browse and organize project knowledge while **AI agents** navigate the exact same dictionary deterministically. Read the full [Philosophy](https://github.com/NamhyeonKo/tag-ontology/blob/main/docs/philosophy.md).
+Instead of chunking or modifying documentation files, Tag Ontology indexes only the **map**—concept tags, aliases, descriptions, and their `broader` / `related` hierarchy—in a plain JSON dictionary (`.tow/tag-dictionary.json` or `tow/tag-dictionary.json`). Like a textbook's index, **you** visually browse and organize project knowledge while **AI agents** navigate the exact same dictionary deterministically. Read the full [Philosophy](https://github.com/tag-ontology/tag-ontology/blob/main/docs/philosophy.md).
 
 ## Role in the Ecosystem
 
@@ -24,10 +24,10 @@ This extension is the **VS Code / Open VSX client** for the Tag Ontology ecosyst
 
 | Repository | Role |
 | --- | --- |
-| [`tag-ontology`](https://github.com/NamhyeonKo/tag-ontology) | Shared core library, CLI, and `@tag-ontology/ui` browser graph engine |
-| [`obsidian-tag-ontology`](https://github.com/NamhyeonKo/obsidian-tag-ontology) | Obsidian plugin (desktop & mobile) for vault tag management and interactive graphs |
-| **[`vscode-tag-ontology`](https://github.com/NamhyeonKo/vscode-tag-ontology)** *(this repo)* | **VS Code / Open VSX extension for project docs and connected Obsidian vaults** |
-| [`tag-ontology-wiki`](https://github.com/NamhyeonKo/tag-ontology-wiki) | TOW agent skills for Claude Code, Codex, and Google Antigravity |
+| [`tag-ontology`](https://github.com/tag-ontology/tag-ontology) | Shared core library, CLI, and `@tag-ontology/ui` browser graph engine |
+| [`obsidian-tag-ontology`](https://github.com/tag-ontology/obsidian-tag-ontology) | Obsidian plugin (desktop & mobile) for vault tag management and interactive graphs |
+| **[`vscode-tag-ontology`](https://github.com/tag-ontology/vscode-tag-ontology)** *(this repo)* | **VS Code / Open VSX extension for project docs and connected Obsidian vaults** |
+| [`tag-ontology-wiki`](https://github.com/tag-ontology/tag-ontology-wiki) | TOW agent skills for Claude Code, Codex, and Google Antigravity |
 
 ## Core Features
 
@@ -52,16 +52,16 @@ code --install-extension namhyeonko.tag-ontology
 
 | Guide | Contents |
 | --- | --- |
-| [Installation & Updating](https://github.com/NamhyeonKo/vscode-tag-ontology/blob/main/docs/installation.md) | Open VSX, VS Marketplace, manual VSIX install, and verification |
-| [Usage & Workflows](https://github.com/NamhyeonKo/vscode-tag-ontology/blob/main/docs/usage.md) | Project `.tow/` setup, sidebar editing, connected Obsidian vault, and 6 graph modes |
-| [Reference](https://github.com/NamhyeonKo/vscode-tag-ontology/blob/main/docs/reference.md) | All 12 commands, 17 settings with defaults, and dictionary discovery paths |
-| [Troubleshooting](https://github.com/NamhyeonKo/vscode-tag-ontology/blob/main/docs/troubleshooting.md) | Common activation, connected vault, conflict, and WebGL fixes |
-| [FAQ](https://github.com/NamhyeonKo/vscode-tag-ontology/blob/main/docs/faq.md) | Open VSX editors, Git cleanliness, privacy, and read-only vault behavior |
-| [Architecture](https://github.com/NamhyeonKo/vscode-tag-ontology/blob/main/docs/architecture.md) | Host/webview process split, CSP sandbox, and lazy-loaded graph chunks |
-| [Development Guide](https://github.com/NamhyeonKo/vscode-tag-ontology/blob/main/docs/development.md) | Local builds, tests, smoke tests, and linking core packages |
-| [Philosophy](https://github.com/NamhyeonKo/tag-ontology/blob/main/docs/philosophy.md) | Core "Index the map, not the text" philosophy |
-| [CLI & Dictionary Contract](https://github.com/NamhyeonKo/tag-ontology/blob/main/docs/cli.md) | Complete JSON schema, validation rules, and `tag-ontology` CLI reference |
-| [Contributing](https://github.com/NamhyeonKo/vscode-tag-ontology/blob/main/CONTRIBUTING.md) | PR guidelines and release workflow |
+| [Installation & Updating](https://github.com/tag-ontology/vscode-tag-ontology/blob/main/docs/installation.md) | Open VSX, VS Marketplace, manual VSIX install, and verification |
+| [Usage & Workflows](https://github.com/tag-ontology/vscode-tag-ontology/blob/main/docs/usage.md) | Project `.tow/` setup, sidebar editing, connected Obsidian vault, and 6 graph modes |
+| [Reference](https://github.com/tag-ontology/vscode-tag-ontology/blob/main/docs/reference.md) | All 12 commands, 17 settings with defaults, and dictionary discovery paths |
+| [Troubleshooting](https://github.com/tag-ontology/vscode-tag-ontology/blob/main/docs/troubleshooting.md) | Common activation, connected vault, conflict, and WebGL fixes |
+| [FAQ](https://github.com/tag-ontology/vscode-tag-ontology/blob/main/docs/faq.md) | Open VSX editors, Git cleanliness, privacy, and read-only vault behavior |
+| [Architecture](https://github.com/tag-ontology/vscode-tag-ontology/blob/main/docs/architecture.md) | Host/webview process split, CSP sandbox, and lazy-loaded graph chunks |
+| [Development Guide](https://github.com/tag-ontology/vscode-tag-ontology/blob/main/docs/development.md) | Local builds, tests, smoke tests, and linking core packages |
+| [Philosophy](https://github.com/tag-ontology/tag-ontology/blob/main/docs/philosophy.md) | Core "Index the map, not the text" philosophy |
+| [CLI & Dictionary Contract](https://github.com/tag-ontology/tag-ontology/blob/main/docs/cli.md) | Complete JSON schema, validation rules, and `tag-ontology` CLI reference |
+| [Contributing](https://github.com/tag-ontology/vscode-tag-ontology/blob/main/CONTRIBUTING.md) | PR guidelines and release workflow |
 
 ## License
 

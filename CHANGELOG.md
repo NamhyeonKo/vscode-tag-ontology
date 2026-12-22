@@ -19,7 +19,7 @@ Adds opt-in note tag rewriting on rename, polished Dictionary check quick action
 
 - **3D drag focus preservation:** Dragging a node in 3D graph now keeps its focus highlight and dimmed background locked until release, matching 2D graph behavior.
 
-[Full changelog](https://github.com/NamhyeonKo/vscode-tag-ontology/compare/0.2.1...0.3.0)
+[Full changelog](https://github.com/tag-ontology/vscode-tag-ontology/compare/0.2.1...0.3.0)
 
 ## 0.2.1 — 2026-12-20
 
@@ -31,7 +31,7 @@ Built on `tag-ontology` `0.6.1` and `@tag-ontology/ui` `0.1.3`. Requires VS Code
 - **3D zoomed-out focus labels:** Restricted forced zoomed-out labels in 3D view to the active focused/hovered node, matching 2D behavior so distant neighbors obey the text fade threshold.
 - **2D focus draw order:** Reordered 2D rendering so unfocused (faded) nodes draw behind highlighted edges while focused/center nodes draw on top.
 
-[Full changelog](https://github.com/NamhyeonKo/vscode-tag-ontology/compare/0.2.0...0.2.1)
+[Full changelog](https://github.com/tag-ontology/vscode-tag-ontology/compare/0.2.0...0.2.1)
 
 ## 0.2.0 — 2026-12-18
 
@@ -46,7 +46,7 @@ Migrates all graph views onto the shared `@tag-ontology/ui` engine and code-spli
 - **Lazy-loaded secondary graph modes:** Code-split 3D, Mind map, and Ontology explorer into on-demand bundles so the default 2D graph opens with a ~198 KB entry bundle instead of 1.7 MB upfront under the same strict CSP.
 - **Documentation & branding:** Refreshed the extension icon (`media/icon.png`), aligned `README.md` with the ecosystem philosophy, and split the detailed commands/settings reference into `docs/reference.md`.
 
-[Full changelog](https://github.com/NamhyeonKo/vscode-tag-ontology/compare/0.1.4...0.2.0)
+[Full changelog](https://github.com/tag-ontology/vscode-tag-ontology/compare/0.1.4...0.2.0)
 
 ## 0.1.4 — 2026-12-14
 
