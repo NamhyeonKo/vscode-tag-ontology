@@ -52,10 +52,13 @@ code --install-extension namhyeonko.tag-ontology
 
 | Guide | Contents |
 | --- | --- |
-| [Installation & Updating](https://github.com/NamhyeonKo/vscode-tag-ontology/blob/main/docs/installation.md) | Open VSX, VS Marketplace, manual VSIX install, verification, and troubleshooting |
+| [Installation & Updating](https://github.com/NamhyeonKo/vscode-tag-ontology/blob/main/docs/installation.md) | Open VSX, VS Marketplace, manual VSIX install, and verification |
 | [Usage & Workflows](https://github.com/NamhyeonKo/vscode-tag-ontology/blob/main/docs/usage.md) | Project `.tow/` setup, sidebar editing, connected Obsidian vault, and 6 graph modes |
 | [Reference](https://github.com/NamhyeonKo/vscode-tag-ontology/blob/main/docs/reference.md) | All 12 commands, 17 settings with defaults, and dictionary discovery paths |
-| [Development Guide](https://github.com/NamhyeonKo/vscode-tag-ontology/blob/main/docs/development.md) | Architecture layers, CSP bundling, local builds, tests, and linking core packages |
+| [Troubleshooting](https://github.com/NamhyeonKo/vscode-tag-ontology/blob/main/docs/troubleshooting.md) | Common activation, connected vault, conflict, and WebGL fixes |
+| [FAQ](https://github.com/NamhyeonKo/vscode-tag-ontology/blob/main/docs/faq.md) | Open VSX editors, Git cleanliness, privacy, and read-only vault behavior |
+| [Architecture](https://github.com/NamhyeonKo/vscode-tag-ontology/blob/main/docs/architecture.md) | Host/webview process split, CSP sandbox, and lazy-loaded graph chunks |
+| [Development Guide](https://github.com/NamhyeonKo/vscode-tag-ontology/blob/main/docs/development.md) | Local builds, tests, smoke tests, and linking core packages |
 | [Philosophy](https://github.com/NamhyeonKo/tag-ontology/blob/main/docs/philosophy.md) | Core "Index the map, not the text" philosophy |
 | [CLI & Dictionary Contract](https://github.com/NamhyeonKo/tag-ontology/blob/main/docs/cli.md) | Complete JSON schema, validation rules, and `tag-ontology` CLI reference |
 | [Contributing](https://github.com/NamhyeonKo/vscode-tag-ontology/blob/main/CONTRIBUTING.md) | PR guidelines and release workflow |
