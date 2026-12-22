@@ -16,7 +16,7 @@
 
 ## Why Tag Ontology?
 
-Instead of chunking or modifying documentation files, Tag Ontology indexes only the **map**—concept tags, aliases, descriptions, and their `broader` / `related` hierarchy—in a plain JSON dictionary (`.tow/tag-dictionary.json` or `tow/tag-dictionary.json`). Like a textbook's index, **you** visually browse and organize project knowledge while **AI agents** navigate the exact same dictionary deterministically. Read the full [Philosophy](https://github.com/tag-ontology/tag-ontology/blob/main/docs/philosophy.md).
+**One index for people and AI to find the right book, not a snippet.** Instead of chunking or modifying documentation files, Tag Ontology indexes only the **map**—concept tags, aliases, descriptions, and their `broader` / `related` hierarchy—in a plain JSON dictionary (`.tow/tag-dictionary.json` or `tow/tag-dictionary.json`). Like a textbook's index, **you** visually browse and organize project knowledge while **AI agents** navigate the exact same dictionary deterministically. Read the full [Philosophy](https://github.com/tag-ontology/tag-ontology/blob/main/docs/philosophy.md).
 
 ## Role in the Ecosystem
 
@@ -59,7 +59,7 @@ code --install-extension namhyeonko.tag-ontology
 | [FAQ](https://github.com/tag-ontology/vscode-tag-ontology/blob/main/docs/faq.md) | Open VSX editors, Git cleanliness, privacy, and read-only vault behavior |
 | [Architecture](https://github.com/tag-ontology/vscode-tag-ontology/blob/main/docs/architecture.md) | Host/webview process split, CSP sandbox, and lazy-loaded graph chunks |
 | [Development Guide](https://github.com/tag-ontology/vscode-tag-ontology/blob/main/docs/development.md) | Local builds, tests, smoke tests, and linking core packages |
-| [Philosophy](https://github.com/tag-ontology/tag-ontology/blob/main/docs/philosophy.md) | Core "Index the map, not the text" philosophy |
+| [Philosophy](https://github.com/tag-ontology/tag-ontology/blob/main/docs/philosophy.md) | “One index for people and AI to find the right book, not a snippet”: the core philosophy |
 | [CLI & Dictionary Contract](https://github.com/tag-ontology/tag-ontology/blob/main/docs/cli.md) | Complete JSON schema, validation rules, and `tag-ontology` CLI reference |
 | [Contributing](https://github.com/tag-ontology/vscode-tag-ontology/blob/main/CONTRIBUTING.md) | PR guidelines and release workflow |
 
