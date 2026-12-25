@@ -5,7 +5,7 @@
   "icon": "media/icon.png",
   "description": "Link your tags the way you link notes, with parents, children, and related tags. Explore your tag hierarchy in interactive 2D and 3D graph views with tree layouts.",
   "author": "NamhyeonKo",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "license": "Apache-2.0",
   "private": true,
   "type": "module",
@@ -374,7 +374,7 @@
     "typescript-eslint": "8.72.0"
   },
   "dependencies": {
-    "@tag-ontology/ui": "0.1.4",
-    "tag-ontology": "0.7.0"
+    "@tag-ontology/ui": "0.1.5",
+    "tag-ontology": "0.7.1"
   }
 }

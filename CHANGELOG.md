@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+## 0.3.1 — 2026-12-24
+
+Built on `tag-ontology` `0.7.1` and `@tag-ontology/ui` `0.1.5`. Requires VS Code `1.90.0+`.
+
+### Fixed
+
+- **Graph center force:** The 2D and 3D sliders use the same nonlinear response and default center force as Obsidian’s built-in Graph view.
+
+[Full changelog](https://github.com/tag-ontology/vscode-tag-ontology/compare/0.3.0...0.3.1)
+
 ## 0.3.0 — 2026-12-20
 
 Adds opt-in note tag rewriting on rename, polished Dictionary check quick actions, 3D drag focus parity, and switches the license to Apache-2.0. Built on `tag-ontology` `0.7.0` and `@tag-ontology/ui` `0.1.4`. Requires VS Code `1.90.0+`.
